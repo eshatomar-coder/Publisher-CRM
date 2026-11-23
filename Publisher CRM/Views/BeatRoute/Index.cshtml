@@ -1,145 +1,2204 @@
 ﻿@using System.Text.Json
 @model IEnumerable<Publisher_CRM.Models.BeatRoute>
 @{
-    ViewData["Title"] = "Beat Routes - Operations";
+    ViewData["Title"] = "Zone Operations";
     var accountViewData = ViewBag.AccountViewData as IEnumerable<Publisher_CRM.Models.BeatRouteCustomer>;
+    var allCustomers = ViewBag.Customers as IEnumerable<Publisher_CRM.Models.Account>;
 
-    // Serialize data securely for the JavaScript engine
-    var routeJson = JsonSerializer.Serialize(Model.Select(r => new
+    // 1. ZONES (Tab 2)
+    var zoneJson = JsonSerializer.Serialize(Model.Select(r => new
     {
-        id = "BR-" + r.BeatRouteId,
-        rawId = r.BeatRouteId,
-        routeName = r.RouteName ?? "-",
+        recordType = "Zone",
+        zoneId = r.BeatRouteId,
+        zoneName = r.RouteName ?? "-",
         salesPerson = r.SalesPerson != null ? $"{r.SalesPerson.FirstName} {r.SalesPerson.LastName}" : "-",
         salesPersonId = r.SalesPersonId,
+        noOfCustomers = r.RouteCustomers.Count,
         customerIds = r.RouteCustomers.Select(c => c.AccountId).ToArray(),
-        customersList = r.RouteCustomers.Select(c => c.Customer?.AccountName ?? "Unknown").ToArray()
+        customersList = r.RouteCustomers.Select(c => c.Customer?.AccountName ?? "Unknown").ToArray(),
+        customersVisited = 0, // Hook up to actual DB metric
+        lastSalesCallDate = (string)null, // Hook up to actual DB metric
+        totalSalesCalls = 0 // Hook up to actual DB metric
     }));
 
+    // 2. ACCOUNT VIEW (Tab 3)
     var accountJson = JsonSerializer.Serialize((accountViewData ?? Enumerable.Empty<Publisher_CRM.Models.BeatRouteCustomer>()).Select(a => new
     {
-        customerId = "CUST-" + a.AccountId,
+        recordType = "Account",
+        customerId = a.AccountId,
         customerName = a.Customer?.AccountName ?? "-",
-        routeId = "BR-" + a.BeatRouteId,
-        routeName = a.BeatRoute?.RouteName ?? "-",
+        zoneId = a.BeatRouteId,
+        zoneName = a.BeatRoute?.RouteName ?? "-",
         salesPerson = a.BeatRoute?.SalesPerson != null ? $"{a.BeatRoute.SalesPerson.FirstName} {a.BeatRoute.SalesPerson.LastName}" : "-"
     }));
+
+    // 3. NO ZONE (Tab 1 - Customers not in any zone)
+    var mappedCustomerIds = (accountViewData ?? Enumerable.Empty<Publisher_CRM.Models.BeatRouteCustomer>()).Select(a => a.AccountId).ToHashSet();
+    var unassignedJson = JsonSerializer.Serialize((allCustomers ?? Enumerable.Empty<Publisher_CRM.Models.Account>())
+        .Where(c => !mappedCustomerIds.Contains(c.AccountId))
+        .Select(c => new
+        {
+            recordType = "NoZone",
+            customerId = c.AccountId,
+            customerName = c.AccountName ?? "-"
+        }));
 }
 
-<div class="fixed inset-0 -z-10 h-full w-full bg-slate-50 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:24px_24px]">
-    <div class="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_800px_at_100%_200px,#e0e7ff,transparent)]"></div>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+
+<style>
+    /* SalesONE / Account / Index: Consolidated Single-Topbar Layout */
+    .cm-page {
+        --cm-blue: #0754f8;
+        --cm-ink: #10224d;
+        --cm-muted: #7380a0;
+        --cm-line: #e4eafb;
+        --cm-pale: #f4f7ff;
+        --cm-white: #fff;
+        box-sizing: border-box;
+        height: calc(100dvh - 64px);
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 16px 12px;
+        color: var(--cm-ink);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: radial-gradient(ellipse 46% 22% at 49% 4%, #ebf0ff, transparent 100%), #f5f7ff;
+    }
+
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            box-sizing: border-box;
+        }
+
+        .cm-page button, .cm-page input, .cm-page select, .cm-page textarea {
+            font: inherit;
+        }
+
+        .cm-page button {
+            cursor: pointer;
+        }
+
+            .cm-page button:focus-visible, .cm-page a:focus-visible, .cm-page input:focus-visible,
+            .cm-page select:focus-visible, .cm-page summary:focus-visible {
+                outline: 3px solid #93b6ff;
+                outline-offset: 2px;
+            }
+
+    .cm-hidden {
+        display: none !important;
+    }
+
+    .cm-visually-hidden, .cm-caption.visually-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    /* ================= SINGLE UNIFIED TOP BAR ================= */
+    .cm-toolbar {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0;
+        min-height: 54px;
+        padding: 6px 12px;
+        background: #fff;
+        border: 1px solid #e6ecfa;
+        border-radius: 14px;
+        box-shadow: 0 3px 14px rgba(24, 56, 130, .05);
+        overflow: visible;
+    }
+
+    .cm-left-tools {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-right: 14px;
+        margin-right: 14px;
+        border-right: 1px solid #ebeffb;
+    }
+
+    .cm-btn {
+        min-height: 36px;
+        border: 1px solid #e4ebfc;
+        background: #fff;
+        color: #152b57;
+        border-radius: 10px;
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-decoration: none !important;
+        transition: background .16s, border-color .16s, box-shadow .16s, color .16s;
+        white-space: nowrap;
+        line-height: 1.1;
+    }
+
+        .cm-btn:hover {
+            background: #f2f6ff;
+            border-color: #c7d8ff;
+            color: #0754f8;
+        }
+
+        .cm-btn[disabled] {
+            opacity: .55;
+            pointer-events: none;
+        }
+
+        .cm-btn .cm-caret {
+            font-size: 10px;
+            opacity: .75;
+            margin-left: -1px;
+        }
+
+    .cm-filter-trigger {
+        background: #eef3ff;
+        border-color: #dde7ff;
+    }
+
+    .cm-btn-quiet {
+        background: #f5f7ff;
+        border-color: #e7edfc;
+    }
+
+    .cm-btn-primary {
+        color: #fff !important;
+        border-color: #0754f8;
+        background: #0754f8;
+        padding: 7px 14px;
+        min-height: 37px;
+        box-shadow: 0 4px 12px rgba(7, 84, 248, .22);
+    }
+
+        .cm-btn-primary:hover {
+            background: #0040dd;
+            border-color: #0040dd;
+            color: #fff !important;
+        }
+
+    .cm-btn-danger {
+        border-color: #ffcad1;
+        background: #fff0f2;
+        color: #ad2a41;
+    }
+
+        .cm-btn-danger:hover {
+            border-color: #ee9faa;
+            background: #ffe2e7;
+            color: #9e1730;
+        }
+
+    .cm-count {
+        border-radius: 999px;
+        background: #0754f8;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        min-width: 19px;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .cm-clear {
+        padding: 6px 5px;
+        background: transparent;
+        border: 0;
+        color: #0754f8;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+        .cm-clear:hover {
+            text-decoration: underline;
+        }
+
+    /* Tabs inside single top bar */
+    .cm-tabs {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+        .cm-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+    .cm-tab {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 4px;
+        color: #50628d;
+        background: transparent;
+        border: 0;
+        border-bottom: 2.5px solid transparent;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: color .15s, border-color .15s;
+    }
+
+        .cm-tab:hover {
+            color: #0754f8;
+        }
+
+        .cm-tab.active {
+            color: #0754f8;
+            border-bottom-color: #0754f8;
+            font-weight: 800;
+        }
+
+    .cm-tab-count {
+        background: #eaeffb;
+        color: #4a5d87;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #0754f8;
+        color: #fff;
+    }
+
+    /* Right action buttons inside single top bar */
+    .cm-toolbar-end {
+        flex: 0 0 auto;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-left: 14px;
+        margin-left: 12px;
+        border-left: 1px solid #ebeffb;
+    }
+
+    .cm-hero-dropdown {
+        position: relative;
+    }
+
+    .cm-view-dropdown {
+        display: none;
+        min-width: 180px !important;
+        padding: 6px;
+        border: 1px solid #e0e9fc;
+        border-radius: 12px;
+        box-shadow: 0 14px 30px rgba(20, 44, 93, .16);
+        z-index: 50;
+    }
+
+    .cm-hero-dropdown .cm-view-dropdown.show {
+        display: block;
+    }
+
+    .cm-view-dropdown .dropdown-item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1b315c;
+    }
+
+        .cm-view-dropdown .dropdown-item:hover {
+            color: #0754f8;
+            background: #f1f5ff;
+        }
+
+    /* Floating search box triggered from View -> Search customers */
+    .cm-inline-search {
+        position: static;
+    }
+
+    .cm-search-floating {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 10px);
+        z-index: 45;
+        width: 260px;
+        padding: 6px;
+        background: #fff;
+        border: 1px solid #dfe7fb;
+        border-radius: 12px;
+        box-shadow: 0 12px 28px rgba(26, 45, 89, .18);
+    }
+
+    .cm-inline-search.is-open .cm-search-floating {
+        display: block;
+    }
+
+    .cm-search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 0 10px;
+        border: 1px solid #e0e8fa;
+        border-radius: 9px;
+        background: #f9fbff;
+        color: #7d8cb0;
+    }
+
+        .cm-search-box input {
+            width: 100%;
+            min-width: 0;
+            height: 34px;
+            background: transparent;
+            border: 0;
+            outline: none;
+            font-size: 12px;
+            font-weight: 600;
+            color: #162a57;
+        }
+
+    /* ================= MAIN SHELL: FILTERS + RESULTS ================= */
+    .cm-shell {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .cm-filter-scrim {
+        display: none;
+    }
+
+    .cm-filters {
+        flex: 0 0 242px;
+        width: 242px;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(25, 57, 132, .05);
+        overflow: hidden;
+    }
+
+    .cm-shell:not(.filters-open) .cm-filters {
+        display: none;
+    }
+
+    .cm-filter-head {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px 6px;
+        flex: 0 0 auto;
+    }
+
+        .cm-filter-head strong {
+            font-size: 13.5px;
+            font-weight: 800;
+        }
+
+    .cm-icon-plain {
+        border: 0;
+        background: #f1f4ff;
+        border-radius: 9px;
+        width: 30px;
+        height: 30px;
+        display: inline-grid;
+        place-items: center;
+        color: #52658d;
+    }
+
+    .cm-filter-search {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 10px 13px 6px;
+        padding: 8px 10px;
+        border: 1px solid #e7edfb;
+        border-radius: 10px;
+        background: #f8faff;
+        color: #7082ad;
+    }
+
+        .cm-filter-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            min-width: 0;
+            flex: 1;
+            width: 100%;
+            font-size: 12px;
+            color: #273b64;
+        }
+
+    .cm-filter-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 2px 14px 10px;
+        scrollbar-width: thin;
+    }
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f0f3fc;
+        padding: 10px 0;
+    }
+
+        .cm-filter-section:last-child {
+            border-bottom: 0;
+        }
+
+        .cm-filter-section.is-disabled {
+            opacity: .62;
+        }
+
+            .cm-filter-section.is-disabled .cm-choice,
+            .cm-filter-section.is-disabled .cm-choice input {
+                cursor: not-allowed;
+            }
+
+        .cm-filter-section summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            list-style: none;
+            cursor: pointer;
+            color: #102250;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 9px;
+        }
+
+            .cm-filter-section summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .cm-filter-section summary i {
+                font-size: 11px;
+                color: #6a7ca5;
+                transition: transform .2s;
+            }
+
+        .cm-filter-section:not([open]) summary i {
+            transform: rotate(180deg);
+        }
+
+    .cm-filter-options {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .cm-choice {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 12px;
+        font-weight: 550;
+        color: #263b64;
+        min-height: 20px;
+        cursor: pointer;
+    }
+
+        .cm-choice input {
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            margin: 0;
+            flex: none;
+        }
+
+    .cm-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+    }
+
+    .cm-date {
+        width: 100%;
+        max-width: 100%;
+        padding: 7px 9px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        font-size: 12px;
+        color: #1e335c;
+    }
+
+    .cm-disabled-date {
+        background: #f1f4fb !important;
+        cursor: not-allowed;
+    }
+
+    .cm-filter-note {
+        color: #7282a2;
+        font-size: 10px;
+        line-height: 1.45;
+        background: #f6f8ff;
+        border-radius: 8px;
+        padding: 7px 9px;
+    }
+
+    .cm-filter-footer {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #fff;
+        border-top: 1px solid #edf1fc;
+    }
+
+        .cm-filter-footer .cm-btn {
+            flex: 1;
+            min-width: 0;
+            min-height: 38px;
+            padding: 8px 10px;
+        }
+
+    /* ================= RESULTS CARD & TABLE ================= */
+    .cm-results {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(33, 65, 153, .05);
+        overflow: hidden;
+    }
+
+    .cm-notice {
+        margin: 10px 14px 0;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: #fff6df;
+        color: #805700;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid #ffe9af;
+    }
+
+    .cm-table-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 0;
+        width: 100%;
+        overflow: auto !important;
+        overflow-x: auto !important; /* Force horizontal scroll */
+        overscroll-behavior: contain;
+        position: relative;
+        isolation: isolate;
+    }
+
+        /* Force a thicker, distinct scrollbar specifically for the data table */
+        .cm-table-scroller::-webkit-scrollbar {
+            width: 8px;
+            height: 12px; /* Thicker horizontal scrollbar */
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+            border: 2px solid #f1f5f9;
+        }
+
+            .cm-table-scroller::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+
+    .cm-page .cm-table-scroller .table > :not(caption) > * > * {
+        box-shadow: none;
+    }
+
+    #cmTable {
+        width: 100% !important;
+        min-width: 1140px !important;
+        margin: 0 !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        table-layout: fixed;
+        font-size: 12px;
+    }
+
+        #cmTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 40px !important;
+            padding: 8px 10px !important;
+            background: #f3f6ff;
+            color: #293c69;
+            font-size: 11.2px;
+            font-weight: 800;
+            text-align: left;
+            letter-spacing: -.01em;
+            border-top: 0;
+            border-bottom: 1px solid #e3e9fa;
+            border-right: 0;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+            /* Reserve right padding for DataTables sort icons so header text never overlaps */
+            #cmTable thead th.sorting,
+            #cmTable thead th.sorting_asc,
+            #cmTable thead th.sorting_desc {
+                padding-right: 24px !important;
+            }
+
+                #cmTable thead th.sorting::before, #cmTable thead th.sorting::after,
+                #cmTable thead th.sorting_asc::before, #cmTable thead th.sorting_asc::after,
+                #cmTable thead th.sorting_desc::before, #cmTable thead th.sorting_desc::after {
+                    opacity: .35;
+                    right: 7px !important;
+                }
+
+        #cmTable tbody td {
+            height: 36px !important;
+            padding: 6px 10px !important;
+            background: #fff;
+            border-right: 0;
+            border-bottom: 1px solid #eff2fa;
+            vertical-align: middle;
+            color: #182b53;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #cmTable tbody tr {
+            cursor: pointer;
+        }
+
+            #cmTable tbody tr:hover td {
+                background: #f6f9ff;
+            }
+
+        /* Sticky Left Columns */
+        #cmTable th.cm-col-check, #cmTable td.cm-col-check {
+            width: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            text-align: center;
+            position: sticky;
+            left: 0;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-status, #cmTable td.cm-col-status {
+            width: 142px !important;
+            min-width: 142px !important;
+            max-width: 142px !important;
+            position: sticky;
+            left: 42px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-name, #cmTable td.cm-col-name {
+            width: 240px !important;
+            min-width: 240px !important;
+            max-width: 240px !important;
+            position: sticky;
+            left: 184px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-id, #cmTable td.cm-col-id {
+            width: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            text-align: center;
+        }
+
+        /* Prevent 12 Month Business column from squeezing */
+        #cmTable th.text-end, #cmTable td.text-end {
+            width: 160px !important;
+            min-width: 160px !important;
+            text-align: right;
+        }
+
+        /* Sticky Right Actions Column */
+        #cmTable th.cm-col-actions, #cmTable td.cm-col-actions {
+            width: 72px !important;
+            min-width: 72px !important;
+            max-width: 72px !important;
+            position: sticky;
+            right: 0;
+            z-index: 8;
+            text-align: center;
+            border-left: 1px solid #edf1fb;
+            overflow: visible;
+        }
+
+        #cmTable thead th.cm-col-check,
+        #cmTable thead th.cm-col-status,
+        #cmTable thead th.cm-col-name,
+        #cmTable thead th.cm-col-actions {
+            z-index: 12;
+            background: #f3f6ff;
+        }
+
+        #cmTable input[type="checkbox"] {
+            margin: 0;
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            vertical-align: middle;
+        }
+
+        #cmTable .cm-name {
+            display: inline-block;
+            max-width: 100%;
+            color: #0754f8;
+            text-decoration: none;
+            font-weight: 780;
+            font-size: 12px;
+            line-height: 1.2;
+            letter-spacing: -.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+        }
+
+            #cmTable .cm-name:hover {
+                text-decoration: underline;
+            }
+
+    .cm-status-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cm-bookmark {
+        color: #ff8a00;
+        font-size: 14px;
+        flex: none;
+    }
+
+    .cm-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10.8px;
+        line-height: 1.1;
+        min-width: 72px;
+        font-weight: 760;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .cm-pill-potential {
+        background: #dff9e8;
+        color: #047137;
+    }
+
+    .cm-pill-active {
+        background: #fff1d8;
+        color: #a85c00;
+    }
+
+    .cm-pill-inactive {
+        background: #dcf0ff;
+        color: #0564ce;
+    }
+
+    .cm-pill-dormant {
+        background: #e9e0ff;
+        color: #673bd1;
+    }
+
+    .cm-pill-new {
+        background: #ffe5e9;
+        color: #cf233e;
+    }
+
+    .cm-pill-closed {
+        background: #e8edf6;
+        color: #425779;
+    }
+
+    .cm-pill-pending {
+        background: #dfedff;
+        color: #0754f8;
+    }
+
+    .cm-pill-approved {
+        background: #d9f8e2;
+        color: #09702e;
+    }
+
+    .cm-pill-hold {
+        background: #ffe2e5;
+        color: #ba1b31;
+    }
+
+    .cm-pill-draft {
+        background: #fff2d6;
+        color: #ae6100;
+    }
+
+    .cm-pill-review {
+        background: #e5eaff;
+        color: #3c4c9b;
+    }
+
+    .cm-ellipsis {
+        color: #8d9cb9;
+    }
+
+    .cm-more {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 26px;
+        background: #f4f7ff;
+        border: 1px solid #e3e9fc;
+        border-radius: 9px;
+        color: #18366a;
+        font-size: 17px;
+        line-height: 1;
+        padding: 0;
+    }
+
+        .cm-more:hover, .cm-more[aria-expanded="true"] {
+            color: #0754f8;
+            background: #e9f0ff;
+            border-color: #bcd1ff;
+        }
+
+    /* Floating Row Actions Menu */
+    .cm-action-popover {
+        position: fixed;
+        width: 226px;
+        z-index: 1080;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #dce6fc;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 16px 46px rgba(20, 44, 93, .22);
+        max-height: min(70dvh, 440px);
+        overflow: auto;
+    }
+
+        .cm-action-popover[hidden] {
+            display: none !important;
+        }
+
+    .cm-menu-heading {
+        padding: 9px 10px 10px;
+        font-size: 11px;
+        font-weight: 800;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #233968;
+        border-bottom: 1px solid #edf2fb;
+        margin-bottom: 5px;
+    }
+
+    .cm-menu-divider {
+        border-top: 1px solid #edf2fb;
+        margin: 4px 0;
+    }
+
+    .cm-action {
+        text-decoration: none !important;
+        color: #23457a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        padding: 9px 10px;
+        min-height: 36px;
+        gap: 10px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        .cm-action:hover {
+            background: #edf4ff;
+            color: #0754f8;
+        }
+
+        .cm-action i {
+            width: 17px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+    .cm-action-label {
+        display: block;
+        flex: 1;
+    }
+
+    .cm-action-count {
+        margin-left: auto;
+        font-size: 10px;
+        border-radius: 6px;
+        background: #e6ecfb;
+        padding: 2px 6px;
+    }
+
+    .cm-action-send {
+        color: #0754f8;
+    }
+
+    /* ================= CARD VIEW (Updated Grid UI) ================= */
+    .cm-card-list {
+        display: none;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+        gap: 12px;
+        padding: 12px;
+        background: #f9fbff;
+    }
+
+    .cm-results[data-mode="grid"] .cm-table-scroller {
+        display: none;
+    }
+
+    .cm-results[data-mode="grid"] .cm-card-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+
+    .cm-results[data-mode="table"] .cm-card-list {
+        display: none;
+    }
+
+    .cm-card {
+        border: 1px solid #e2eafb;
+        border-radius: 14px;
+        background: #fff;
+        padding: 14px;
+        box-shadow: 0 3px 8px rgba(28, 68, 151, .05);
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+    }
+
+    .cm-card-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+    }
+
+    .cm-card-id-text {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 700;
+    }
+
+    .cm-card-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .cm-card-title {
+        font-size: 15px;
+        font-weight: 800;
+        margin: 0 0 8px 0;
+        line-height: 1.2;
+    }
+
+        .cm-card-title a {
+            color: #1a56f0;
+            text-decoration: none;
+        }
+
+    .cm-card-status-row {
+        margin-bottom: 2px;
+    }
+
+    .cm-mobile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 12px;
+        border-top: 1px solid #f1f4fa;
+    }
+
+    .cm-mobile-cell {
+        padding: 8px 4px;
+        min-width: 0;
+    }
+
+        .cm-mobile-cell.border-right {
+            border-right: 1px solid #f1f4fa;
+        }
+
+        .cm-mobile-cell.border-bottom {
+            border-bottom: 1px solid #f1f4fa;
+        }
+    
+    .cm-mobile-cell-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .cm-mobile-cell-stacked {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .cm-mobile-cell-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .cm-mobile-cell-title i {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+    .cm-mobile-cell-value {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ================= FOOTER & PAGINATION ================= */
+    .cm-empty, .cm-loading {
+        text-align: center;
+        padding: 45px 20px;
+        color: #7382a4;
+    }
+
+        .cm-loading i {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #0754f8;
+        }
+
+    .cm-footer {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 15;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: nowrap;
+        min-height: 48px;
+        padding: 8px 14px;
+        background: #fff;
+        border-top: 1px solid #e8edfa;
+        color: #3e5081;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+        .cm-footer #cmShowing {
+            flex: 1 1 auto;
+            white-space: nowrap;
+            font-size: 11.8px;
+        }
+
+        .cm-footer label {
+            white-space: nowrap;
+            font-size: 11.5px;
+            margin: 0;
+        }
+
+    .cm-pagination {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    /* View Controls UI */
+    .cm-toolbar-tabs-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .cm-mobile-view-controls {
+        display: none !important;
+    }
+    
+    .cm-icon-btn-outline {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #e4eaf6;
+        border-radius: 9px;
+        background: #fff;
+        color: #64748b;
+        display: inline-grid;
+        place-items: center;
+        font-size: 16px;
+    }
+
+        .cm-icon-btn-outline:hover {
+            background: #f4f7fe;
+            color: #0754f8;
+        }
+
+        .cm-icon-btn-outline.active {
+            background: #0754f8;
+            border-color: #0754f8;
+            color: #fff;
+        }
+    
+    .cm-view-switch-box {
+        display: flex;
+        background: #f4f7fe;
+        border: 1px solid #e4eaf6;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+        .cm-view-switch-box .cm-icon-btn-outline {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+        }
+
+            .cm-view-switch-box .cm-icon-btn-outline.active {
+                background: #0754f8;
+                color: #fff;
+            }
+
+    /* ================= OFFCANVAS & TOAST ================= */
+    .cm-offcanvas {
+        width: min(470px, 100vw) !important;
+        border: 0 !important;
+        box-shadow: -10px 0 40px rgba(12, 37, 83, .18);
+    }
+
+        .cm-offcanvas .offcanvas-header {
+            padding: 18px 19px;
+            border-bottom: 1px solid #e7ecf9;
+            background: #f8faff;
+        }
+
+        .cm-offcanvas .offcanvas-title {
+            font-size: 17px;
+            color: #102754;
+            font-weight: 850;
+        }
+
+    .cm-panel-account {
+        color: #607395;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .cm-panel-list {
+        padding: 15px;
+        overflow: auto;
+        flex: 1;
+    }
+    
+    .cm-log-item {
+        padding: 13px;
+        margin-bottom: 9px;
+        border: 1px solid #e7edfc;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .cm-log-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        color: #7f8ca8;
+        font-size: 10px;
+        margin-bottom: 8px;
+        font-weight: 700;
+    }
+
+    .cm-log-text {
+        font-size: 12px;
+        color: #1c3159;
+        font-weight: 600;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    
+    .cm-panel-bottom {
+        padding: 15px;
+        border-top: 1px solid #e7edfa;
+        background: #f9fbff;
+    }
+
+        .cm-panel-bottom textarea {
+            border-radius: 11px;
+            font-size: 13px;
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .cm-panel-bottom .cm-btn {
+            margin-top: 9px;
+            width: 100%;
+        }
+
+    .cm-panel-error {
+        color: #aa2d2d;
+        background: #fff0f0;
+        border: 1px solid #ffd1d1;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12px;
+    }
+
+    .cm-toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1200;
+        max-width: min(400px, calc(100vw - 40px));
+        color: #fff;
+        background: #132d58;
+        box-shadow: 0 6px 24px rgba(32, 58, 103, .28);
+        border-radius: 13px;
+        padding: 12px 16px;
+        font-size: 12px;
+        font-weight: 750;
+        display: none;
+    }
+
+        .cm-toast.is-visible {
+            display: block;
+        }
+
+        .cm-toast.is-error {
+            background: #ad2a39;
+        }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @@media (max-width: 1340px) {
+        .cm-left-tools {
+            padding-right: 10px;
+            margin-right: 10px;
+        }
+
+        .cm-toolbar-end {
+            padding-left: 10px;
+            margin-left: 8px;
+            gap: 5px;
+        }
+
+        .cm-tabs {
+            gap: 10px;
+        }
+
+        .cm-btn {
+            padding: 6px 9px;
+            font-size: 11.5px;
+            gap: 5px;
+        }
+
+        .cm-tab {
+            font-size: 11.5px;
+        }
+    }
+
+    @@media (max-width: 1160px) {
+        .cm-toolbar {
+            flex-wrap: wrap;
+            row-gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .cm-left-tools {
+            order: 1;
+            border-right: 0;
+            padding-right: 0;
+            margin-right: 0;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            order: 2;
+            flex: 1 1 100%;
+            border-top: 1px solid #eef2fc;
+            padding-top: 4px;
+        }
+
+        .cm-toolbar-end {
+            order: 3;
+            margin-left: auto;
+            border-left: 0;
+            padding-left: 0;
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .cm-page {
+            padding: 9px;
+            gap: 8px;
+        }
+
+        .cm-left-tools .cm-save-text {
+            display: none;
+        }
+        /* Exact Mobile Toolbar Grid Layout */
+        .cm-toolbar {
+            display: grid !important;
+            grid-template-columns: 1fr auto !important;
+            grid-template-rows: auto auto auto !important;
+            gap: 12px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            background: #fff;
+            border: 1px solid #e4eaf6;
+            border-radius: 12px;
+            padding: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            display: flex;
+        }
+
+            .cm-toolbar-tabs-wrapper::-webkit-scrollbar {
+                display: none;
+            }
+
+        .cm-tabs {
+            border: none !important;
+            padding: 0 !important;
+            gap: 8px !important;
+            display: flex !important;
+        }
+
+        .cm-tab {
+            white-space: nowrap !important;
+            flex-direction: row !important;
+            height: 32px !important;
+            min-height: 0 !important;
+            font-size: 11px !important;
+            padding: 0 6px !important;
+            text-align: left;
+        }
+
+        .cm-tab-count {
+            font-size: 9.5px !important;
+            padding: 2px 6px !important;
+        }
+
+        .cm-left-tools {
+            grid-column: 1;
+            grid-row: 2;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .cm-mobile-view-controls {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex !important;
+        }
+
+        .cm-toolbar-end {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-wrap: wrap !important; /* Allow wrapping so buttons aren't hidden */
+            overflow: visible !important;
+            gap: 8px !important;
+        }
+
+            .cm-toolbar-end .cm-btn {
+                flex: 1 1 auto !important;
+                padding: 8px 12px !important;
+                min-height: 34px !important;
+                font-size: 11px !important;
+            }
+
+        .cm-shell {
+            gap: 0;
+        }
+
+            .cm-shell:not(.filters-ready) .cm-filters,
+            .cm-shell:not(.filters-ready) .cm-filter-scrim {
+                display: none !important;
+            }
+
+            .cm-shell .cm-filters {
+                position: fixed;
+                inset: 0 auto 0 0;
+                top: 0;
+                width: min(330px, 88vw);
+                height: 100dvh;
+                z-index: 1102;
+                border-radius: 0 16px 16px 0;
+                box-shadow: 12px 0 40px rgba(21, 41, 85, .3);
+            }
+
+            .cm-shell.filters-open .cm-filter-scrim {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 1101;
+                background: rgba(9, 22, 54, .54);
+            }
+
+        .cm-filter-head {
+            display: flex;
+        }
+
+        .cm-results[data-mode="auto"] .cm-table-scroller {
+            display: none;
+        }
+
+        .cm-results[data-mode="auto"] .cm-card-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .cm-footer {
+            flex-wrap: wrap;
+            padding: 8px 10px;
+            gap: 7px;
+        }
+
+            .cm-footer #cmShowing {
+                flex: 1 1 100%;
+                white-space: normal;
+                font-size: 10.5px;
+            }
+    }
+
+    @@media (max-width: 520px) {
+        .cm-results[data-mode="auto"] .cm-card-list,
+        .cm-results[data-mode="grid"] .cm-card-list {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cm-offcanvas {
+            width: 100vw !important;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+        }
+    }
+
+    /* =====================================================================
+               UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+               ===================================================================== */
+
+    /* 1. Page canvas & crisp standard font rendering */
+    .cm-page {
+        padding: 10px 14px 12px !important;
+        gap: 10px !important;
+        background: #eef3fc !important;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* 2. Top bar: flat ghost buttons + clean vertical dividers */
+    .cm-toolbar {
+        min-height: 50px !important;
+        padding: 5px 14px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-left-tools {
+        gap: 6px !important;
+        padding-right: 14px !important;
+        margin-right: 14px !important;
+        border-right: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar-end {
+        gap: 4px !important;
+        padding-left: 12px !important;
+        margin-left: 12px !important;
+        border-left: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar .cm-btn {
+        min-height: 34px !important;
+        padding: 6px 10px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #1e293b !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+        gap: 6px !important;
+    }
+
+        .cm-toolbar .cm-btn:hover {
+            background: #f1f5ff !important;
+            border-color: transparent !important;
+            color: #1d4ed8 !important;
+        }
+
+    .cm-toolbar .cm-filter-trigger {
+        background: #f1f5fe !important;
+        border-color: #e4ecfc !important;
+        padding: 6px 11px !important;
+        font-weight: 700 !important;
+    }
+
+    .cm-toolbar .cm-btn-quiet {
+        background: transparent !important;
+        border-color: transparent !important;
+        font-weight: 600 !important;
+    }
+
+    .cm-clear {
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        color: #1d4ed8 !important;
+        padding: 6px 6px !important;
+    }
+
+    .cm-count {
+        background: #1d4ed8 !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 6px !important;
+    }
+
+    /* Subtle divider between right-side ghost actions (Export | Upload | View) */
+    .cm-toolbar-end #cmExportBtn,
+    .cm-toolbar-end [data-bs-target="#cmImportModal"] {
+        position: relative;
+    }
+
+    .cm-toolbar .cm-btn-primary {
+        background: #1a56f0 !important;
+        border-color: #1a56f0 !important;
+        color: #fff !important;
+        padding: 7px 15px !important;
+        min-height: 36px !important;
+        border-radius: 9px !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        margin-left: 6px;
+        box-shadow: 0 3px 10px rgba(26, 86, 240, .24) !important;
+    }
+
+        .cm-toolbar .cm-btn-primary:hover {
+            background: #1446cc !important;
+            border-color: #1446cc !important;
+            color: #fff !important;
+        }
+
+    .cm-tabs {
+        gap: 20px !important;
+    }
+
+    .cm-tab {
+        height: 40px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        border-bottom-width: 2.5px !important;
+        padding: 0 2px !important;
+    }
+
+        .cm-tab.active {
+            color: #1a56f0 !important;
+            border-bottom-color: #1a56f0 !important;
+            font-weight: 700 !important;
+        }
+
+    .cm-tab-count {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 7px !important;
+        background: #eef2fa !important;
+        color: #475569 !important;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #1a56f0 !important;
+        color: #fff !important;
+    }
+
+    /* 3. Filter Sidebar: clean bottom-line search, bolder headings, crisp checkboxes */
+    .cm-filters {
+        flex: 0 0 236px !important;
+        width: 236px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-filter-search {
+        margin: 4px 14px 4px !important;
+        padding: 10px 2px 9px !important;
+        border: 0 !important;
+        border-bottom: 1px solid #eaeff8 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #64748b !important;
+    }
+
+        .cm-filter-search input {
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+        }
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f1f4fa !important;
+        padding: 11px 0 !important;
+    }
+
+        .cm-filter-section summary {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            margin-bottom: 9px !important;
+        }
+
+    .cm-choice {
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        gap: 9px !important;
+    }
+
+    .cm-filter-footer {
+        padding: 10px 14px !important;
+        gap: 10px !important;
+        border-top: 1px solid #eef2f9 !important;
+    }
+
+        .cm-filter-footer .cm-btn {
+            min-height: 36px !important;
+            border-radius: 9px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+        }
+
+        .cm-filter-footer #cmFilterReset {
+            background: #f4f7fe !important;
+            border-color: #e2e9f8 !important;
+            color: #1e40af !important;
+        }
+
+        .cm-filter-footer #cmFilterApply {
+            background: #1a56f0 !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 4. Custom soft rounded checkboxes across Filter Panel & Table */
+    .cm-choice input[type="checkbox"],
+    #cmTable input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px !important;
+        height: 15px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        background: #fff !important;
+        cursor: pointer;
+        display: inline-grid;
+        place-content: center;
+        transition: background .12s, border-color .12s;
+        flex: none;
+    }
+
+        .cm-choice input[type="checkbox"]:hover,
+        #cmTable input[type="checkbox"]:hover {
+            border-color: #94a3b8 !important;
+        }
+
+        .cm-choice input[type="checkbox"]:checked,
+        #cmTable input[type="checkbox"]:checked {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+        #cmTable input[type="checkbox"]:indeterminate {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath stroke='%23fff' stroke-width='2' stroke-linecap='round' d='M2.5 6h7'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 5. Table: crisp vertical + horizontal grid lines, tighter density (fits ~15-16 rows) */
+    .cm-results {
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    #cmTable thead th {
+        height: 36px !important;
+        padding: 6px 10px !important;
+        background: #f5f8fe !important;
+        color: #1e293b !important;
+        font-size: 11.8px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0 !important;
+        border-bottom: 1px solid #e2e8f4 !important;
+        border-right: 1px solid #eaeff8 !important;
+    }
+
+        #cmTable thead th:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody td {
+        height: 32px !important;
+        padding: 4px 10px !important;
+        font-size: 12.2px !important;
+        font-weight: 500 !important;
+        color: #1e293b !important;
+        border-bottom: 1px solid #edf1f8 !important;
+        border-right: 1px solid #f1f4fa !important;
+    }
+
+        #cmTable tbody td:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody tr:hover td {
+        background: #f6f9ff !important;
+    }
+
+    #cmTable .cm-name {
+        color: #1d4ed8 !important;
+        font-size: 12.2px !important;
+        font-weight: 600 !important;
+        letter-spacing: -.01em !important;
+    }
+
+    #cmTable td.text-end {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    #cmTable th.cm-col-actions,
+    #cmTable td.cm-col-actions {
+        border-left: 1px solid #eaeff8 !important;
+    }
+
+    /* 6. Status badges: soft rounded rectangles (not oval pills) */
+    #cmTable .cm-pill,
+    .cm-pill {
+        border-radius: 6px !important;
+        padding: 3px 10px !important;
+        min-width: 78px !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+    }
+
+    .cm-pill-potential {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-active {
+        background: #fef3c7 !important;
+        color: #b45309 !important;
+    }
+
+    .cm-pill-inactive {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-dormant {
+        background: #ede9fe !important;
+        color: #6d28d9 !important;
+    }
+
+    .cm-pill-new {
+        background: #ffe4e6 !important;
+        color: #be123c !important;
+    }
+
+    .cm-pill-closed {
+        background: #f1f5f9 !important;
+        color: #475569 !important;
+    }
+
+    .cm-pill-pending {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-approved {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-hold {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+
+    .cm-bookmark {
+        color: #f59e0b !important;
+        font-size: 13.5px !important;
+    }
+
+    /* 7. Borderless clean ellipsis action button */
+    .cm-more {
+        width: 30px !important;
+        height: 24px !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        border-radius: 6px !important;
+        color: #64748b !important;
+        font-size: 16px !important;
+    }
+
+        .cm-more:hover,
+        .cm-more[aria-expanded="true"] {
+            background: #eef3ff !important;
+            border-color: #d8e4ff !important;
+            color: #1d4ed8 !important;
+        }
+
+    /* 8. Footer: ghost pagination numbers + unified "Show: 16 v" box */
+    .cm-footer {
+        min-height: 44px !important;
+        padding: 6px 14px !important;
+        border-top: 1px solid #e6ebf5 !important;
+    }
+
+        .cm-footer #cmShowing {
+            font-size: 12.2px !important;
+            font-weight: 500 !important;
+            color: #475569 !important;
+        }
+
+    .cm-page-btn {
+        width: 30px !important;
+        height: 30px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+    }
+
+        .cm-page-btn:hover:not([disabled]):not(.current) {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+
+        .cm-page-btn.current {
+            background: #1a56f0 !important;
+            color: #fff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 8px rgba(26, 86, 240, .25);
+        }
+
+    .cm-footer label {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 4px 8px 4px 10px;
+        background: #fff;
+        color: #475569;
+        font-size: 12px !important;
+        font-weight: 600;
+        gap: 4px !important;
+    }
+
+    .cm-page-size {
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 2px !important;
+        min-width: auto !important;
+        font-size: 12px !important;
+        font-weight: 700;
+        color: #0f172a !important;
+        outline: none;
+        cursor: pointer;
+    }
+
+    /* ================= FINAL MOBILE OVERRIDES ================= */
+    @@media (max-width: 850px) {
+        /* 1. Strip the desktop parity margins from the button container */
+        .cm-toolbar-end {
+            margin-left: 0 !important;
+            padding-left: 0 !important;
+            border-left: none !important;
+        }
+            /* 2. Strip the rogue margin-left from the Create Customer button */
+            .cm-toolbar-end > * {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+            /* 3. Force the View Dropdown to flex and share space equally */
+            .cm-toolbar-end .dropdown.cm-hero-dropdown {
+                flex: 1 1 auto !important;
+            }
+
+                .cm-toolbar-end .dropdown.cm-hero-dropdown .cm-btn {
+                    width: 100% !important;
+                    padding: 8px 12px !important;
+                    min-height: 34px !important;
+                    font-size: 11px !important;
+                }
+    }
+</style>
+
+<div class="cm-page" id="cmPage">
+    <form id="cmAntiforgery" hidden>@Html.AntiForgeryToken()</form>
+
+    <div class="cm-toolbar" aria-label="Zone controls">
+        <div class="cm-left-tools">
+            <button class="cm-btn cm-filter-trigger" type="button" id="cmFilterBtn" aria-controls="cmFilterPanel" aria-expanded="true">
+                <i class="bi bi-funnel-fill"></i> Filters <span class="cm-count" id="cmFilterCount">0</span>
+            </button>
+            <button class="cm-btn cm-btn-quiet desktop-only" type="button" id="cmSaveFilter" title="Save filter selections">
+                <i class="bi bi-bookmark-fill"></i><span class="cm-save-text">Save Filter</span>
+            </button>
+            <button class="cm-clear" type="button" id="cmClearFilters">Clear</button>
+        </div>
+
+        <div class="cm-toolbar-tabs-wrapper">
+            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Zone views">
+                <button type="button" class="cm-tab active" data-tab="Zones" role="tab" aria-selected="true">
+                    Zones <span class="cm-tab-count" id="cmCountZones">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="NoZone" role="tab" aria-selected="false">
+                    No Zone <span class="cm-tab-count" id="cmCountNoZone">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="AccountView" role="tab" aria-selected="false">
+                    Account View <span class="cm-tab-count" id="cmCountAccount">0</span>
+                </button>
+            </div>
+
+            <!-- Timeline Dropdown -->
+            <label class="d-flex align-items-center gap-2 m-0 ms-3 desktop-only" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 10px; background: #f8faff;">
+                <i class="bi bi-calendar-range text-primary"></i>
+                <select id="cmTimelineSelect" class="cm-page-size text-primary" style="font-size: 12px; font-weight:700;">
+                    <option value="30" selected>Last 30 Days</option>
+                    <option value="60">Last 60 Days</option>
+                    <option value="120">Last 120 Days</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="cm-mobile-view-controls mobile-only">
+            <button class="cm-icon-btn-outline" id="cmReload" type="button"><i class="bi bi-arrow-clockwise"></i></button>
+            <div class="cm-view-switch-box">
+                <button type="button" id="cmTableMode" class="cm-icon-btn-outline" data-mode="table"><i class="bi bi-list"></i></button>
+                <button type="button" id="cmCardMode" class="cm-icon-btn-outline active" data-mode="grid"><i class="bi bi-grid-fill"></i></button>
+            </div>
+        </div>
+
+        <div class="cm-toolbar-end">
+            <button type="button" class="cm-btn cm-btn-danger cm-hidden" id="cmDeleteSelected" aria-live="polite">
+                <i class="bi bi-trash3"></i><span>Delete (<span id="cmSelectedCount">0</span>)</span>
+            </button>
+
+            <button class="cm-btn" id="cmExportBtn" type="button">
+                <i class="bi bi-download"></i> Export <i class="bi bi-chevron-down cm-caret"></i>
+            </button>
+
+            <button class="cm-btn cm-btn-primary" type="button" onclick="openZoneModal(0, 'edit')">
+                <i class="bi bi-plus-lg"></i> Create Zone
+            </button>
+
+            <div class="cm-inline-search" id="cmInlineSearch">
+                <button type="button" class="cm-small-icon cm-hidden" id="cmSearchToggle" aria-label="Search zones" aria-expanded="false" aria-controls="cmSearchFloating"><i class="bi bi-search"></i></button>
+                <div class="cm-search-floating" id="cmSearchFloating">
+                    <label class="cm-search-box" aria-label="Search current view">
+                        <i class="bi bi-search"></i><input type="search" id="cmLocalSearch" placeholder="Search..." autocomplete="off" />
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cm-shell filters-open" id="cmShell">
+        <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
+        <aside class="cm-filters" id="cmFilterPanel" aria-label="Zone filters">
+            <div class="cm-filter-head"><strong>Search filters...</strong><button type="button" id="cmCloseFilters" class="cm-icon-plain"><i class="bi bi-x-lg"></i></button></div>
+            <label class="cm-filter-search"><i class="bi bi-search"></i><input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" /></label>
+            <div class="cm-filter-body custom-scroll" id="cmFilterBody">
+                <details class="cm-filter-section" open>
+                    <summary>Sales Person <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterSalesPerson">Loading...</div>
+                </details>
+                <details class="cm-filter-section" open>
+                    <summary>Zone Name <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterZoneName">Loading...</div>
+                </details>
+            </div>
+            <div class="cm-filter-footer">
+                <button type="button" class="cm-btn" id="cmFilterReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                <button type="button" class="cm-btn cm-btn-primary" id="cmFilterApply">Apply</button>
+            </div>
+        </aside>
+
+        <section class="cm-results" id="cmResults" data-mode="auto" aria-label="Zones list">
+            <h2 class="cm-visually-hidden" id="cmCurrentTitle">Zones</h2>
+            <div id="cmDataError" class="cm-notice cm-hidden" role="alert"></div>
+            
+            <div class="cm-table-scroller" id="cmTableScroll">
+                <table id="cmTable" class="table" aria-label="Zones"></table>
+            </div>
+            
+            <div class="cm-card-list" id="cmCardList" aria-live="polite"></div>
+            <div id="cmEmptyState" class="cm-empty cm-hidden">No records match this view and your filters.</div>
+            
+            <div class="cm-footer">
+                <span id="cmShowing" aria-live="polite">Loading...</span>
+                <div class="cm-pagination" id="cmPagination" aria-label="Pagination"></div>
+                <label class="d-flex align-items-center gap-2 m-0">
+                    Show:
+                    <select id="cmPageSize" class="cm-page-size">
+                        <option value="100" selected>100</option>
+                        <option value="200">200</option>
+                        <option value="500">500</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <!-- Floating Actions Popover & Toast -->
+    <div class="cm-action-popover" id="cmActionPopover" role="menu" aria-label="Zone actions" hidden></div>
+    <div class="cm-toast" id="cmToast" role="status" aria-live="polite"></div>
 </div>
 
-<div class="font-sans antialiased w-full min-h-screen relative overflow-x-hidden flex flex-col items-center py-6 px-4 sm:px-6 lg:px-8 gap-4 pb-32">
-
-    <div class="w-full lg:w-[98%] max-w-[150rem] z-10 flex flex-col gap-4">
-
-        <!-- COMPACT HEADER (Single Row for Controls + Active Filters Below) -->
-        <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-3 relative z-[60] flex flex-col gap-3">
-
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-
-                <!-- Left: Title & Pill Toggle -->
-                <div class="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 border border-indigo-100 shadow-sm shrink-0">
-                        <i class="bi bi-geo-alt-fill fs-6"></i>
-                    </div>
-                    <h1 class="text-lg font-extrabold text-gray-900 tracking-tight leading-tight m-0 whitespace-nowrap">Beat Routes</h1>
-
-                    <div class="bg-gray-100 p-1 rounded-lg flex ml-1">
-                        <button id="btnRouteView" onclick="switchView('RouteView')" class="px-3 py-1 text-[11px] uppercase tracking-wider font-bold rounded bg-white text-indigo-600 shadow-sm transition-all whitespace-nowrap">Route View</button>
-                        <button id="btnAccountView" onclick="switchView('AccountView')" class="px-3 py-1 text-[11px] uppercase tracking-wider font-bold rounded text-gray-500 hover:text-gray-700 transition-all whitespace-nowrap">Account View</button>
-                    </div>
-                </div>
-
-                <!-- Middle: Dynamic Filters -->
-                <div class="flex flex-wrap items-center gap-2 flex-1 lg:justify-center" id="topFilterContainer">
-                    <!-- Dropdowns injected via JS -->
-                </div>
-
-                <!-- Right: Search & Create -->
-                <div class="flex items-center gap-2 shrink-0 w-full lg:w-auto">
-                    <div class="relative w-full lg:w-48 xl:w-56">
-                        <i class="bi bi-search absolute left-3 top-2.5 text-gray-400 text-[10px]"></i>
-                        <input type="text" id="searchInput" placeholder="Search..." class="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium focus:border-indigo-600 focus:bg-white outline-none transition-all shadow-inner m-0" onkeyup="applyClientFilters()" />
-                    </div>
-                    <button onclick="openCreateModal()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-black tracking-widest uppercase transition-colors shadow-sm flex items-center gap-2 whitespace-nowrap m-0 border-0">
-                        <i class="bi bi-plus-lg"></i> <span class="hidden sm:inline">Create Beat Route</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Bottom Row: Active Filters & Counts -->
-            <div class="flex items-center justify-between border-t border-gray-100 pt-2">
-                <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar flex-nowrap w-full whitespace-nowrap" id="activeFiltersContainer">
-                    <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest shrink-0 mr-1">Active:</span>
-                    <span class="text-[11px] font-bold text-gray-400 italic shrink-0" id="noFiltersText">None</span>
-                    <!-- Injected Badges -->
-                </div>
-                <div class="text-right pl-4 shrink-0 border-l border-gray-100 ml-2">
-                    <p class="text-[9px] font-bold text-gray-400 uppercase tracking-widest m-0">Showing</p>
-                    <p class="text-xs font-black text-indigo-600 m-0"><span id="totalCountDisplay">0</span> Records</p>
-                </div>
-            </div>
+<!-- ==========================================
+     OFFCANVAS: CUSTOMERS IN ZONE SLIDER
+=========================================== -->
+<div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmCustomersSlider" aria-labelledby="cmCustomersTitle">
+    <div class="offcanvas-header">
+        <div>
+            <h2 class="offcanvas-title" id="cmCustomersTitle"><i class="bi bi-people-fill text-primary"></i> Mapped Customers</h2>
+            <div class="cm-panel-account" id="cmCustomersZoneName"></div>
         </div>
-
-        <!-- MAIN DATA AREA -->
-        <div class="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl border border-gray-200 relative z-10 w-full overflow-hidden" style="min-height: 600px;">
-
-            <!-- Desktop Table Wrapper -->
-            <div class="hidden md:block w-full overflow-x-auto pb-6 custom-scroll h-[70vh]">
-                <table class="w-full text-left border-collapse whitespace-nowrap min-w-max">
-                    <thead class="sticky top-0 z-20 bg-white shadow-sm border-b border-gray-200" id="tableHeaderRow">
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 text-sm" id="tableBody"></tbody>
-                </table>
-            </div>
-
-            <!-- Mobile SaaS Cards Wrapper -->
-            <div class="md:hidden flex flex-col gap-3 w-full p-3 h-[70vh] overflow-y-auto custom-scroll" id="mobileCardsContainer">
-            </div>
-
-        </div>
+        <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-0">
+        <div class="cm-panel-list custom-scroll" id="cmCustomersList" aria-live="polite">Loading customers...</div>
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- MODAL: CREATE / EDIT ROUTE (Enhanced UI) -->
-<!-- ========================================== -->
-<div class="modal fade" id="createRouteModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl modal-fullscreen-lg-down modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-2xl border-0 shadow-2xl">
-            <div class="modal-header bg-gray-50 border-b border-gray-200 py-3 sm:py-4 px-4 sm:px-6">
-                <h5 class="modal-title font-extrabold text-gray-800 text-lg sm:text-xl" id="modalTitle">
-                    <i class="bi bi-geo-alt-fill text-indigo-600 me-2"></i>Create Beat Route
+<!-- ==========================================
+     MODAL: CREATE / EDIT ZONE
+=========================================== -->
+<div class="modal fade" id="createZoneModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-light border-bottom">
+                <h5 class="modal-title fw-bold text-dark" id="modalTitle">
+                    <i class="bi bi-geo-alt-fill text-primary me-2"></i>Create Zone
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="frmSaveRoute">
-                <input type="hidden" id="RouteId" value="0" />
-                <div class="modal-body p-4 sm:p-6 bg-white">
-                    <div class="row g-4 mb-4 sm:mb-5">
+            <form id="frmSaveZone">
+                <input type="hidden" id="ZoneId" value="0" />
+                <div class="modal-body p-4 bg-white">
+                    <div class="row g-4 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Route Name</label>
-                            <input type="text" id="RouteName" class="form-control form-control-lg rounded-xl shadow-sm text-sm font-bold" placeholder="e.g. North Delhi Zone A" required>
+                            <label class="form-label text-muted small fw-bold text-uppercase tracking-wide mb-1">Zone Name</label>
+                            <input type="text" id="ZoneName" class="form-control form-control-lg rounded-3 shadow-sm fs-6 fw-semibold" placeholder="e.g. North Delhi Zone A" required>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Assign To Sales Person</label>
+                            <label class="form-label text-muted small fw-bold text-uppercase tracking-wide mb-1">Assign To Sales Person</label>
                             <div class="dropdown w-100">
-                                <button class="form-select form-select-lg text-start rounded-xl shadow-sm bg-white text-sm font-bold text-gray-700" type="button" id="spDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <button class="form-select form-select-lg text-start rounded-3 shadow-sm bg-white fs-6 fw-semibold text-dark w-100" type="button" id="spDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                                     -- Select Sales Person --
                                 </button>
                                 <input type="hidden" id="SalesPersonId" required>
-                                <ul class="dropdown-menu w-100 p-2 shadow-xl border border-gray-100 mt-1 rounded-xl" style="max-height: 300px; overflow-y: auto;">
+                                <ul class="dropdown-menu w-100 p-2 shadow border-0 mt-1 rounded-3 custom-scroll" style="max-height: 300px; overflow-y: auto;">
                                     <li class="px-2 pb-2 sticky-top bg-white z-10">
-                                        <input type="text" class="form-control form-control-sm rounded-lg border-gray-300" id="spSearchInput" placeholder="Search person..." onkeyup="filterSalesPersons()">
+                                        <input type="text" class="form-control form-control-sm rounded border-light" id="spSearchInput" placeholder="Search person..." onkeyup="filterSalesPersons()">
                                     </li>
                                     @foreach (var sp in ViewBag.AllUsers)
                                     {
                                         <li>
-                                            <a class="dropdown-item sp-item rounded-lg text-sm font-semibold cursor-pointer py-2 hover:bg-indigo-50 hover:text-indigo-700 transition-colors" data-val="@sp.RecordId" onclick="selectSalesPerson('@sp.RecordId', '@sp.FirstName @sp.LastName')">
-                                                <i class="bi bi-person me-2 text-gray-400"></i>@sp.FirstName @sp.LastName
+                                            <a class="dropdown-item sp-item rounded fw-semibold text-secondary py-2" style="cursor:pointer;" data-val="@sp.RecordId" onclick="selectSalesPerson('@sp.RecordId', '@sp.FirstName @sp.LastName')">
+                                                <i class="bi bi-person me-2 text-muted"></i>@sp.FirstName @sp.LastName
                                             </a>
                                         </li>
                                     }
@@ -148,554 +2207,416 @@
                         </div>
                     </div>
 
-                    <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 sm:p-5">
+                    <div class="bg-light border rounded-3 p-4">
                         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
                             <div>
-                                <label class="form-label text-sm sm:text-base font-black text-indigo-700 uppercase tracking-widest m-0"><i class="bi bi-shop me-2"></i>Map Customers</label>
-                                <p class="text-xs text-gray-500 font-medium m-0 mt-1">Select the accounts that belong to this route.</p>
+                                <label class="form-label fw-bold text-primary text-uppercase m-0"><i class="bi bi-shop me-2"></i>Map Customers</label>
+                                <p class="text-muted small fw-semibold m-0 mt-1" id="modalCustomerHelp">Select the accounts that belong to this zone.</p>
                             </div>
-                            <div class="relative w-full sm:w-72 shrink-0">
-                                <i class="bi bi-search absolute left-3 top-2.5 text-gray-400"></i>
-                                <input type="text" id="customerSearch" class="form-control pl-9 py-2 rounded-xl shadow-sm border-gray-300 text-sm font-medium" placeholder="Search accounts..." onkeyup="filterCustomersModal()">
+                            <div class="position-relative w-100" style="max-width: 300px;">
+                                <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                                <input type="text" id="customerSearch" class="form-control ps-5 py-2 rounded-pill shadow-sm border-light fw-medium" placeholder="Search accounts..." onkeyup="filterCustomersModal()">
                             </div>
                         </div>
 
-                        <div class="row g-3 custom-scroll" id="customerList" style="max-height: 450px; overflow-y: auto; overflow-x: hidden;">
+                        <div class="row g-3 custom-scroll" id="customerList" style="max-height: 400px; overflow-y: auto; overflow-x: hidden;">
                             @foreach (var customer in ViewBag.Customers)
                             {
-                                <div class="col-sm-6 col-md-4 col-lg-3 customer-item" data-search="@customer.AccountName.ToLower() @customer.City?.ToLower()">
-                                    <div class="form-check custom-control bg-white border border-gray-200 rounded-xl p-3 shadow-sm h-100 transition-all hover:border-indigo-400 hover:shadow-md d-flex align-items-start">
-                                        <input class="form-check-input customer-check mt-1 cursor-pointer flex-shrink-0" type="checkbox" value="@customer.AccountId" id="cust_@customer.AccountId">
-                                        <label class="form-check-label ms-2 cursor-pointer w-100" for="cust_@customer.AccountId">
-                                            <span class="font-extrabold text-gray-800 d-block text-wrap text-sm mb-1.5 cust-name leading-tight">@customer.AccountName</span>
-                                            <span class="badge bg-gray-100 text-gray-500 border border-gray-200 text-[9px] uppercase tracking-widest">@customer.City</span>
+                                <div class="col-sm-6 col-md-4 col-lg-3 customer-item" data-search="@customer.AccountName.ToLower()">
+                                    <div class="form-check cm-customer-card bg-white border rounded-3 p-3 shadow-sm h-100 d-flex align-items-start" style="transition:all 0.2s;">
+                                        <input class="form-check-input customer-check mt-1 flex-shrink-0" style="cursor:pointer;" type="checkbox" value="@customer.AccountId" id="cust_@customer.AccountId">
+                                        <label class="form-check-label ms-2 w-100" style="cursor:pointer;" for="cust_@customer.AccountId">
+                                            <span class="fw-bold text-dark d-block text-wrap small mb-1 lh-sm">@customer.AccountName</span>
                                         </label>
                                     </div>
                                 </div>
                             }
                         </div>
-                        <div id="noCustomersFound" class="hidden text-center py-5 text-gray-400 font-bold bg-white rounded-xl border border-gray-100 mt-3">No customers match your search.</div>
+                        <div id="noCustomersFound" class="d-none text-center py-5 text-muted fw-bold bg-white rounded-3 border mt-3">No customers match your search.</div>
                     </div>
                 </div>
-                <div class="modal-footer bg-gray-50 border-t border-gray-200 py-3 px-4 sm:px-6 d-flex justify-content-between">
-                    <button type="button" class="btn btn-light border font-bold px-4 rounded-lg shadow-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary font-bold px-5 rounded-lg shadow-sm" id="btnSaveRoute"><i class="bi bi-save me-2"></i>Save Route</button>
+                <div class="modal-footer bg-light border-top py-3 px-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-white border fw-bold px-4 rounded-3 shadow-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-5 rounded-3 shadow-sm" id="btnSaveZone"><i class="bi bi-save me-2"></i>Save Zone</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- MODAL: VIEW CUSTOMERS LIST -->
-<!-- ========================================== -->
-<div class="modal fade" id="viewCustomersModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content rounded-2xl border-0 shadow-2xl">
-            <div class="modal-header bg-indigo-50 border-b border-indigo-100 py-3 sm:py-4 px-4 sm:px-5">
-                <h5 class="modal-title font-extrabold text-indigo-800 text-lg" id="vcRouteName">Customers</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body p-0">
-                <ul class="list-group list-group-flush custom-scroll" id="vcCustomerList" style="max-height: 50vh; overflow-y: auto;">
-                    <!-- Injected via JS -->
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
 @section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script>
-        // Data injected from C#
-        const rawRouteData = @Html.Raw(routeJson);
-        const rawAccountData = @Html.Raw(accountJson);
+        (function () {
+            'use strict';
+            
+            // Reconstruct unified state from JSON
+            const rawZones = @Html.Raw(zoneJson);
+            const rawAccounts = @Html.Raw(accountJson);
+            const rawNoZones = @Html.Raw(unassignedJson);
+            const allData = [...rawZones, ...rawAccounts, ...rawNoZones];
 
-        // Core State
-        let currentTab = 'RouteView';
-        let masterData = [];
-        let filteredData = [];
-        let filterColumns = [];
-        let activeDropdown = null;
-        let currentSort = { col: '', dir: 'asc' };
-
-        // Column Definitions
-        const routeColumnsDef = [
-            { key: 'id', label: 'Route ID', isArray: false },
-            { key: 'routeName', label: 'Route Name', isArray: false },
-            { key: 'salesPerson', label: 'Sales Person', isArray: false },
-            { key: 'customersList', label: 'Customers', isArray: true } // Filter by names instead of count!
-        ];
-
-        const accountColumnsDef = [
-            { key: 'customerId', label: 'Customer ID', isArray: false },
-            { key: 'customerName', label: 'Customer Name', isArray: false },
-            { key: 'routeId', label: 'Route ID', isArray: false },
-            { key: 'routeName', label: 'Route Name', isArray: false },
-            { key: 'salesPerson', label: 'Sales Person', isArray: false }
-        ];
-
-        document.addEventListener("DOMContentLoaded", function () {
-            switchView('RouteView');
-
-            // Dropdown outside click handler
-            document.addEventListener("click", function (event) {
-                if (activeDropdown) {
-                    const dropdownMenu = document.getElementById(`dropdownMenu-${activeDropdown}`);
-                    const dropdownBtn = document.getElementById(`dropdownBtn-${activeDropdown}`);
-                    if (dropdownMenu && !dropdownMenu.contains(event.target) && !dropdownBtn.contains(event.target)) {
-                        dropdownMenu.classList.add('hidden');
-                        activeDropdown = null;
-                    }
-                }
-            });
-        });
-
-        // --- MAIN UI SWITCHER ---
-        function switchView(viewName) {
-            currentTab = viewName;
-            masterData = viewName === 'RouteView' ? rawRouteData : rawAccountData;
-            filterColumns = viewName === 'RouteView' ? routeColumnsDef : accountColumnsDef;
-            currentSort = { col: '', dir: 'asc' };
-
-            const btnRoute = document.getElementById('btnRouteView');
-            const btnAcc = document.getElementById('btnAccountView');
-
-            if (viewName === 'RouteView') {
-                btnRoute.className = "px-4 py-1.5 text-[11px] uppercase tracking-wider font-bold rounded bg-white text-indigo-600 shadow-sm transition-all whitespace-nowrap";
-                btnAcc.className = "px-4 py-1.5 text-[11px] uppercase tracking-wider font-bold rounded text-gray-500 hover:text-gray-700 transition-all whitespace-nowrap";
-            } else {
-                btnAcc.className = "px-4 py-1.5 text-[11px] uppercase tracking-wider font-bold rounded bg-white text-indigo-600 shadow-sm transition-all whitespace-nowrap";
-                btnRoute.className = "px-4 py-1.5 text-[11px] uppercase tracking-wider font-bold rounded text-gray-500 hover:text-gray-700 transition-all whitespace-nowrap";
-            }
-
-            document.getElementById('searchInput').value = '';
-            buildTableHeaders();
-            buildTopFilterBar();
-            applyClientFilters();
-        }
-
-        function buildTableHeaders() {
-            const headerRow = document.getElementById('tableHeaderRow');
-            let html = '';
-
-            filterColumns.forEach(col => {
-                html += `
-                            <th class="px-6 py-4 cursor-pointer transition-colors hover:bg-gray-100 border-r border-gray-100 last:border-0" onclick="sortTable('${col.key}')">
-                                <span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-500 hover:text-indigo-600">${col.label}</span>
-                                <span id="sort-icon-${col.key}" class="text-gray-400 font-bold ml-1"></span>
-                            </th>
-                        `;
-            });
-
-            if (currentTab === 'RouteView') {
-                html += `<th class="px-6 py-4 text-end"><span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-500">Actions</span></th>`;
-            }
-
-            headerRow.innerHTML = html;
-        }
-
-        // --- DYNAMIC FILTER CREATION ---
-        function buildTopFilterBar() {
-            const container = document.getElementById('topFilterContainer');
-            const labelHtml = `<span class="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest mr-1 shrink-0 mt-1">Filters:</span>`;
-
-            let dropdownsHtml = '';
-            filterColumns.forEach(col => {
-
-                let uniqueVals = [];
-                if (col.isArray) {
-                    let allVals = [];
-                    masterData.forEach(item => {
-                        if (item[col.key] && Array.isArray(item[col.key])) allVals.push(...item[col.key]);
-                    });
-                    uniqueVals = [...new Set(allVals)].filter(v => v !== '-' && v !== '').sort();
-                } else {
-                    uniqueVals = [...new Set(masterData.map(item => String(item[col.key] || '-')))].filter(v => v !== '-').sort();
-                }
-
-                let optionsHtml = uniqueVals.map(val => `
-                            <label class="flex items-center gap-2 p-1.5 hover:bg-gray-50 rounded cursor-pointer filter-item">
-                                <input type="checkbox" value="${val.replace(/"/g, '&quot;')}" class="cb-${col.key} text-indigo-600 rounded border-gray-300 focus:ring-indigo-500" checked onchange="handleCheckboxChange('${col.key}', this)" />
-                                <span class="text-xs font-medium text-gray-700 truncate" title="${val.replace(/"/g, '&quot;')}">${val}</span>
-                            </label>
-                        `).join('');
-
-                let innerContent = `
-                            <input type="text" id="filterSearch-${col.key}" placeholder="Search ${col.label}..." class="w-full px-2 py-1.5 text-xs border border-gray-200 rounded-md outline-none focus:border-indigo-600 mb-2" onkeyup="searchDropdownOptions('${col.key}', this.value)" />
-                            <label class="flex items-center gap-2 text-xs font-bold text-gray-700 border-b border-gray-100 pb-2 mb-1 cursor-pointer hover:text-indigo-600">
-                                <input type="checkbox" id="selectAll-${col.key}" onchange="toggleSelectAll('${col.key}', this.checked)" checked class="text-indigo-600 rounded border-gray-300 focus:ring-indigo-600" /> Select All
-                            </label>
-                            <div id="optionsList-${col.key}" class="max-h-48 overflow-y-auto flex flex-col gap-0.5 pr-1 custom-scroll">
-                                ${optionsHtml}
-                            </div>
-                        `;
-
-                dropdownsHtml += `
-                            <div class="relative inline-block text-left shrink-0 m-0">
-                                <button type="button" id="dropdownBtn-${col.key}" class="px-2.5 py-1 bg-white border border-gray-300 rounded text-[10px] font-bold text-gray-600 hover:border-indigo-500 hover:text-indigo-600 whitespace-nowrap transition-colors flex items-center gap-1 shadow-sm border-0 m-0" onclick="toggleDropdown('${col.key}')">
-                                    <span id="btnText-${col.key}">${col.label}</span>
-                                    <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                                </button>
-                                <div id="dropdownMenu-${col.key}" class="hidden absolute top-full left-0 mt-1 w-64 bg-white border border-gray-200 shadow-2xl rounded-xl z-[100] p-3 flex flex-col gap-2">
-                                    ${innerContent}
-                                    <div class="flex justify-between border-t border-gray-100 pt-2 mt-1">
-                                        <button type="button" onclick="clearSpecificFilter('${col.key}')" class="text-xs text-gray-500 font-bold hover:text-gray-800 bg-transparent border-0">Clear</button>
-                                        <button type="button" onclick="applyClientFilters(); closeDropdown('${col.key}')" class="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold shadow-sm hover:bg-indigo-700 border-0">Apply</button>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-            });
-            container.innerHTML = labelHtml + dropdownsHtml;
-        }
-
-        // --- FILTER HELPERS ---
-        function toggleDropdown(colKey) {
-            const menu = document.getElementById(`dropdownMenu-${colKey}`);
-            if (menu.classList.contains('hidden')) {
-                if (activeDropdown && activeDropdown !== colKey) closeDropdown(activeDropdown);
-                menu.classList.remove('hidden');
-                activeDropdown = colKey;
-            } else {
-                closeDropdown(colKey);
-            }
-        }
-        function closeDropdown(colKey) { document.getElementById(`dropdownMenu-${colKey}`).classList.add('hidden'); activeDropdown = null; }
-        function toggleSelectAll(colKey, isChecked) { document.querySelectorAll(`.cb-${colKey}`).forEach(cb => { if (cb.closest('label').style.display !== 'none') cb.checked = isChecked; }); }
-        function clearSpecificFilter(colKey) {
-            document.getElementById(`selectAll-${colKey}`).checked = true;
-            toggleSelectAll(colKey, true);
-            applyClientFilters();
-            closeDropdown(colKey);
-        }
-        function searchDropdownOptions(colKey, term) {
-            term = term.toLowerCase().trim();
-            document.querySelectorAll(`#optionsList-${colKey} .filter-item`).forEach(label => {
-                const text = label.querySelector('span').textContent.toLowerCase();
-                label.style.display = text.includes(term) ? 'flex' : 'none';
-            });
-        }
-        function handleCheckboxChange(colKey, cb) {
-            const selectAll = document.getElementById(`selectAll-${colKey}`);
-            if (selectAll && selectAll.checked) {
-                document.querySelectorAll(`.cb-${colKey}`).forEach(box => box.checked = false);
-                cb.checked = true;
-                selectAll.checked = false;
-            } else if (selectAll) {
-                const total = document.querySelectorAll(`.cb-${colKey}`).length;
-                const checked = document.querySelectorAll(`.cb-${colKey}:checked`).length;
-                selectAll.checked = (total === checked && total > 0);
-            }
-        }
-
-        // --- CORE FILTERING & RENDERING ENGINE ---
-        function applyClientFilters() {
-            let activeFilters = {};
-            const activeFiltersContainer = document.getElementById('activeFiltersContainer');
-            const noFiltersText = document.getElementById('noFiltersText');
-
-            Array.from(activeFiltersContainer.querySelectorAll('.filter-badge')).forEach(el => el.remove());
-            let hasFilters = false;
-
-            const addBadge = (label, text) => {
-                hasFilters = true;
-                const badge = document.createElement('span');
-                badge.className = "filter-badge bg-indigo-50 border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded text-[10px] font-bold shadow-sm shrink-0 flex items-center";
-                badge.innerHTML = `<span class="text-gray-500 mr-1">${label}:</span> <span class="truncate max-w-[200px]">${text}</span>`;
-                activeFiltersContainer.appendChild(badge);
+            const E = {
+                save: '/BeatRoute/SaveRoute',
+                delete: '/BeatRoute/Delete' // Placeholder if implemented
             };
 
-            filterColumns.forEach(col => {
-                const btnText = document.getElementById(`btnText-${col.key}`);
-                const btnObj = document.getElementById(`dropdownBtn-${col.key}`);
-                const selectAll = document.getElementById(`selectAll-${col.key}`);
+            const root = document.getElementById('cmPage');
+            const shell = document.getElementById('cmShell');
+            const results = document.getElementById('cmResults');
+            const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
+            
+            const state = { rows: allData, tab: 'Zones', table: null, selected: new Set(), filter: { zoneName: [], salesPerson: [] }, currentMode: 'auto' };
+            const $table = $('#cmTable');
+            let searchTimer, toastTimer;
 
-                if (selectAll && !selectAll.checked) {
-                    const checkedValues = Array.from(document.querySelectorAll(`.cb-${col.key}:checked`)).map(cb => cb.value);
-                    activeFilters[col.key] = checkedValues;
+            function s(v) { return v == null ? '' : String(v); }
+            function esc(v) { return s(v).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x])); }
+            function attr(v) { return esc(v); }
+            function emptyVal(v) { return s(v).trim() === '' || s(v) === '-' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
 
-                    btnObj.classList.add('bg-indigo-50', 'text-indigo-800');
-                    let displayText = checkedValues.length <= 2 ? checkedValues.join(', ') : `${checkedValues.length} Selected`;
-                    btnText.textContent = `${col.label}: ${displayText}`;
-                    addBadge(col.label, displayText);
-                } else if (btnText) {
-                    btnObj.classList.remove('bg-indigo-50', 'text-indigo-800');
-                    btnText.textContent = col.label;
+            function viewRows() {
+                if (state.tab === 'Zones') return state.rows.filter(r => r.recordType === 'Zone');
+                if (state.tab === 'AccountView') return state.rows.filter(r => r.recordType === 'Account');
+                if (state.tab === 'NoZone') return state.rows.filter(r => r.recordType === 'NoZone');
+                return [];
+            }
+
+            function action(kind, label, icon, id) {
+                return `<button class="cm-action" type="button" title="${attr(label)}" data-cm-action="${kind}" data-id="${attr(id)}"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span></button>`;
+            }
+
+            function actions(r) {
+                const id = r.recordType === 'Zone' ? r.zoneId : r.customerId;
+                return `<button type="button" class="cm-more" data-menu-id="${attr(id)}" aria-label="Actions" aria-haspopup="menu" aria-controls="cmActionPopover" aria-expanded="false" title="Actions"><i class="bi bi-three-dots" aria-hidden="true"></i></button>`;
+            }
+
+            function menuContents(r) {
+                if (r.recordType === 'Zone') {
+                    return `<div class="cm-menu-heading">${esc(r.zoneName)}</div>
+                                    <button class="cm-action" type="button" onclick="openZoneModal(${r.zoneId}, 'add')"><i class="bi bi-person-plus"></i><span class="cm-action-label">Add Customer</span></button>
+                                    <button class="cm-action" type="button" onclick="openZoneModal(${r.zoneId}, 'update')"><i class="bi bi-person-gear"></i><span class="cm-action-label">Update Customer</span></button>
+                                    <div class="cm-menu-divider"></div>
+                                    <button class="cm-action" type="button" onclick="openZoneModal(${r.zoneId}, 'edit')"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Zone</span></button>`;
+                } else if (r.recordType === 'NoZone') {
+                    return `<div class="cm-menu-heading">${esc(r.customerName)}</div>
+                                    <button class="cm-action text-primary" type="button"><i class="bi bi-map"></i><span class="cm-action-label">Assign to Zone</span></button>`;
+                } else {
+                    return `<div class="cm-menu-heading">${esc(r.customerName)}</div>
+                                    <button class="cm-action text-warning" type="button"><i class="bi bi-pencil"></i><span class="cm-action-label">Edit Assignment</span></button>`;
                 }
-            });
+            }
 
-            if (hasFilters) noFiltersText.classList.add('hidden');
-            else noFiltersText.classList.remove('hidden');
+            const actionPopover = document.getElementById('cmActionPopover');
+            let menuAnchor = null;
+            function closeActionPopover() { if (!actionPopover.hidden) { actionPopover.hidden = true; if (menuAnchor) menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
 
-            const globalSearch = document.getElementById('searchInput').value.toLowerCase().trim();
+            function toggleActionPopover(button) {
+                const alreadyOpen = !actionPopover.hidden && menuAnchor === button;
+                closeActionPopover();
+                if (alreadyOpen) return;
+                
+                const id = button.dataset.menuId;
+                const row = viewRows().find(r => (r.recordType === 'Zone' ? r.zoneId : r.customerId) == id);
+                if (!row) return;
 
-            filteredData = masterData.filter(item => {
-                // Global text search
-                if (globalSearch) {
-                    let searchStr = "";
-                    filterColumns.forEach(c => {
-                        if (item[c.key]) {
-                            searchStr += (c.isArray ? item[c.key].join(" ") : String(item[c.key])) + " ";
-                        }
-                    });
-                    if (!searchStr.toLowerCase().includes(globalSearch)) return false;
-                }
+                actionPopover.innerHTML = menuContents(row);
+                actionPopover.hidden = false;
+                menuAnchor = button;
+                button.setAttribute('aria-expanded', 'true');
+                const rect = button.getBoundingClientRect();
+                const width = actionPopover.getBoundingClientRect().width || 220;
+                const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+                actionPopover.style.left = `${left}px`;
+                actionPopover.style.top = `${rect.bottom + 7}px`;
+            }
 
-                // Dropdown matches
-                for (const key in activeFilters) {
-                    const colDef = filterColumns.find(c => c.key === key);
-                    if (colDef.isArray) {
-                        const itemArr = item[key] || [];
-                        const hasMatch = itemArr.some(val => activeFilters[key].includes(String(val)));
-                        if (!hasMatch) return false;
-                    } else {
-                        const itemVal = item[key] || '-';
-                        if (!activeFilters[key].includes(String(itemVal))) return false;
+            function fieldColumn(title, key, options = {}) {
+                return {
+                    title, data: key, defaultContent: '', className: options.className || '', width: options.width,
+                    render: function (data, type, row) {
+                        if (type !== 'display') return data == null ? '' : data;
+                        if (options.display) return options.display(row);
+                        return emptyVal(data);
                     }
+                };
+            }
+
+            const checkboxCol = (idField) => ({ title: '<input id="cmSelectPage" type="checkbox" />', data: null, orderable: false, searchable: false, width: '42px', className: 'cm-col-check', render: (d, type, r) => type === 'display' ? `<input type="checkbox" class="cm-row-checkbox" data-id="${attr(r[idField])}" ${state.selected.has(s(r[idField])) ? 'checked' : ''}/>` : '' });
+            const actionsCol = () => ({ title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions', width: '72px', render: (d, type, r) => type === 'display' ? actions(r) : '' });
+
+            function columnsForTab() {
+                if (state.tab === 'Zones') {
+                    return [
+                        checkboxCol('zoneId'),
+                        // Removed cm-col-name to prevent the 142px empty sticky gap
+                        fieldColumn('Zone Name', 'zoneName', { className: 'fw-bold text-primary', width: '220px' }),
+                        fieldColumn('Sales Person', 'salesPerson', { width: '180px' }),
+                        fieldColumn('No. of Customers', 'noOfCustomers', { className: 'text-center', width: '150px', display: r => `<button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1 fw-bold text-primary shadow-sm" onclick="openCustomersSlider(${r.zoneId})">${r.noOfCustomers} Customers</button>` }),
+                        fieldColumn('Customers Visited', 'customersVisited', { className: 'text-center', width: '150px' }),
+                        fieldColumn('Last Sales Call', 'lastSalesCallDate', { width: '150px', display: r => emptyVal(r.lastSalesCallDate) }),
+                        fieldColumn('Total Sales Calls', 'totalSalesCalls', { className: 'text-center', width: '140px' }),
+                        actionsCol()
+                    ];
+                } else if (state.tab === 'AccountView') {
+                    return [
+                        checkboxCol('customerId'),
+                        // Removed cm-col-name
+                        fieldColumn('Customer Name', 'customerName', { className: 'fw-bold text-primary', width: '260px' }),
+                        fieldColumn('Zone Name', 'zoneName', { width: '200px' }),
+                        fieldColumn('Sales Person', 'salesPerson', { width: '180px' }),
+                        actionsCol()
+                    ];
+                } else {
+                    return [
+                        checkboxCol('customerId'),
+                        // Removed cm-col-name
+                        fieldColumn('Customer Name', 'customerName', { className: 'fw-bold text-danger', width: '300px' }),
+                        actionsCol()
+                    ];
                 }
+            }
+
+            function matchFilters(row) {
+                const f = state.filter;
+                if (f.zoneName.length && !f.zoneName.includes(row.zoneName)) return false;
+                if (f.salesPerson.length && !f.salesPerson.includes(row.salesPerson)) return false;
                 return true;
-            });
-
-            document.getElementById('totalCountDisplay').innerText = filteredData.length;
-            renderData();
-        }
-
-        // --- RENDERING DESKTOP & MOBILE VIEWS ---
-        function renderData() {
-            const tbody = document.getElementById('tableBody');
-            const mobileContainer = document.getElementById('mobileCardsContainer');
-            tbody.innerHTML = '';
-            mobileContainer.innerHTML = '';
-
-            if (filteredData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="px-6 py-16 text-center text-gray-500 font-bold"><p class="text-lg">No records found.</p></td></tr>`;
-                mobileContainer.innerHTML = `<div class="text-center py-10 text-gray-400 font-bold bg-white rounded-xl shadow-sm border border-gray-200">No records found.</div>`;
-                return;
             }
 
-            filteredData.forEach(t => {
-                // Desktop Row
-                let tr = document.createElement('tr');
-                tr.className = "hover:bg-indigo-50/20 transition-colors bg-white border-b border-gray-100";
+            $.fn.dataTable.ext.search.push(function (settings, search, idx, rowData) {
+                return settings.nTable.id !== 'cmTable' || matchFilters(rowData || state.table?.row(idx).data() || {});
+            });
 
+            function tableRowsOnPage() { return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : []; }
+
+            function card(r) {
+                if (state.tab === 'Zones') {
+                    return `<article class="cm-card" data-record-id="${attr(r.zoneId)}">
+                                <div class="cm-card-header-row"><span class="cm-card-id-text">ID #${esc(r.zoneId)}</span><div class="cm-card-actions-right"><input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.zoneId)}" ${state.selected.has(s(r.zoneId)) ? 'checked' : ''}/>${actions(r)}</div></div>
+                                <h3 class="cm-card-title text-primary">${esc(r.zoneName)}</h3>
+                                <div class="cm-mobile-grid">
+                                    <div class="cm-mobile-cell border-right border-bottom"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Sales Person</div><div class="cm-mobile-cell-value">${emptyVal(r.salesPerson)}</div></div></div>
+                                    <div class="cm-mobile-cell border-bottom ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-people"></i> Customers</div><div class="cm-mobile-cell-value"><button class="btn btn-sm text-primary p-0 fw-bold" onclick="openCustomersSlider(${r.zoneId})">${r.noOfCustomers}</button></div></div></div>
+                                    <div class="cm-mobile-cell border-right pt-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-check-circle"></i> Visited</div><div class="cm-mobile-cell-value">${r.customersVisited}</div></div></div>
+                                    <div class="cm-mobile-cell pt-2 ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-telephone"></i> Total Calls</div><div class="cm-mobile-cell-value">${r.totalSalesCalls}</div></div></div>
+                                </div>
+                            </article>`;
+                } else {
+                    return `<article class="cm-card" data-record-id="${attr(r.customerId)}">
+                                <div class="cm-card-header-row"><span class="cm-card-id-text">ID #${esc(r.customerId)}</span><div class="cm-card-actions-right"><input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.customerId)}" ${state.selected.has(s(r.customerId)) ? 'checked' : ''}/>${actions(r)}</div></div>
+                                <h3 class="cm-card-title text-primary">${esc(r.customerName)}</h3>
+                                ${r.recordType === 'Account' ? `<div class="cm-mobile-grid"><div class="cm-mobile-cell border-right"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-geo-alt"></i> Zone</div><div class="cm-mobile-cell-value">${esc(r.zoneName)}</div></div></div><div class="cm-mobile-cell ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Rep</div><div class="cm-mobile-cell-value">${esc(r.salesPerson)}</div></div></div></div>` : ''}
+                            </article>`;
+                }
+            }
+
+            function renderCards() { document.getElementById('cmCardList').innerHTML = tableRowsOnPage().map(card).join(''); }
+
+            function renderFooter() {
+                const info = state.table?.page.info();
+                if (!info) return;
+                document.getElementById('cmShowing').textContent = info.recordsDisplay ? `Showing ${info.start + 1}–${info.end} of ${info.recordsDisplay} records` : 'Showing 0 records';
+                document.getElementById('cmEmptyState').classList.toggle('cm-hidden', info.recordsDisplay !== 0);
+                
                 let html = '';
-                if (currentTab === 'RouteView') {
-                    // Show names truncated, not numbers!
-                    let custNamesText = t.customersList && t.customersList.length > 0 ? t.customersList.join(", ") : "No Customers";
+                const pageCount = info.pages, curr = info.page, first = Math.max(0, Math.min(curr - 2, pageCount - 5)), last = Math.min(pageCount, first + 5);
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.max(0, curr - 1)}" ${curr === 0 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`;
+                for (let p = first; p < last; p++) html += `<button type="button" class="cm-page-btn ${p === curr ? 'current' : ''}" data-pg="${p}">${p + 1}</button>`;
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.min(pageCount - 1, curr + 1)}" ${curr >= pageCount - 1 ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`;
+                document.getElementById('cmPagination').innerHTML = html;
 
-                    html += `
-                                <td class="px-6 py-4 font-bold text-indigo-600 border-r border-gray-100">${t.id}</td>
-                                <td class="px-6 py-4 font-bold text-gray-800 whitespace-normal break-words min-w-[200px] border-r border-gray-100">${t.routeName}</td>
-                                <td class="px-6 py-4 font-semibold text-gray-600 border-r border-gray-100">${t.salesPerson}</td>
-                                <td class="px-6 py-4 border-r border-gray-100">
-                                    <button type="button" onclick="showCustomersModal('${t.routeName.replace(/'/g, "\\'")}', ${JSON.stringify(t.customersList).replace(/"/g, '&quot;')})" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold truncate max-w-[250px] inline-block cursor-pointer text-left bg-transparent border-0 p-0 m-0" title="${custNamesText.replace(/"/g, '&quot;')}">
-                                        ${custNamesText}
-                                    </button>
-                                </td>
-                                <td class="px-6 py-4 text-end">
-                                    <div class="d-flex gap-2 justify-content-end">
-                                        <button class="btn btn-sm btn-light border text-primary shadow-sm" onclick="showCustomersModal('${t.routeName.replace(/'/g, "\\'")}', ${JSON.stringify(t.customersList).replace(/"/g, '&quot;')})"><i class="bi bi-eye"></i></button>
-                                        <button class="btn btn-sm btn-light border text-warning shadow-sm" onclick="openEditModal(${t.rawId}, '${t.routeName.replace(/'/g, "\\'")}', '${t.salesPersonId}', ${JSON.stringify(t.customerIds)})"><i class="bi bi-pencil-square"></i></button>
-                                    </div>
-                                </td>
-                            `;
-                } else {
-                    html += `
-                                <td class="px-6 py-4 font-mono font-bold text-gray-500 text-xs border-r border-gray-100">${t.customerId}</td>
-                                <td class="px-6 py-4 font-bold text-gray-800 whitespace-normal break-words border-r border-gray-100">${t.customerName}</td>
-                                <td class="px-6 py-4 font-bold text-indigo-600 border-r border-gray-100">${t.routeId}</td>
-                                <td class="px-6 py-4 font-semibold text-gray-700 border-r border-gray-100">${t.routeName}</td>
-                                <td class="px-6 py-4 font-semibold text-gray-600 border-r border-gray-100">${t.salesPerson}</td>
-                            `;
+                const selectPage = document.getElementById('cmSelectPage');
+                if (selectPage) {
+                    const ids = tableRowsOnPage().map(r => s(r.recordType === 'Zone' ? r.zoneId : r.customerId));
+                    selectPage.checked = ids.length > 0 && ids.every(id => state.selected.has(id));
+                    selectPage.indeterminate = ids.some(id => state.selected.has(id)) && !selectPage.checked;
                 }
-                tr.innerHTML = html;
-                tbody.appendChild(tr);
+                renderCards();
+                document.getElementById('cmSelectedCount').textContent = state.selected.size;
+                document.getElementById('cmDeleteSelected').classList.toggle('cm-hidden', state.selected.size === 0);
+            }
 
-                // Mobile Card
-                let card = document.createElement('div');
-                card.className = "bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex flex-col gap-2";
+            function renderTable() {
+                closeActionPopover();
+                if (state.table) { state.table.destroy(); state.table = null; }
+                $table.empty();
+                
+                // Only show filters on Account and Zone view
+                const showFiltersBtn = document.getElementById('cmFilterBtn');
+                if (state.tab === 'NoZone') { showFiltersBtn.disabled = true; showFiltersBtn.style.opacity = '0.5'; }
+                else { showFiltersBtn.disabled = false; showFiltersBtn.style.opacity = '1'; }
 
-                let cardHtml = '';
-                if (currentTab === 'RouteView') {
-                    let custNamesText = t.customersList && t.customersList.length > 0 ? t.customersList.join(", ") : "No Customers";
-                    cardHtml = `
-                                <div class="flex justify-between items-start">
-                                    <span class="px-2 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-black rounded border border-indigo-100 uppercase tracking-widest">${t.id}</span>
-                                </div>
-                                <div>
-                                    <h3 class="text-base font-extrabold text-gray-900 m-0 leading-tight">${t.routeName}</h3>
-                                    <p class="text-xs font-bold text-gray-500 m-0 mt-1"><i class="bi bi-person-badge me-1"></i>${t.salesPerson}</p>
-                                    <p class="text-[10px] font-bold text-indigo-500 m-0 mt-2 truncate w-full" onclick="showCustomersModal('${t.routeName.replace(/'/g, "\\'")}', ${JSON.stringify(t.customersList).replace(/"/g, '&quot;')})"><i class="bi bi-shop me-1"></i> ${custNamesText}</p>
-                                </div>
-                                <div class="flex justify-end gap-2 border-t border-gray-100 pt-3 mt-1">
-                                    <button class="flex-1 py-2 bg-white border border-gray-200 text-primary rounded-lg text-xs font-bold shadow-sm" onclick="showCustomersModal('${t.routeName.replace(/'/g, "\\'")}', ${JSON.stringify(t.customersList).replace(/"/g, '&quot;')})"><i class="bi bi-eye me-1"></i> View Customers</button>
-                                    <button class="flex-1 py-2 bg-white border border-gray-200 text-warning rounded-lg text-xs font-bold shadow-sm" onclick="openEditModal(${t.rawId}, '${t.routeName.replace(/'/g, "\\'")}', '${t.salesPersonId}', ${JSON.stringify(t.customerIds)})"><i class="bi bi-pencil-square me-1"></i> Edit Route</button>
-                                </div>
-                            `;
-                } else {
-                    cardHtml = `
-                                <div class="flex justify-between items-start mb-1">
-                                    <span class="px-2 py-1 bg-gray-100 text-gray-600 text-[10px] font-black rounded border border-gray-200 uppercase">${t.customerId}</span>
-                                    <span class="px-2 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-black rounded border border-indigo-100 uppercase">${t.routeId}</span>
-                                </div>
-                                <h3 class="text-sm font-extrabold text-gray-900 m-0 leading-tight">${t.customerName}</h3>
-                                <div class="mt-2 p-2 bg-gray-50 rounded-lg border border-gray-100">
-                                    <p class="text-[10px] font-bold text-gray-500 m-0 uppercase tracking-wider mb-1">Route: <span class="text-gray-800">${t.routeName}</span></p>
-                                    <p class="text-[10px] font-bold text-gray-500 m-0 uppercase tracking-wider">Rep: <span class="text-gray-800">${t.salesPerson}</span></p>
-                                </div>
-                            `;
-                }
-                card.innerHTML = cardHtml;
-                mobileContainer.appendChild(card);
-            });
-        }
-
-        // --- SORTING ---
-        function sortTable(colKey) {
-            if (currentSort.col === colKey) { currentSort.dir = currentSort.dir === 'asc' ? 'desc' : 'asc'; }
-            else { currentSort.col = colKey; currentSort.dir = 'asc'; }
-
-            document.querySelectorAll('th span[id^="sort-icon-"]').forEach(icon => icon.innerHTML = '');
-            const activeIcon = document.getElementById(`sort-icon-${colKey}`);
-            if (activeIcon) activeIcon.innerHTML = currentSort.dir === 'asc' ? '↑' : '↓';
-
-            filteredData.sort((a, b) => {
-                let valA = a[colKey] || '';
-                let valB = b[colKey] || '';
-
-                // If sorting arrays (like customersList), sort by the length or joined string
-                if (Array.isArray(valA)) valA = valA.join(", ");
-                if (Array.isArray(valB)) valB = valB.join(", ");
-
-                const numA = parseFloat(valA);
-                const numB = parseFloat(valB);
-
-                if (!isNaN(numA) && !isNaN(numB)) { return currentSort.dir === 'asc' ? numA - numB : numB - numA; }
-                return currentSort.dir === 'asc' ? String(valA).localeCompare(String(valB)) : String(valB).localeCompare(String(valA));
-            });
-
-            renderData(); // Re-render sorted data
-        }
-
-        // --- MODAL & CUSTOMER LOGIC ---
-        function showCustomersModal(routeName, customersArr) {
-            $('#vcRouteName').text(routeName + " Customers");
-            let list = $('#vcCustomerList');
-            list.empty();
-
-            if (!customersArr || customersArr.length === 0) {
-                list.append('<li class="list-group-item text-muted text-center py-5 font-bold border-0">No customers mapped.</li>');
-            } else {
-                customersArr.forEach(name => {
-                    list.append(`
-                                <li class="list-group-item font-bold text-gray-800 py-3 px-4 sm:px-5 hover:bg-indigo-50/30 transition-colors d-flex align-items-start border-b border-gray-100">
-                                    <i class="bi bi-shop text-indigo-400 me-3 mt-0.5"></i>
-                                    <span class="text-wrap leading-tight">${name}</span>
-                                </li>`);
+                state.table = $table.DataTable({
+                    data: viewRows(), columns: columnsForTab(), autoWidth: false, ordering: true, order: [[1, 'asc']],
+                    pageLength: Number(document.getElementById('cmPageSize').value) || 100, paging: true, searching: true, info: false, lengthChange: false, dom: 't', deferRender: true,
+                    language: { emptyTable: 'No records to display', zeroRecords: 'No records match your search' },
+                    drawCallback: renderFooter, initComplete: function () { renderFooter(); }
                 });
-            }
-            new bootstrap.Modal(document.getElementById('viewCustomersModal')).show();
-        }
-
-        function openCreateModal() {
-            $('#modalTitle').html('<i class="bi bi-geo-alt-fill text-indigo-600 me-2"></i>Create Beat Route');
-            $('#RouteId').val(0);
-            $('#RouteName').val('');
-            $('#customerSearch').val('');
-            filterCustomersModal();
-            selectSalesPerson('', '-- Select Sales Person --');
-            $('.customer-check').prop('checked', false).closest('.custom-control').removeClass('border-indigo-500 bg-indigo-50/30'); $('#createRouteModal').modal('show');
-        }
-
-        function openEditModal(id, name, spId, customerIds) {
-            $('#modalTitle').html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Beat Route');
-            $('#RouteId').val(id);
-            $('#RouteName').val(name);
-            $('#customerSearch').val('');
-            filterCustomersModal();
-
-            let spName = '-- Select Sales Person --';
-            let spElement = $(`.sp-item[data-val="${spId}"]`);
-            if (spElement.length > 0) spName = spElement.text().trim();
-            selectSalesPerson(spId, spName);
-
-            $('.customer-check').prop('checked', false).closest('.custom-control').removeClass('border-indigo-500 bg-indigo-50/30');
-
-            customerIds.forEach(cid => {
-                let cb = $('#cust_' + cid);
-                cb.prop('checked', true).closest('.custom-control').addClass('border-indigo-500 bg-indigo-50/30');
-            });
-
-            $('#createRouteModal').modal('show');
-        }
-
-        $(document).on('change', '.customer-check', function () {
-            if ($(this).is(':checked')) $(this).closest('.custom-control').addClass('border-indigo-500 bg-indigo-50/30');
-            else $(this).closest('.custom-control').removeClass('border-indigo-500 bg-indigo-50/30');
-        });
-
-        // Dropdown Search logic
-        function selectSalesPerson(id, name) {
-            $('#SalesPersonId').val(id);
-            $('#spDropdownBtn').html(`<i class="bi bi-person me-2 text-indigo-600"></i>${name}`);
-            var dropdown = bootstrap.Dropdown.getInstance(document.getElementById('spDropdownBtn'));
-            if (dropdown) dropdown.hide();
-        }
-
-        function filterSalesPersons() {
-            let term = $('#spSearchInput').val().toLowerCase();
-            $('.sp-item').each(function () {
-                let name = $(this).text().toLowerCase(); $(this).closest('li').toggle(name.includes(term));
-            });
-        }
-
-        function filterCustomersModal() {
-            let term = $('#customerSearch').val().toLowerCase().trim();
-            let terms = term.split(' ').filter(t => t.length > 0);
-            let visibleCount = 0;
-
-            $('.customer-item').each(function () {
-                let searchData = $(this).data('search');
-                let isMatch = terms.every(t => searchData.includes(t));
-                $(this).toggle(isMatch || term.length === 0);
-                if (isMatch || term.length === 0) visibleCount++;
-            });
-
-            if (visibleCount === 0) $('#noCustomersFound').removeClass('hidden');
-            else $('#noCustomersFound').addClass('hidden');
-        }
-
-        // Form Submit
-        $('#frmSaveRoute').on('submit', function (e) {
-            e.preventDefault();
-
-            if (!$('#SalesPersonId').val()) return alert("Please select a Sales Person.");
-
-            let btn = $('#btnSaveRoute');
-            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
-
-            let selectedCustomers = [];
-            $('.customer-check:checked').each(function () { selectedCustomers.push($(this).val()); });
-
-            if (selectedCustomers.length === 0) {
-                alert("Please map at least one customer to this route.");
-                btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Route');
-                return;
+                
+                const selectedSearch = document.getElementById('cmLocalSearch').value;
+                if (selectedSearch) state.table.search(selectedSearch).draw();
+                renderFooter();
+                updateCounts();
             }
 
-            $.post('/BeatRoute/SaveRoute', {
-                routeId: $('#RouteId').val(),
-                routeName: $('#RouteName').val(),
-                salesPersonId: $('#SalesPersonId').val(),
-                customerIds: selectedCustomers
-            }, function (res) {
-                if (res.success) location.reload();
-                else { alert("Error: " + res.message); btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Route'); }
-            }).fail(function () {
-                alert("Network error occurred.");
-                btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Route');
+            function updateCounts() {
+                document.getElementById('cmCountZones').textContent = state.rows.filter(x => x.recordType === 'Zone').length;
+                document.getElementById('cmCountAccount').textContent = state.rows.filter(x => x.recordType === 'Account').length;
+                document.getElementById('cmCountNoZone').textContent = state.rows.filter(x => x.recordType === 'NoZone').length;
+            }
+
+            function changeTab(tab) {
+                if (!['Zones', 'AccountView', 'NoZone'].includes(tab)) return;
+                closeActionPopover();
+                state.tab = tab; state.selected.clear();
+                document.querySelectorAll('.cm-tab').forEach(btn => { const active = btn.dataset.tab === tab; btn.classList.toggle('active', active); btn.setAttribute('aria-selected', s(active)); });
+                
+                const titles = { Zones: 'Zones', AccountView: 'Account View', NoZone: 'No Zone' };
+                document.getElementById('cmCurrentTitle').textContent = titles[tab];
+                renderTable();
+            }
+
+            function notify(message, error = false) { const el = document.getElementById('cmToast'); el.textContent = message; el.classList.toggle('is-error', error); el.classList.add('is-visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-visible'), 4500); }
+            
+            function populateDynamicFilters() {
+                const zones = state.rows.filter(r => r.recordType === 'Zone');
+                const groups = [['filterZoneName', 'cmZoneName', 'zoneName'], ['filterSalesPerson', 'cmSalesPerson', 'salesPerson']];
+                for (const [container, name, field] of groups) {
+                    const options = [...new Set(zones.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
+                    document.getElementById(container).innerHTML = options.length ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('') : '<span class="cm-ellipsis" style="font-size:11px">No values</span>';
+                }
+                reflectFilters();
+            }
+
+            function readFilterUi() { const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value); return { zoneName: get('cmZoneName'), salesPerson: get('cmSalesPerson') }; }
+            function reflectFilters() { const names = { zoneName: 'cmZoneName', salesPerson: 'cmSalesPerson' }; for (const [k, name] of Object.entries(names)) { document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value)); } document.getElementById('cmFilterCount').textContent = state.filter.zoneName.length + state.filter.salesPerson.length; }
+            function clearFilter() { state.filter = { zoneName: [], salesPerson: [] }; reflectFilters(); state.table?.draw(); }
+            
+            function openFilters(open) {
+                shell.classList.add('filters-ready'); shell.classList.toggle('filters-open', open); document.getElementById('cmFilterPanel').hidden = !open; document.getElementById('cmFilterBtn').setAttribute('aria-expanded', s(open)); state.table?.columns.adjust();
+            }
+            function setMode(mode) { state.currentMode = mode; results.dataset.mode = mode; document.querySelectorAll('.cm-view-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode || (mode === 'auto' && b.dataset.mode === (window.matchMedia('(max-width:850px)').matches ? 'grid' : 'table')))); renderCards(); state.table?.columns.adjust(); }
+
+            // MODAL LOGIC (Add/Update Customer vs Edit Zone)
+            window.openZoneModal = function (id, mode) {
+                closeActionPopover();
+                const row = state.rows.find(r => r.recordType === 'Zone' && r.zoneId == id);
+                
+                $('.customer-check').prop('checked', false).closest('.cm-customer-card').removeClass('border-primary bg-light');
+                $('.customer-item').show();
+
+                if (row) {
+                    $('#ZoneId').val(row.zoneId);
+                    $('#ZoneName').val(row.zoneName);
+                    $('#spDropdownBtn').html(`<i class="bi bi-person me-2 text-primary"></i>${row.salesPerson}`);
+                    $('#SalesPersonId').val(row.salesPersonId);
+                    
+                    row.customerIds.forEach(cid => { $('#cust_' + cid).prop('checked', true).closest('.cm-customer-card').addClass('border-primary bg-light'); });
+
+                    if (mode === 'add') {
+                        $('#modalTitle').html('<i class="bi bi-person-plus text-primary me-2"></i>Add Customers to Zone');
+                        $('#modalCustomerHelp').text('Select new customers to add to this zone. Existing customers are hidden.');
+                        $('.customer-check:checked').closest('.customer-item').hide();
+                    } else if (mode === 'update') {
+                        $('#modalTitle').html('<i class="bi bi-person-gear text-warning me-2"></i>Update Customers in Zone');
+                        $('#modalCustomerHelp').text('Uncheck customers to remove them from this zone.');
+                        $('.customer-check:not(:checked)').closest('.customer-item').hide();
+                    } else {
+                        $('#modalTitle').html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Zone');
+                        $('#modalCustomerHelp').text('Modify the zone details and mapped customers.');
+                    }
+                } else {
+                    $('#modalTitle').html('<i class="bi bi-plus-circle text-primary me-2"></i>Create Zone');
+                    $('#modalCustomerHelp').text('Select the accounts that belong to this zone.');
+                    $('#ZoneId').val(0); $('#ZoneName').val(''); $('#spDropdownBtn').html('-- Select Sales Person --'); $('#SalesPersonId').val('');
+                }
+                
+                $('#customerSearch').val('');
+                $('#createZoneModal').modal('show');
+            }
+
+            // Customer Slider
+            window.openCustomersSlider = function (zoneId) {
+                const row = state.rows.find(r => r.recordType === 'Zone' && r.zoneId == zoneId);
+                if (!row) return;
+                document.getElementById('cmCustomersZoneName').textContent = row.zoneName;
+                const list = document.getElementById('cmCustomersList');
+                if (!row.customersList || row.customersList.length === 0) {
+                    list.innerHTML = '<div class="cm-empty"><i class="bi bi-shop text-muted fs-1 mb-2 d-block"></i>No customers mapped.</div>';
+                } else {
+                    list.innerHTML = row.customersList.map(c => `<div class="cm-log-item py-3"><div class="cm-log-text fs-6"><i class="bi bi-shop me-3 text-primary"></i>${esc(c)}</div></div>`).join('');
+                }
+                bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmCustomersSlider')).show();
+            }
+
+            // Event Bindings
+            document.getElementById('cmTabs').addEventListener('click', e => { const tab = e.target.closest('[data-tab]'); if (tab) changeTab(tab.dataset.tab); });
+            document.getElementById('cmFilterBtn').addEventListener('click', () => openFilters(!shell.classList.contains('filters-open'), true));
+            document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
+            document.getElementById('cmFilterScrim').addEventListener('click', () => openFilters(false));
+            document.getElementById('cmFilterApply').addEventListener('click', () => { state.filter = readFilterUi(); reflectFilters(); state.table?.draw(); if (window.matchMedia('(max-width:850px)').matches) openFilters(false); });
+            document.getElementById('cmFilterReset').addEventListener('click', clearFilter);
+            document.getElementById('cmClearFilters').addEventListener('click', () => { clearFilter(); document.getElementById('cmLocalSearch').value = ''; state.table?.search('').draw(); });
+            
+            document.getElementById('cmTimelineSelect').addEventListener('change', function () { notify('Timeline updated to last ' + this.value + ' days.'); });
+
+            document.getElementById('cmLocalSearch').addEventListener('input', e => { clearTimeout(searchTimer); const q = e.target.value; searchTimer = setTimeout(() => state.table?.search(q).draw(), 180); });
+            document.getElementById('cmTableMode').addEventListener('click', () => setMode('table'));
+            document.getElementById('cmCardMode').addEventListener('click', () => setMode('grid'));
+            
+            const cmInlineSearch = document.getElementById('cmInlineSearch');
+            const cmSearchToggle = document.getElementById('cmSearchToggle');
+            cmSearchToggle.addEventListener('click', (e) => { if (window.matchMedia('(max-width:850px)').matches) e.stopPropagation(); const open = !cmInlineSearch.classList.contains('is-open'); cmInlineSearch.classList.toggle('is-open', open); cmSearchToggle.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => document.getElementById('cmLocalSearch').focus(), 100); });
+            document.addEventListener('pointerdown', event => { if (cmInlineSearch.classList.contains('is-open') && !cmInlineSearch.contains(event.target)) { cmInlineSearch.classList.remove('is-open'); cmSearchToggle.setAttribute('aria-expanded', 'false'); } });
+
+            document.getElementById('cmPageSize').addEventListener('change', e => state.table?.page.len(Number(e.target.value)).draw());
+            document.getElementById('cmPagination').addEventListener('click', e => { const btn = e.target.closest('[data-pg]'); if (btn && !btn.disabled) state.table?.page(Number(btn.dataset.pg)).draw('page'); });
+            
+            root.addEventListener('change', e => { const input = e.target.closest('.cm-row-checkbox'); if (input) { const id = s(input.dataset.id); if (input.checked) state.selected.add(id); else state.selected.delete(id); document.querySelectorAll('.cm-row-checkbox').forEach(cb => { if (cb.dataset.id === id) cb.checked = input.checked; }); renderFooter(); } });
+            $table.on('change', '#cmSelectPage', function () { for (const row of tableRowsOnPage()) { const id = s(row.recordType === 'Zone' ? row.zoneId : row.customerId); if (this.checked) state.selected.add(id); else state.selected.delete(id); } renderFooter(); });
+            
+            root.addEventListener('click', e => { const more = e.target.closest('[data-menu-id]'); if (more) { e.preventDefault(); e.stopPropagation(); toggleActionPopover(more); return; } });
+            document.addEventListener('pointerdown', e => { if (!actionPopover.hidden && !actionPopover.contains(e.target) && !e.target.closest('[data-menu-id]')) closeActionPopover(); });
+            window.addEventListener('scroll', () => closeActionPopover(), true);
+            window.addEventListener('resize', () => closeActionPopover());
+
+            // Modal Filter & Dropdown Handlers
+            window.selectSalesPerson = function (id, name) { $('#SalesPersonId').val(id); $('#spDropdownBtn').html(`<i class="bi bi-person me-2 text-primary"></i>${name}`); const dd = bootstrap.Dropdown.getInstance(document.getElementById('spDropdownBtn')); if (dd) dd.hide(); }
+            window.filterSalesPersons = function () { const t = $('#spSearchInput').val().toLowerCase(); $('.sp-item').each(function () { $(this).closest('li').toggle($(this).text().toLowerCase().includes(t)); }); }
+            window.filterCustomersModal = function () {
+                const term = $('#customerSearch').val().toLowerCase().trim();
+                const terms = term.split(' ').filter(t => t.length > 0);
+                let vc = 0;
+                $('.customer-item').each(function () {
+                    if ($(this).css('display') === 'none' && term === '') return; // keep hidden items hidden if modes dictate
+                    const match = terms.every(t => String($(this).data('search')).includes(t));
+                    $(this).toggle(match || term.length === 0);
+                    if (match || term.length === 0) vc++;
+                });
+                $('#noCustomersFound').toggleClass('d-none', vc !== 0);
+            }
+            $(document).on('change', '.customer-check', function () { if ($(this).is(':checked')) $(this).closest('.cm-customer-card').addClass('border-primary bg-light'); else $(this).closest('.cm-customer-card').removeClass('border-primary bg-light'); });
+
+            $('#frmSaveZone').on('submit', function (e) {
+                e.preventDefault();
+                if (!$('#SalesPersonId').val()) return alert("Please select a Sales Person.");
+                const btn = $('#btnSaveZone'); btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
+                const selectedCustomers = []; $('.customer-check:checked').each(function () { selectedCustomers.push($(this).val()); });
+                
+                $.post(E.save, { routeId: $('#ZoneId').val(), routeName: $('#ZoneName').val(), salesPersonId: $('#SalesPersonId').val(), customerIds: selectedCustomers }, function (res) {
+                    if (res.success) location.reload();
+                    else { alert("Error: " + res.message); btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Zone'); }
+                }).fail(function () { alert("Network error occurred."); btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Zone'); });
             });
-        });
+
+            populateDynamicFilters();
+            const mobileQuery = window.matchMedia('(max-width:850px)');
+            openFilters(!mobileQuery.matches);
+            mobileQuery.addEventListener('change', event => { closeActionPopover(); openFilters(!event.matches); if (state.currentMode === 'auto') setMode('auto'); });
+            setMode('auto');
+            changeTab('Zones');
+        })();
     </script>
 }

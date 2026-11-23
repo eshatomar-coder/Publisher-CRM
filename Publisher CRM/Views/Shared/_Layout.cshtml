@@ -712,43 +712,235 @@
             display: none;
         }
 
-        @@media (max-width: 860px) {
-            #sidebarToggleBtn {
-                display: inline-flex;
+        /* --- 1. GLOBAL (DESKTOP) BASE UTILITIES --- */
+        .desktop-only {
+            display: inline-flex !important;
+        }
+
+        .mobile-only {
+            display: none !important;
+        }
+        
+        .so-mobile-brand {
+            display: none;
+        }
+
+        /* Right side circular buttons (Search, Bell) */
+        .so-circle-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #0f172a;
+            position: relative;
+            cursor: pointer;
+        }
+
+            .so-circle-btn svg {
+                width: 18px;
+                height: 18px;
             }
 
-            .so-search-icon {
-                left: 12px;
-                top: 50%;
+            .so-circle-btn.has-badge .so-badge {
+                position: absolute;
+                top: -2px;
+                right: -2px;
+                background: #ef4444;
+                color: white;
+                font-size: 10px;
+                font-weight: 700;
+                min-width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 2px solid #fff;
+            }
+
+        /* --- 2. MOBILE OVERRIDES --- */
+        @@media (max-width: 860px) {
+            /* Flip the visibility utilities for mobile */
+            .desktop-only {
+                display: none !important;
+            }
+
+            .mobile-only {
+                display: inline-flex !important;
+            }
+            
+            .so-mobile-brand.mobile-only {
+                display: flex !important; /* Specific layout override */
+                align-items: center;
+                gap: 8px;
+            }
+            /* Topbar Mobile Layout */
+            .so-topbar {
+                background: #ffffff;
+                padding: 8px 12px;
+                height: 60px;
+                flex-basis: 60px;
             }
 
             .so-header-left {
-                gap: 8px;
+                gap: 10px;
+                flex: 1;
+            }
+
+            #mobileSidebarToggle.mobile-hamburger {
+                border: none;
+                background: transparent;
+                box-shadow: none;
+                width: 32px;
+                height: 32px;
+                padding: 0;
+                color: #0f172a;
+            }
+
+                #mobileSidebarToggle.mobile-hamburger svg {
+                    width: 26px;
+                    height: 26px;
+                }
+
+            .so-brand-logo-mobile {
+                height: 24px;
+                width: auto;
+            }
+
+            .so-brand-text-mobile {
+                font-size: 19px;
+                font-weight: 800;
+                color: #0f172a;
+                letter-spacing: -0.5px;
             }
 
             .so-header-right {
-                gap: 7px;
+                gap: 8px;
+            }
+
+            .so-circle-btn {
+                width: 36px;
+                height: 36px;
+            }
+
+            .so-avatar {
+                background: #2563eb;
+                width: 36px;
+                height: 36px;
+                box-shadow: none;
             }
 
             .so-user-details {
                 display: none;
             }
-
-            .so-icon-btn {
-                width: 36px;
-                height: 36px;
+            /* --- SMOOTH SEARCH ANIMATION --- */
+            .so-global-search {
+                display: block;
+                position: absolute;
+                top: 10px;
+                left: 12px;
+                right: 12px;
+                width: auto;
+                z-index: 100;
+                /* Animation properties instead of display: none */
+                opacity: 0;
+                visibility: hidden;
+                transform: translateY(-15px);
+                transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s;
+                pointer-events: none;
             }
 
-            .so-search-kbd {
+                .so-global-search.is-open {
+                    opacity: 1;
+                    visibility: visible;
+                    transform: translateY(0);
+                    pointer-events: auto;
+                }
+
+                .so-global-search .so-global-search-input {
+                    display: block;
+                    height: 42px;
+                    width: 100%;
+                    padding-left: 40px;
+                    border-radius: 20px;
+                    background: #fff;
+                    border: 1px solid #0754f8;
+                    box-shadow: 0 8px 24px rgba(7, 84, 248, 0.18);
+                }
+
+                .so-global-search .so-search-icon {
+                    left: 14px;
+                    background: transparent;
+                    color: #64748b;
+                }
+            /* --- FORCE FULL EXPANDED MENU ON MOBILE --- */
+            .so-sidebar .so-brand {
+                justify-content: flex-start;
+                padding: 16px 22px;
+            }
+
+            .so-sidebar .so-brand-link {
+                flex-direction: row;
+                gap: 12px;
+            }
+
+            .so-sidebar .so-brand-compact {
                 display: none;
             }
 
-            .so-global-search-input {
-                height: 39px;
-                padding-right: 10px;
-                padding-left: 37px;
+            .so-sidebar .so-brand-long {
+                display: block;
             }
 
+            .so-sidebar .so-menu-heading {
+                display: block;
+                margin-top: 15px;
+            }
+
+            .so-sidebar .so-sidebar-nav {
+                padding: 5px 10px 15px;
+            }
+
+            .so-sidebar .so-menu-item {
+                flex-direction: row;
+                justify-content: flex-start;
+                text-align: left;
+                min-height: 45px;
+                padding: 10px 14px;
+                gap: 14px;
+                font-size: 13px;
+                border-radius: 11px;
+            }
+
+                .so-sidebar .so-menu-item .so-menu-icon {
+                    font-size: 19px;
+                    width: 24px;
+                    height: 24px;
+                }
+
+                .so-sidebar .so-menu-item .so-menu-label {
+                    max-width: none;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+
+                .so-sidebar .so-menu-item .so-compact-label {
+                    display: none;
+                }
+
+                .so-sidebar .so-menu-item .so-full-label {
+                    display: block;
+                }
+
+                .so-sidebar .so-menu-item.so-secondary {
+                    display: flex;
+                }
+            /* Sidebar Mobile Overlay Behavior */
             .so-sidebar, .so-app.is-expanded .so-sidebar, .so-sidebar-preexpanded .so-sidebar {
                 position: fixed;
                 top: 0;
@@ -771,63 +963,6 @@
                 background: rgba(10,23,53,.48);
                 z-index: 1040;
             }
-
-            .so-sidebar .so-brand {
-                justify-content: flex-start;
-                padding: 16px 22px;
-            }
-
-            .so-sidebar .so-brand-link {
-                flex-direction: row;
-                gap: 12px;
-            }
-
-            .so-sidebar .so-brand-compact {
-                display: none;
-            }
-
-            .so-sidebar .so-brand-long {
-                display: block;
-            }
-
-            .so-sidebar .so-menu-heading {
-                display: block;
-            }
-
-            .so-sidebar .so-sidebar-nav {
-                padding: 5px 10px 15px;
-            }
-
-            .so-sidebar .so-menu-item {
-                flex-direction: row;
-                justify-content: flex-start;
-                text-align: left;
-                min-height: 45px;
-                padding: 10px 14px;
-                gap: 14px;
-                font-size: 13px;
-            }
-
-                .so-sidebar .so-menu-item .so-menu-icon {
-                    font-size: 19px;
-                }
-
-                .so-sidebar .so-menu-item .so-menu-label {
-                    max-width: none;
-                    white-space: nowrap;
-                }
-
-                .so-sidebar .so-menu-item .so-compact-label {
-                    display: none;
-                }
-
-                .so-sidebar .so-menu-item .so-full-label {
-                    display: block;
-                }
-
-                .so-sidebar .so-menu-item.so-secondary {
-                    display: flex;
-                }
         }
 
         @@media (max-width: 480px) {
@@ -890,11 +1025,31 @@
         <div class="so-content">
             <header id="main-topbar-@activeModule" class="so-topbar">
                 <div class="so-header-left">
-                    <button id="sidebarToggleBtn" type="button" class="so-icon-btn" aria-label="Expand sidebar" title="Expand or collapse menu" aria-controls="main-sidebar-@activeModule" aria-expanded="false">
+                    <!-- 1. Mobile Hamburger Icon -->
+                    <button id="mobileSidebarToggle" type="button" class="so-icon-btn mobile-hamburger mobile-only" aria-label="Expand sidebar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+
+                    <!-- 2. Desktop Toggle Icon (Restored to fix JS crash) -->
+                    <button id="sidebarToggleBtn" type="button" class="so-icon-btn desktop-only" aria-label="Expand sidebar" title="Expand or collapse menu" aria-controls="main-sidebar-@activeModule" aria-expanded="false">
                         <svg id="sidebarToggleIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /><path d="m13 10 3 2-3 2" /></svg>
                     </button>
+    
+                    <!-- 3. Mobile Brand Logo & Text -->
+                    <div class="so-mobile-brand mobile-only">
+                        <img src="https://cdn.shopify.com/s/files/1/0578/8198/5133/files/New_logo.png?v=1760779157" alt="Pegasus" class="so-brand-logo-mobile" />
+                        <span class="so-brand-text-mobile">SalesONE</span>
+                    </div>
+
+                    <!-- 4. Desktop Search Container -->
                     <div id="globalSearchContainer" class="so-global-search">
-                        <svg class="so-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></svg>
+                        <div id="desktopSearchIcon" class="so-search-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px;"><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></svg>
+                        </div>
                         <input id="globalSearchInput" class="so-global-search-input" type="search" placeholder="Search accounts, leads, deals..." autocomplete="off" aria-label="Search application pages" aria-controls="globalSearchResults" aria-expanded="false" />
                         <span class="so-search-kbd" aria-hidden="true">/</span>
                         <div id="globalSearchResults" class="so-search-results custom-scroll" role="region" aria-label="Search results" hidden>
@@ -903,10 +1058,29 @@
                     </div>
                 </div>
                 <div class="so-header-right">
-                    <!-- Retain the existing bookmarking integration, when supplied by site.js. -->
-                    <button id="globalStarBtn" class="so-icon-btn" type="button" title="Bookmark current page" aria-label="Bookmark current page" onclick="if (typeof toggleCurrentPageStar === 'function') toggleCurrentPageStar()">
+                    <!-- 4. Mobile Search Trigger (Right Side) -->
+                    <button id="mobileSearchTriggerRight" class="so-circle-btn mobile-only" type="button" aria-label="Search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m16 16 5 5" />
+                        </svg>
+                    </button>
+
+                    <!-- Desktop Star (hidden on mobile) -->
+                    <button id="globalStarBtn" class="so-icon-btn desktop-only" type="button" title="Bookmark current page" aria-label="Bookmark current page" onclick="if (typeof toggleCurrentPageStar === 'function') toggleCurrentPageStar()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9z" /></svg>
                     </button>
+        
+                    <!-- 5. Bell Notification Button -->
+                    <button class="so-circle-btn has-badge" type="button" aria-label="Notifications">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span class="so-badge">3</span>
+                    </button>
+
+                    <!-- 6. User Avatar Menu -->
                     <details id="userMenu" class="so-user-menu">
                         <summary aria-label="User menu">
                             <span class="so-avatar">@initials</span>
@@ -944,15 +1118,15 @@
         window.systemRoutes = {
             SalesONE: [
                 { category: 'MAIN', title: 'Dashboard', shortTitle: 'Home', icon: 'bi-house-door', url: '@Url.Content("~/Home/Index")', type: 'Page', roles: ['All'] },
-                { category: 'MAIN', title: 'Customer Management', shortTitle: 'Accounts', icon: 'bi-buildings', url: '@Url.Content("~/Account/Index")', type: 'Page', roles: ['All'], primary: true },
-                { category: 'MAIN', title: 'Enquiry Management', shortTitle: 'Leads', icon: 'bi-people', url: '@Url.Content("~/Lead/Index")', type: 'Page', roles: ['All'], primary: true },
+                { category: 'MAIN', title: 'Customer Management', shortTitle: 'Customers', icon: 'bi-buildings', url: '@Url.Content("~/Account/Index")', type: 'Page', roles: ['All'], primary: true },
+                { category: 'MAIN', title: 'Enquiry Management', shortTitle: 'Enquiry', icon: 'bi-people', url: '@Url.Content("~/Lead/Index")', type: 'Page', roles: ['All'], primary: true },
                 { category: 'MAIN', title: 'Order Management', shortTitle: 'Orders', icon: 'bi-briefcase', url: '@Url.Content("~/OrderManagement/Index")', type: 'Page', roles: ['All'], primary: true },
                 { category: 'MAIN', title: 'Contact', shortTitle: 'Contacts', icon: 'bi-person-lines-fill', url: '@Url.Content("~/Contact/Index")', type: 'Page', roles: ['All'] },
 
-                { category: 'MANAGEMENT', title: 'Sales Call Management', shortTitle: 'Calls', icon: 'bi-telephone', url: '@Url.Content("~/SalesCall/Index")', type: 'Page', roles: ['All'], primary: true },
+                { category: 'MANAGEMENT', title: 'Sales Call Management', shortTitle: 'Sales Calls', icon: 'bi-telephone', url: '@Url.Content("~/SalesCall/Index")', type: 'Page', roles: ['All'], primary: true },
                 { category: 'MANAGEMENT', title: 'Payment Management', shortTitle: 'Payments', icon: 'bi-credit-card', url: '@Url.Content("~/Payment/Index")', type: 'Page', roles: ['All'], primary: true },
-                { category: 'MANAGEMENT', title: 'Zone Management', shortTitle: 'Zones', icon: 'bi-geo-alt', url: '@Url.Content("~/Zone/Index")', type: 'Page', roles: ['All'] },
-                { category: 'MANAGEMENT', title: 'Plan Management', shortTitle: 'Plans', icon: 'bi-grid-1x2', url: '@Url.Content("~/Plan/Index")', type: 'Page', roles: ['All'], primary: true },
+                { category: 'MANAGEMENT', title: 'Zone Management', shortTitle: 'Zones', icon: 'bi-geo-alt', url: '@Url.Content("~/BeatRoute/Index")', type: 'Page', roles: ['All'], primary: true },
+                { category: 'MANAGEMENT', title: 'Plan Management', shortTitle: 'Plans', icon: 'bi-grid-1x2', url: '@Url.Content("~/BeatRoute/Plan")', type: 'Page', roles: ['All'], primary: true },
                 { category: 'MANAGEMENT', title: 'Project Management', shortTitle: 'Projects', icon: 'bi-kanban', url: '@Url.Content("~/ProjectManagement/Index")', type: 'Page', roles: ['All'] },
 
                 { category: 'MASTERS', title: 'Remark Master', shortTitle: 'Remarks', icon: 'bi-chat-square-text', url: '@Url.Content("~/Remark/Index")', type: 'Page', roles: ['All'] },
@@ -961,7 +1135,7 @@
                 { category: 'MASTERS', title: 'PostCodes', shortTitle: 'PostCodes', icon: 'bi-geo', url: '@Url.Content("~/Postcode/Index")', type: 'Page', roles: ['All'] },
 
                 { category: 'CATALOGUE', title: 'Catalogue Maker', shortTitle: 'Maker', icon: 'bi-journal-plus', url: '@Url.Content("~/Catalogue/Create")', type: 'Page', roles: ['All'] },
-                { category: 'CATALOGUE', title: 'My Catalogues', shortTitle: 'Catalogues', icon: 'bi-journals', url: '@Url.Content("~/Catalogue/Index")', type: 'Page', roles: ['All'] },
+                { category: 'CATALOGUE', title: 'My Catalogues', shortTitle: 'Catalogues', icon: 'bi-journals', url: '@Url.Content("~/Catalogue/Index")', type: 'Page', roles: ['All'], primary: true },
 
                 { category: 'ADMIN', title: 'Users', shortTitle: 'Users', icon: 'bi-person-gear', url: '@Url.Content("~/User/Index")', type: 'Settings', roles: ['Admin'] },
                 { category: 'ADMIN', title: 'Roles', shortTitle: 'Roles', icon: 'bi-shield-lock', url: '@Url.Content("~/Roles/Index")', type: 'Settings', roles: ['Admin'] }
@@ -1120,12 +1294,23 @@
             soSearchInput.setAttribute('aria-expanded', 'false');
         }
 
+        const soMobileToggle = document.getElementById('mobileSidebarToggle'); // Add this near your other const declarations
+
         function soUpdateToggle() {
             const mobile = soMobileQuery.matches;
             const open = mobile ? soSidebar.classList.contains('mobile-open') : soApp.classList.contains('is-expanded');
-            soToggle.setAttribute('aria-expanded', String(open));
-            soToggle.setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar');
-            soToggleIcon.classList.toggle('so-rotated', open);
+    
+            if (soToggle) {
+                soToggle.setAttribute('aria-expanded', String(open));
+                soToggle.setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar');
+            }
+            if (soMobileToggle) {
+                soMobileToggle.setAttribute('aria-expanded', String(open));
+            }
+            // Added null check here to prevent crashes
+            if (soToggleIcon) {
+                soToggleIcon.classList.toggle('so-rotated', open);
+            }
         }
         function soCloseMobile() {
             soSidebar.classList.remove('mobile-open');
@@ -1149,12 +1334,44 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            // Mobile Search Toggle Logic
+            const searchContainer = document.getElementById('globalSearchContainer');
+            const searchTrigger = document.getElementById('mobileSearchTriggerRight');
+
+            searchTrigger?.addEventListener('click', (e) => {
+                if (window.innerWidth <= 860) {
+                    e.stopPropagation(); // <-- Prevents the document click from instantly hiding it
+                    
+                    // Toggle instead of just adding, so clicking the icon again closes it
+                    if (searchContainer.classList.contains('is-open')) {
+                        searchContainer.classList.remove('is-open');
+                    } else {
+                        searchContainer.classList.add('is-open');
+                        setTimeout(() => document.getElementById('globalSearchInput').focus(), 100);
+                    }
+                }
+            });
+
+            // Close search when clicking outside
+            document.addEventListener('click', event => {
+                if (window.innerWidth <= 860 && searchContainer.classList.contains('is-open')) {
+                    if (!searchContainer.contains(event.target)) {
+                        searchContainer.classList.remove('is-open');
+                    }
+                }
+            });
+
             if (document.documentElement.classList.contains('so-sidebar-preexpanded')) {
                 soApp.classList.add('is-expanded');
             }
             window.buildDynamicSidebar(window.globalUserPrefs);
             soUpdateToggle();
-            soToggle.addEventListener('click', soToggleSidebar);
+            if (soToggle) {
+                soToggle.addEventListener('click', soToggleSidebar);
+            }
+            if (soMobileToggle) {
+                soMobileToggle.addEventListener('click', soToggleSidebar);
+            }
             soOverlay.addEventListener('click', soCloseMobile);
             soMobileQuery.addEventListener?.('change', () => { soCloseMobile(); soUpdateToggle(); });
             document.getElementById('sidebarExpandBottomBtn').addEventListener('click', soToggleSidebar);

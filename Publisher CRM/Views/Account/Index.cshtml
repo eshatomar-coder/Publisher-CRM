@@ -573,12 +573,33 @@
         min-height: 0;
         height: 0;
         width: 100%;
-        overflow: auto;
+        overflow: auto !important;
+        overflow-x: auto !important; /* Force horizontal scroll */
         overscroll-behavior: contain;
         position: relative;
         isolation: isolate;
-        scrollbar-width: thin;
     }
+
+        /* Force a thicker, distinct scrollbar specifically for the data table */
+        .cm-table-scroller::-webkit-scrollbar {
+            width: 8px;
+            height: 12px; /* Thicker horizontal scrollbar */
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+            border: 2px solid #f1f5f9;
+        }
+
+            .cm-table-scroller::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
 
     .cm-page .cm-table-scroller .table > :not(caption) > * > * {
         box-shadow: none;
@@ -931,7 +952,7 @@
         color: #0754f8;
     }
 
-    /* ================= CARD VIEW ================= */
+    /* ================= CARD VIEW (Updated Grid UI) ================= */
     .cm-card-list {
         display: none;
         flex: 1 1 auto;
@@ -949,7 +970,7 @@
 
     .cm-results[data-mode="grid"] .cm-card-list {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     }
 
     .cm-results[data-mode="table"] .cm-card-list {
@@ -962,68 +983,103 @@
         background: #fff;
         padding: 14px;
         box-shadow: 0 3px 8px rgba(28, 68, 151, .05);
-        min-width: 0;
+        display: flex;
+        flex-direction: column;
         cursor: pointer;
     }
 
-    .cm-card-top {
+    .cm-card-header-row {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
-        gap: 10px;
+        align-items: center;
+        margin-bottom: 2px;
     }
 
-    .cm-card-main {
-        min-width: 0;
+    .cm-card-id-text {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 700;
     }
 
-    .cm-card-tools {
+    .cm-card-actions-right {
         display: flex;
         align-items: center;
-        gap: 8px;
-        flex: none;
+        gap: 12px;
     }
-
-    .cm-card h3 {
-        font-size: 13.5px;
-        line-height: 1.3;
-        margin: 4px 0 6px;
+    
+    .cm-card-title {
+        font-size: 15px;
         font-weight: 800;
+        margin: 0 0 8px 0;
+        line-height: 1.2;
     }
 
-        .cm-card h3 a {
-            color: #0754f8;
+        .cm-card-title a {
+            color: #1a56f0;
             text-decoration: none;
         }
 
-    .cm-card-id {
-        font-size: 10px;
-        color: #8896b2;
-        font-weight: 750;
+    .cm-card-status-row {
+        margin-bottom: 2px;
     }
 
-    .cm-card-details {
+    .cm-mobile-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 11px;
+        grid-template-columns: 1fr 1fr;
         margin-top: 12px;
-        margin-bottom: 0;
+        border-top: 1px solid #f1f4fa;
     }
 
-        .cm-card-details dt {
-            font-size: 10px;
-            color: #7a89a8;
-            font-weight: 700;
-            margin: 0 0 3px;
+    .cm-mobile-cell {
+        padding: 8px 4px;
+        min-width: 0;
+    }
+
+        .cm-mobile-cell.border-right {
+            border-right: 1px solid #f1f4fa;
         }
 
-        .cm-card-details dd {
-            font-size: 12px;
-            color: #1b315a;
-            font-weight: 700;
-            margin: 0;
-            overflow-wrap: anywhere;
+        .cm-mobile-cell.border-bottom {
+            border-bottom: 1px solid #f1f4fa;
         }
+    
+    .cm-mobile-cell-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .cm-mobile-cell-stacked {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .cm-mobile-cell-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .cm-mobile-cell-title i {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+    .cm-mobile-cell-value {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 
     /* ================= FOOTER & PAGINATION ================= */
     .cm-empty, .cm-loading {
@@ -1076,39 +1132,63 @@
         gap: 5px;
     }
 
-    .cm-page-btn {
-        width: 29px;
-        height: 29px;
-        border: 1px solid #dce5fc;
+    /* View Controls UI */
+    .cm-toolbar-tabs-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .cm-mobile-view-controls {
+        display: none !important;
+    }
+    
+    .cm-icon-btn-outline {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #e4eaf6;
+        border-radius: 9px;
         background: #fff;
-        border-radius: 8px;
-        color: #35517e;
-        font-size: 11.5px;
-        font-weight: 750;
+        color: #64748b;
         display: inline-grid;
         place-items: center;
+        font-size: 16px;
     }
 
-        .cm-page-btn.current {
-            color: #fff;
+        .cm-icon-btn-outline:hover {
+            background: #f4f7fe;
+            color: #0754f8;
+        }
+
+        .cm-icon-btn-outline.active {
             background: #0754f8;
             border-color: #0754f8;
+            color: #fff;
         }
-
-        .cm-page-btn[disabled] {
-            opacity: .35;
-            cursor: not-allowed;
-        }
-
-    .cm-page-size {
-        font-size: 11.5px;
-        border: 1px solid #dae3fa;
-        border-radius: 8px;
-        background: #fff;
-        color: #243d70;
-        padding: 5px 8px;
-        min-width: 60px;
+    
+    .cm-view-switch-box {
+        display: flex;
+        background: #f4f7fe;
+        border: 1px solid #e4eaf6;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
     }
+
+        .cm-view-switch-box .cm-icon-btn-outline {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+        }
+
+            .cm-view-switch-box .cm-icon-btn-outline.active {
+                background: #0754f8;
+                color: #fff;
+            }
 
     /* ================= OFFCANVAS & TOAST ================= */
     .cm-offcanvas {
@@ -1140,7 +1220,7 @@
         overflow: auto;
         flex: 1;
     }
-
+    
     .cm-log-item {
         padding: 13px;
         margin-bottom: 9px;
@@ -1167,7 +1247,7 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-
+    
     .cm-panel-bottom {
         padding: 15px;
         border-top: 1px solid #e7edfa;
@@ -1261,19 +1341,18 @@
             margin-right: 0;
         }
 
-        .cm-toolbar-end {
+        .cm-toolbar-tabs-wrapper {
             order: 2;
-            margin-left: auto;
-            border-left: 0;
-            padding-left: 0;
-        }
-
-        .cm-tabs {
-            order: 3;
             flex: 1 1 100%;
             border-top: 1px solid #eef2fc;
             padding-top: 4px;
-            gap: 14px;
+        }
+
+        .cm-toolbar-end {
+            order: 3;
+            margin-left: auto;
+            border-left: 0;
+            padding-left: 0;
         }
     }
 
@@ -1286,37 +1365,88 @@
         .cm-left-tools .cm-save-text {
             display: none;
         }
-
-        .cm-toolbar-end {
-            width: 100%;
-            justify-content: flex-start;
-            flex-wrap: wrap;
-            gap: 6px;
+        /* Exact Mobile Toolbar Grid Layout */
+        .cm-toolbar {
+            display: grid !important;
+            grid-template-columns: 1fr auto !important;
+            grid-template-rows: auto auto auto !important;
+            gap: 12px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
         }
 
-            .cm-toolbar-end .cm-btn {
-                flex: 1 1 auto;
-                min-height: 34px;
-                font-size: 11px;
+        .cm-toolbar-tabs-wrapper {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            background: #fff;
+            border: 1px solid #e4eaf6;
+            border-radius: 12px;
+            padding: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            display: flex;
+        }
+
+            .cm-toolbar-tabs-wrapper::-webkit-scrollbar {
+                display: none;
             }
 
         .cm-tabs {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 2px;
+            border: none !important;
+            padding: 0 !important;
+            gap: 8px !important;
+            display: flex !important;
         }
 
         .cm-tab {
-            height: auto;
-            min-height: 40px;
-            flex-direction: column;
-            gap: 2px;
-            padding: 5px 3px;
-            font-size: 10.5px;
-            white-space: normal;
-            text-align: center;
-            line-height: 1.15;
+            white-space: nowrap !important;
+            flex-direction: row !important;
+            height: 32px !important;
+            min-height: 0 !important;
+            font-size: 11px !important;
+            padding: 0 6px !important;
+            text-align: left;
         }
+
+        .cm-tab-count {
+            font-size: 9.5px !important;
+            padding: 2px 6px !important;
+        }
+
+        .cm-left-tools {
+            grid-column: 1;
+            grid-row: 2;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .cm-mobile-view-controls {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex !important;
+        }
+
+        .cm-toolbar-end {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-wrap: wrap !important; /* Allow wrapping so buttons aren't hidden */
+            overflow: visible !important;
+            gap: 8px !important;
+        }
+
+            .cm-toolbar-end .cm-btn {
+                flex: 1 1 auto !important;
+                padding: 8px 12px !important;
+                min-height: 34px !important;
+                font-size: 11px !important;
+            }
 
         .cm-shell {
             gap: 0;
@@ -1356,7 +1486,7 @@
 
         .cm-results[data-mode="auto"] .cm-card-list {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         }
 
         .cm-footer {
@@ -1824,6 +1954,32 @@
         outline: none;
         cursor: pointer;
     }
+
+    /* ================= FINAL MOBILE OVERRIDES ================= */
+    @@media (max-width: 850px) {
+        /* 1. Strip the desktop parity margins from the button container */
+        .cm-toolbar-end {
+            margin-left: 0 !important;
+            padding-left: 0 !important;
+            border-left: none !important;
+        }
+            /* 2. Strip the rogue margin-left from the Create Customer button */
+            .cm-toolbar-end > * {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+            /* 3. Force the View Dropdown to flex and share space equally */
+            .cm-toolbar-end .dropdown.cm-hero-dropdown {
+                flex: 1 1 auto !important;
+            }
+
+                .cm-toolbar-end .dropdown.cm-hero-dropdown .cm-btn {
+                    width: 100% !important;
+                    padding: 8px 12px !important;
+                    min-height: 34px !important;
+                    font-size: 11px !important;
+                }
+    }
 </style>
 
 <div class="cm-page" id="cmPage">
@@ -1833,28 +1989,42 @@
     
 
     <div class="cm-toolbar" aria-label="Account controls">
+        <!-- 1. Filters & Save Row (Far Left) -->
         <div class="cm-left-tools">
             <button class="cm-btn cm-filter-trigger" type="button" id="cmFilterBtn" aria-controls="cmFilterPanel" aria-expanded="true">
                 <i class="bi bi-funnel-fill"></i> Filters <span class="cm-count" id="cmFilterCount">0</span>
             </button>
-            <button class="cm-btn cm-btn-quiet" type="button" id="cmSaveFilter" title="Save filter selections in this browser">
+            <button class="cm-btn cm-btn-quiet desktop-only" type="button" id="cmSaveFilter" title="Save filter selections in this browser">
                 <i class="bi bi-bookmark-fill"></i><span class="cm-save-text">Save Filter</span>
             </button>
             <button class="cm-clear" type="button" id="cmClearFilters">Clear</button>
         </div>
 
-        <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Customer account views">
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                All Accounts <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-            <button type="button" class="cm-tab" data-tab="Activation" role="tab" aria-selected="false">
-                Send for Activation <span class="cm-tab-count" id="cmCountActivation">0</span>
-            </button>
-            <button type="button" class="cm-tab" data-tab="Approval" role="tab" aria-selected="false">
-                Pending Approval <span class="cm-tab-count" id="cmCountApproval">0</span>
-            </button>
+        <!-- 2. Scrollable Tabs Row (Center) -->
+        <div class="cm-toolbar-tabs-wrapper">
+            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Customer account views">
+                <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
+                    All Accounts <span class="cm-tab-count" id="cmCountAll">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Activation" role="tab" aria-selected="false">
+                    Send for Activation <span class="cm-tab-count" id="cmCountActivation">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Approval" role="tab" aria-selected="false">
+                    Pending Approval <span class="cm-tab-count" id="cmCountApproval">0</span>
+                </button>
+            </div>
         </div>
 
+        <!-- 3. Mobile View Switchers Row (Visible on Mobile only) -->
+        <div class="cm-mobile-view-controls mobile-only">
+            <button class="cm-icon-btn-outline" id="cmReload" type="button"><i class="bi bi-arrow-clockwise"></i></button>
+            <div class="cm-view-switch-box">
+                <button type="button" id="cmTableMode" class="cm-icon-btn-outline" data-mode="table"><i class="bi bi-list"></i></button>
+                <button type="button" id="cmCardMode" class="cm-icon-btn-outline active" data-mode="grid"><i class="bi bi-grid-fill"></i></button>
+            </div>
+        </div>
+
+        <!-- 4. Quick Actions Row (Far Right) -->
         <div class="cm-toolbar-end">
             <button type="button" class="cm-btn cm-btn-danger cm-hidden" id="cmDeleteSelected" aria-live="polite" title="Delete selected customers">
                 <i class="bi bi-trash3"></i><span>Delete (<span id="cmSelectedCount">0</span>)</span>
@@ -1898,16 +2068,8 @@
                     </label>
                 </div>
             </div>
-            <button class="cm-small-icon cm-hidden" id="cmReload" type="button" aria-label="Refresh accounts">
-                <i class="bi bi-arrow-clockwise"></i>
-            </button>
-            <div class="cm-view-switch cm-hidden" role="group" aria-label="Display mode">
-                <button type="button" id="cmTableMode" class="cm-view-btn active" data-mode="table"></button>
-                <button type="button" id="cmCardMode" class="cm-view-btn" data-mode="grid"></button>
-            </div>
         </div>
     </div>
-
     <div class="cm-shell filters-open" id="cmShell">
         <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
         <aside class="cm-filters" id="cmFilterPanel" aria-label="Account filters">
@@ -1965,7 +2127,7 @@
         </aside>
 
         <section class="cm-results" id="cmResults" data-mode="auto" aria-label="Accounts list">
-            <h2 class="cm-visually-hidden" id="cmCurrentTitle">All Accounts</h2>
+            <h2 class="cm-visually-hidden" id="cmCurrentTitle">All Customers</h2>
             <span id="cmViewCaption" class="cm-caption visually-hidden">Manage customer status, business, enquiries, and account activity.</span>
             <div id="cmDataError" class="cm-notice cm-hidden" role="alert"></div>
             <div class="cm-table-scroller" id="cmTableScroll">
@@ -2102,8 +2264,10 @@
             }
             function viewRows() { if (state.tab === 'Activation') return state.rows.filter(r => r.status === 'Potential' && !r.sent); if (state.tab === 'Approval') return state.rows.filter(r => r.status === 'Potential' && r.sent); return state.rows; }
             function pills(name, type) { const key = type === 'status' ? ({ 'Potential': 'potential', 'Active': 'active', 'In-Active': 'inactive', 'Dormant': 'dormant', 'New': 'new', 'Closed': 'closed' }[name] || 'potential') : type === 'account' ? ({ 'Hold': 'hold', 'Pending': 'pending', 'Approved': 'approved' }[name] || 'pending') : (name === 'Draft' ? 'draft' : 'pending'); return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`; }
-            function statusDisplay(r) { return `<div class="cm-status-cell"><i class="bi bi-bookmark-fill cm-bookmark" aria-hidden="true"></i>${pills(r.status, 'status')}</div>`; }
-            function nameDisplay(r) { return `<a class="cm-name" href="${attr(editUrl(r))}" title="Edit ${attr(r.accountName)}">${esc(r.accountName)}</a>`; }
+            function statusDisplay(r) {
+                // Removed the <i class="bi bi-bookmark-fill..."> entirely
+                return `<div class="cm-status-cell">${pills(r.status, 'status')}</div>`;
+            } function nameDisplay(r) { return `<a class="cm-name" href="${attr(editUrl(r))}" title="Edit ${attr(r.accountName)}">${esc(r.accountName)}</a>`; }
             function emptyVal(v) { return s(v).trim() === '' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
             function currency(v) { return `₹${numberFmt.format(amount(v))}`; }
             function action(kind, label, icon, n, id) {
@@ -2202,14 +2366,52 @@
             });
             function tableRowsOnPage() { return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : []; }
             function card(r) {
-                const details = state.tab === 'All' ? [
-                    ['Status', statusDisplay(r)], ['Account Status', pills(r.accountStatus, 'account')], ['Owner', esc(r.accountOwner)], ['Source', esc(r.source)], ['12 Month Business', currency(r.twelveMonthBusiness)], ['Contact Name', esc(r.contactName)]
-                ] : state.tab === 'Activation' ? [
-                    ['Activation Status', pills(r.readiness, 'activation')], ['Contact Name', esc(r.contactName)], ['Phone', emptyVal(r.mobile)], ['Email', emptyVal(r.email)], ['Source', esc(r.source)], ['Owner', esc(r.accountOwner)]
-                ] : [
-                    ['Approval Status', '<span class="cm-pill cm-pill-review">Pending Approval</span>'], ['Sent On', dateLabel(r.activationSentAt)], ['Contact Name', esc(r.contactName)], ['Owner', esc(r.accountOwner)], ['Source', esc(r.source)]
-                ];
-                return `<article class="cm-card" data-account-id="${attr(r.accountId)}"><div class="cm-card-top"><div class="cm-card-main"><div class="cm-card-id">ID #${esc(r.accountId)}</div><h3><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3><div class="cm-card-status">${statusDisplay(r)}</div></div><div class="cm-card-tools"><input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.accountId)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.accountId)) ? 'checked' : ''}/>${actions(r)}</div></div><dl class="cm-card-details">${details.filter(([key]) => key !== 'Status').map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl></article>`;
+                return `<article class="cm-card" data-account-id="${attr(r.accountId)}">
+                            <div class="cm-card-header-row">
+                                <span class="cm-card-id-text">ID #${esc(r.accountId)}</span>
+                                <div class="cm-card-actions-right">
+                                    <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.accountId)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.accountId)) ? 'checked' : ''}/>
+                                    ${actions(r)}
+                                </div>
+                            </div>
+                            <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3>
+                            <div class="cm-card-status-row">
+                                ${pills(r.status, 'status')}
+                            </div>
+                            <div class="cm-mobile-grid">
+                                <div class="cm-mobile-cell border-right border-bottom">
+                                    <div class="cm-mobile-cell-flex">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-layers"></i> Account Status</div>
+                                        <div class="cm-mobile-cell-value">${pills(r.accountStatus, 'account')}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-bottom ps-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Owner</div>
+                                        <div class="cm-mobile-cell-value">${esc(r.accountOwner)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-right border-bottom pt-2">
+                                    <div class="cm-mobile-cell-flex">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-diagram-3"></i> Source</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.source)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-bottom pt-2 ps-2">
+                                    <div class="cm-mobile-cell-flex">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-calendar4-week"></i> 12 Month Business</div>
+                                        <div class="cm-mobile-cell-value">${currency(r.twelveMonthBusiness)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-right pt-2">
+                                    <div class="cm-mobile-cell-flex">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-person-badge"></i> Contact Name</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.contactName)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell pt-2 ps-2"></div>
+                            </div>
+                        </article>`;
             }
             function renderCards() { const items = tableRowsOnPage(); document.getElementById('cmCardList').innerHTML = items.map(card).join(''); }
             function renderFooter() {
@@ -2251,6 +2453,8 @@
                 closeActionPopover();
                 state.tab = tab; state.selected.clear();
                 document.querySelectorAll('.cm-tab').forEach(btn => { const active = btn.dataset.tab === tab; btn.classList.toggle('active', active); btn.setAttribute('aria-selected', s(active)); });
+                
+                // Matches "All Accounts"
                 const title = tab === 'All' ? 'All Accounts' : tab === 'Activation' ? 'Send for Activation' : 'Pending Approval';
                 document.getElementById('cmCurrentTitle').textContent = title;
                 document.getElementById('cmViewCaption').textContent = tab === 'All' ? 'Manage customer status, business, enquiries, and account activity.' : tab === 'Activation' ? 'Potential customers not yet submitted; Draft means additional business fields are filled.' : 'Potential customers whose activation requests have been submitted for approval.';

@@ -60,6 +60,11 @@ namespace Publisher_CRM.Models
 
         public string? Remarks { get; set; }
 
+        // --- Interaction Counts ---
+        public int? RemarkCount { get; set; }
+        public int? IssueCount { get; set; }
+        public int? FollowUpCount { get; set; }
+
         public virtual ICollection<SalesCallEnquiryItem>? EnquiryItems { get; set; }
     }
 }

@@ -1246,6 +1246,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<int?>("EventId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("FollowUpCount")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("FollowUpDate")
                         .HasColumnType("datetime2");
 
@@ -1254,6 +1257,9 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<bool>("IsComplaint")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("IssueCount")
+                        .HasColumnType("int");
 
                     b.Property<bool>("MerchandisingCheck")
                         .HasColumnType("bit");
@@ -1269,6 +1275,9 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<bool>("PotentialOrder")
                         .HasColumnType("bit");
+
+                    b.Property<int?>("RemarkCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");

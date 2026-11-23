@@ -161,7 +161,7 @@ namespace Publisher_CRM.Controllers
                     await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
 
                     // 6. Redirect to your Home page after successful login
-                    return RedirectToAction("Index", "Home");
+                    return RedirectToAction("Index", "Account");
                 }
 
                 // If user is null, the email didn't exist or wasn't active

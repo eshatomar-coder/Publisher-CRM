@@ -100,32 +100,30 @@ namespace Publisher_CRM.Controllers
                 var teamUser = usersList.FirstOrDefault(u => !string.IsNullOrEmpty(s.TeamMember) && u.RecordId.Trim() == s.TeamMember.Trim());
                 string mappedTeamMember = teamUser != null ? $"{teamUser.FirstName} {teamUser.LastName}".Trim() : (s.TeamMember ?? "-");
 
+                // Inside GetSalesCallsList, update the return new { ... } block to this:
                 return new
                 {
                     id = s.Id,
                     accountName = s.AccountName ?? "New/Event Customer",
-                    salesCallName = s.SalesCallName ?? "-",
                     callDateTime = s.CallDateTime.ToString("yyyy-MM-dd HH:mm"),
                     owner = mappedOwner,
-                    teamMember = mappedTeamMember,
-                    associates = s.Associates ?? "-",
+
+                    // Core logic fields for UI
+                    potentialOrder = s.PotentialOrder,
+                    hasOrder = s.HasOrder,
+                    followUpDate = s.FollowUpDate.HasValue ? s.FollowUpDate.Value.ToString("yyyy-MM-dd") : null,
+                    remarks = s.Remarks ?? "-",
+
+                    // Counters for action badges
+                    remarkCount = s.RemarkCount ?? 0,
+                    issueCount = s.IssueCount ?? 0,
+                    followUpCount = s.FollowUpCount ?? 0,
+
+                    // Additional fields for sidebar filtering
                     contacts = s.Contacts ?? "-",
+                    eventName = s.EventId != null ? "Event Linked" : "-",
                     callType = s.CallType ?? "-",
-                    callSubType = s.CallSubType ?? "-",
-                    eventId = s.EventId,
-                    pipeline = s.Pipeline ?? "-",
-                    customerRelationship = s.CustomerRelationship ?? "-",
-                    customerChannel = s.CustomerChannel ?? "-",
-                    customerActivity = s.CustomerActivity ?? "-",
-                    customerGeography = s.CustomerGeography ?? "-",
-                    customerZone = s.CustomerZone ?? "-",
-                    customerProductProfile = s.CustomerProductProfile ?? "-",
-                    potentialOrder = s.PotentialOrder ? "Yes" : "No",
-                    sampleRequired = s.SampleRequired ? "Yes" : "No",
-                    hasOrder = s.HasOrder ? "Yes" : "No",
-                    orderType = s.OrderType ?? "-",
-                    followUpDate = s.FollowUpDate.HasValue ? s.FollowUpDate.Value.ToString("yyyy-MM-dd") : "-",
-                    remarks = s.Remarks ?? "-"
+                    callSubType = s.CallSubType ?? "-"
                 };
             }).ToList();
 
