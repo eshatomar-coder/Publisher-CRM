@@ -75,6 +75,16 @@ namespace Publisher_CRM.Controllers
 
             var leadsData = await leadsQuery.OrderByDescending(l => l.CreatedTime).ToListAsync();
 
+            var remarkCounts = await _context.Remarks
+    .Where(r => r.EnquiryId != null)
+    .GroupBy(r => r.EnquiryId!)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var issueCounts = await _context.RaiseIssues
+    .Where(i => i.EnquiryId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
+    .GroupBy(i => i.EnquiryId!)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
             var leads = leadsData.Select(l => {
                 var ownerUser = usersList.FirstOrDefault(u => !string.IsNullOrEmpty(l.LeadOwnerId) && u.RecordId.Trim() == l.LeadOwnerId.Trim());
                 string mappedOwnerName = ownerUser != null ? $"{ownerUser.FirstName} {ownerUser.LastName}".Trim() : (l.LeadOwnerId ?? "-");
@@ -93,6 +103,8 @@ namespace Publisher_CRM.Controllers
                     lastCallRemark = l.LastCallRemark ?? "-",
                     callType = l.CallType ?? "-",
                     nature = l.Nature ?? "-",
+                    remarkCount = remarkCounts.TryGetValue(l.RecordId, out var rCount) ? rCount : 0,
+                    issueCount = issueCounts.TryGetValue(l.RecordId, out var iCount) ? iCount : 0,
                     stage = l.Stage ?? "Open",
                     enquiryValue = l.EnquiryValue,
                     currency = l.Currency ?? "INR",

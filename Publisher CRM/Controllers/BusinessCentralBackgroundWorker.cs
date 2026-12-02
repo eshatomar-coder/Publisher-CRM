@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
@@ -8,38 +9,50 @@ namespace Publisher_CRM.Services
 {
     public class BusinessCentralBackgroundWorker : BackgroundService
     {
-        private readonly IBusinessCentralSyncService _syncService;
+        private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<BusinessCentralBackgroundWorker> _logger;
 
-        public BusinessCentralBackgroundWorker(IBusinessCentralSyncService syncService, ILogger<BusinessCentralBackgroundWorker> logger)
+        public BusinessCentralBackgroundWorker(
+            IServiceScopeFactory scopeFactory,
+            ILogger<BusinessCentralBackgroundWorker> logger)
         {
-            _syncService = syncService;
+            _scopeFactory = scopeFactory;
             _logger = logger;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("Business Central Sync Worker started.");
+            _logger.LogInformation("Business Central Customer Sync Worker started.");
 
-            // Create a timer that ticks every 5 hours
-            using PeriodicTimer timer = new PeriodicTimer(TimeSpan.FromHours(5));
+            // Runs every 2 hours
+            using var timer = new PeriodicTimer(TimeSpan.FromHours(2));
 
             try
             {
-                // Run immediately on startup, then every 5 hours
+                // Run immediately on startup, then every 2 hours
                 do
                 {
-                    _logger.LogInformation("Starting Business Central Account Sync at {time}", DateTimeOffset.Now);
+                    try
+                    {
+                        using var scope = _scopeFactory.CreateScope();
+                        var syncService = scope.ServiceProvider.GetRequiredService<IBusinessCentralSyncService>();
 
-                    await _syncService.SyncAccountsFromApiAsync();
+                        _logger.LogInformation("Starting Business Central Customer Sync at {time}", DateTimeOffset.Now);
 
-                    _logger.LogInformation("Completed Business Central Account Sync at {time}", DateTimeOffset.Now);
+                        await syncService.SyncAccountsFromApiAsync();
+
+                        _logger.LogInformation("Completed Business Central Customer Sync at {time}", DateTimeOffset.Now);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        _logger.LogError(ex, "Business Central customer sync failed.");
+                    }
                 }
                 while (await timer.WaitForNextTickAsync(stoppingToken));
             }
             catch (OperationCanceledException)
             {
-                _logger.LogInformation("Business Central Sync Worker is stopping.");
+                _logger.LogInformation("Business Central Customer Sync Worker is stopping.");
             }
         }
     }

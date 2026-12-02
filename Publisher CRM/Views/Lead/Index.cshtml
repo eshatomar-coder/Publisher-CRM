@@ -588,6 +588,59 @@
         border: 1px solid #ffe9af;
     }
 
+    .cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.cm-log-item.cm-issue-ho {
+    border-left: 4px solid #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.cm-issue-solution {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+    font-size: 11.8px;
+    font-weight: 600;
+}
+
+.cm-solution-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.cm-solution-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cm-solution-save {
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #fff;
+    white-space: nowrap;
+}
+
     .cm-table-scroller {
         flex: 1 1 auto;
         min-height: 0;
@@ -2069,10 +2122,11 @@
                 deleteBulk: '@Url.Action("DeleteBulk", "Lead")',
                 edit: '@Url.Action("Edit", "Lead")',
                 revoke: '@Url.Action("RevokeEnquiry", "Lead")',
-                remarksGet: '@Url.Action("GetLeadRemarks", "Lead")',
-                remarkAdd: '@Url.Action("AddLeadRemark", "Lead")',
-                issuesGet: '@Url.Action("GetPendingLeadIssues", "Lead")',
-                issueAdd: '@Url.Action("AddLeadIssue", "Lead")'
+               remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Enquiry" })',
+               remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Enquiry" })',
+              issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Enquiry" })',
+              issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Enquiry" })',
+              issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")'
             };
 
             const root = document.getElementById('cmPage');
@@ -2541,20 +2595,59 @@
 
             // Remarks & Pending Issues Offcanvas
             function logHtml(item, type) {
-                const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
-                const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
-                const content = txt(item, type === 'remarks' ? ['remark', 'Remark', 'remarkText', 'text', 'description'] : ['issue', 'Issue', 'issueText', 'description', 'text']);
-                return `<div class="cm-log-item">
-                                    <div class="cm-log-meta"><span><i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span><span>${esc(author)}</span></div>
-                                    <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-                                </div>`;
-            }
+    const id = first(item, ['id', 'Id']);
+    const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
+    const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
+    const content = txt(item, type === 'remarks'
+        ? ['remark', 'Remark', 'remarkText', 'text', 'description']
+        : ['issue', 'Issue', 'issueText', 'description', 'text']);
+    const status = txt(item, ['status', 'Status']);
+    const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution', 'remarks', 'Remarks']);
+    const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
+
+    const isResolved = type === 'issues' && (
+        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+    );
+
+    const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
+    const hoTag = (type === 'issues' && isHo)
+        ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+        : '';
+    const statusBadge = type === 'issues'
+        ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+        : '';
+
+    let solutionBlock = '';
+    if (type === 'issues') {
+        if (solution) {
+            solutionBlock = `<div class="cm-issue-solution">
+                                <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
+                             </div>`;
+        } else {
+            solutionBlock = `<div class="cm-solution-row">
+                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
+                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                             </div>`;
+        }
+    }
+
+    return `<div class="cm-log-item${issueClass}">
+                <div class="cm-log-meta">
+                    <span>${hoTag}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
+                    <span>${esc(author)}${statusBadge}</span>
+                </div>
+                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                ${solutionBlock}
+            </div>`;
+}
 
             async function loadPanel(type, id) {
                 const container = document.getElementById(type === 'remarks' ? 'cmRemarksList' : 'cmIssuesList');
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading activity...</div></div>';
                 try {
-                    const url = (type === 'remarks' ? E.remarksGet : E.issuesGet) + '?leadId=' + encodeURIComponent(id);
+                    const baseUrl = type === 'remarks' ? E.remarksGet : E.issuesGet;
+const sep = baseUrl.includes('?') ? '&' : '?';
+const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     const res = await request(url, { type: 'GET', dataType: 'json' });
                     const items = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
                     container.innerHTML = items.length
@@ -2590,7 +2683,9 @@
                 button.disabled = true;
                 try {
                     const url = isRemark ? E.remarkAdd : E.issueAdd;
-                    const data = { leadId: id, [isRemark ? 'remark' : 'issue']: text };
+                    const data = isRemark
+    ? { accountId: id, remark: text }
+    : { accountId: id, issue: text };
                     if (antiforgery) data.__RequestVerificationToken = antiforgery;
                     const res = await request(url, { type: 'POST', data, dataType: 'json' });
                     if (res?.success === false) throw new Error(res.message || 'Server rejected the save.');
@@ -2755,6 +2850,35 @@
 
             document.getElementById('cmRemarkForm').addEventListener('submit', e => { e.preventDefault(); savePanel('remarks'); });
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
+            document.getElementById('cmIssuesList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-save-solution]');
+    if (!btn) return;
+
+    const issueId = btn.dataset.saveSolution;
+    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+    const solution = input?.value.trim() || '';
+
+    if (!solution) {
+        input?.focus();
+        return;
+    }
+
+    btn.disabled = true;
+    try {
+        const data = { issueId, solution };
+        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+
+        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+        if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
+
+        notify('Resolution saved.');
+        await loadPanel('issues', state.panelRecordId);
+        await loadRows(true);
+    } catch (err) {
+        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
+        btn.disabled = false;
+    }
+});
 
             // Restore saved filters
             try {

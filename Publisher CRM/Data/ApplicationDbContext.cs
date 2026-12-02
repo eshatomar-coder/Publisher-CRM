@@ -31,11 +31,16 @@ namespace Publisher_CRM.Data
         public DbSet<BeatPlan> BeatPlans { get; set; }
         public DbSet<PlanMeeting> PlanMeetings { get; set; }
 
+        public DbSet<Remark> Remarks { get; set; }
+
         public DbSet<DailyPlan> DailyPlans { get; set; }
         public DbSet<DailyPlanCustomer> DailyPlanCustomers { get; set; }
         public DbSet<DailyPlanContact> DailyPlanContacts { get; set; }
 
         public DbSet<ProjectTitle> ProjectTitles { get; set; }
+        public DbSet<RaiseIssue> RaiseIssues { get; set; }
+
+        public DbSet<Followup> Followups { get; set; }
 
         public object Order { get; internal set; }
 
@@ -89,6 +94,10 @@ namespace Publisher_CRM.Data
             modelBuilder.Entity<DailyPlan>()
                 .HasOne(d => d.CreatedBy).WithMany()
                 .HasForeignKey(d => d.CreatedById).OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<Users>()
+    .Property(u => u.FullName)
+    .HasComputedColumnSql("LTRIM(RTRIM(CONCAT([FirstName], ' ', [LastName])))", stored: true);
         }
     }
-}
+    }

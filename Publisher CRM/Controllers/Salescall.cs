@@ -92,6 +92,21 @@ namespace Publisher_CRM.Controllers
 
             var callsData = await query.ToListAsync();
 
+            var remarkCounts = await _context.Remarks
+    .Where(r => r.SalesCallId != null)
+    .GroupBy(r => r.SalesCallId!.Value)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var issueCounts = await _context.RaiseIssues
+    .Where(i => i.SalesCallId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
+    .GroupBy(i => i.SalesCallId!.Value)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var followUpCounts = await _context.Followups
+    .Where(f => f.SalesCallId != null)
+    .GroupBy(f => f.SalesCallId!.Value)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
             var calls = callsData.Select(s =>
             {
                 var ownerUser = usersList.FirstOrDefault(u => !string.IsNullOrEmpty(s.Owner) && u.RecordId.Trim() == s.Owner.Trim());
@@ -115,9 +130,9 @@ namespace Publisher_CRM.Controllers
                     remarks = s.Remarks ?? "-",
 
                     // Counters for action badges
-                    remarkCount = s.RemarkCount ?? 0,
-                    issueCount = s.IssueCount ?? 0,
-                    followUpCount = s.FollowUpCount ?? 0,
+                    remarkCount = remarkCounts.TryGetValue(s.Id, out var rCount) ? rCount : 0,
+                    issueCount = issueCounts.TryGetValue(s.Id, out var iCount) ? iCount : 0,
+                    followUpCount = followUpCounts.TryGetValue(s.Id, out var fCount) ? fCount : 0,
 
                     // Additional fields for sidebar filtering
                     contacts = s.Contacts ?? "-",

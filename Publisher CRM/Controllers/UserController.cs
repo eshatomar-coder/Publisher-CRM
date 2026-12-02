@@ -13,16 +13,20 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Claims;
+using Publisher_CRM.Services;
+
 
 namespace Publisher_CRM.Controllers
 {
     public class UserController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly BcSalespersonSyncService _bcSyncService;
 
-        public UserController(ApplicationDbContext context)
+        public UserController(ApplicationDbContext context, BcSalespersonSyncService bcSyncService)
         {
             _context = context;
+            _bcSyncService = bcSyncService;
         }
 
         // GET: User/Create
@@ -389,6 +393,23 @@ namespace Publisher_CRM.Controllers
             }
 
             return RedirectToAction("Create");
+        }
+
+        // Add this action inside UserController:
+        [HttpPost]
+        public async Task<IActionResult> SyncFromBusinessCentral()
+        {
+            try
+            {
+                var (inserted, updated) = await _bcSyncService.SyncAsync();
+                TempData["SuccessMessage"] = $"BC Sync done: {inserted} added, {updated} updated.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = $"BC Sync failed: {ex.InnerException?.Message ?? ex.Message}";
+            }
+
+            return RedirectToAction("Index");
         }
 
         [HttpGet]

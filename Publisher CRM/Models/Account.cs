@@ -1,6 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using CsvHelper.Configuration.Attributes;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using CsvHelper.Configuration.Attributes;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Publisher_CRM.Models
 {
@@ -19,7 +20,7 @@ namespace Publisher_CRM.Models
 
         [ForeignKey("PostCodeId")]
         [Ignore]
-        public virtual Postcode PostCode { get; set; }
+        public virtual Postcode? PostCode { get; set; }
 
         [NotMapped]
         [Name("Postcode.id", "Postcodeid", "Postcode Id")]
@@ -39,6 +40,8 @@ namespace Publisher_CRM.Models
         public string? CompanyName { get; set; }
         public string? Mobile { get; set; }
         public string? Email { get; set; }
+
+        public string? CustomerProfileActivity { get; set; }
 
         // Address Details
         public string? Address { get; set; }
@@ -61,6 +64,16 @@ namespace Publisher_CRM.Models
         public string? CustomerRelationship { get; set; }
         public string? Description { get; set; }
         public bool? NoOutputAccount { get; set; }
+
+        // Add these inside Publisher_CRM.Models.Account class:
+
+        // File Attachment Fields
+        public string? AttachmentFileName { get; set; }
+        public string? AttachmentFilePath { get; set; }
+
+        // New ERP/Business Fields
+        public string? Structure { get; set; }
+        public string? CurrencyCode { get; set; }
 
         // INTERACTION COUNTS
         public int? SalesCallCount { get; set; }

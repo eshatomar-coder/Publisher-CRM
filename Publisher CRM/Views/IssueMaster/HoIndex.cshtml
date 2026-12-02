@@ -1,0 +1,2985 @@
+﻿@model IEnumerable<Publisher_CRM.Models.RaiseIssue>
+@{
+    ViewData["Title"] = "HO Issue Master";
+    var customerNames = ViewBag.CustomerNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+<style>
+    /* SalesONE / Account / Index: Consolidated Single-Topbar Layout */
+    .cm-page {
+        --cm-blue: #0754f8;
+        --cm-ink: #10224d;
+        --cm-muted: #7380a0;
+        --cm-line: #e4eafb;
+        --cm-pale: #f4f7ff;
+        --cm-white: #fff;
+        box-sizing: border-box;
+        height: calc(100dvh - 64px);
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 16px 12px;
+        color: var(--cm-ink);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: radial-gradient(ellipse 46% 22% at 49% 4%, #ebf0ff, transparent 100%), #f5f7ff;
+    }
+
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            box-sizing: border-box;
+        }
+
+        .cm-page button, .cm-page input, .cm-page select, .cm-page textarea {
+            font: inherit;
+        }
+
+        .cm-page button {
+            cursor: pointer;
+        }
+
+            .cm-page button:focus-visible, .cm-page a:focus-visible, .cm-page input:focus-visible,
+            .cm-page select:focus-visible, .cm-page summary:focus-visible {
+                outline: 3px solid #93b6ff;
+                outline-offset: 2px;
+            }
+
+    .cm-hidden {
+        display: none !important;
+    }
+
+    .cm-visually-hidden, .cm-caption.visually-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    /* ================= SINGLE UNIFIED TOP BAR ================= */
+    .cm-toolbar {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0;
+        min-height: 54px;
+        padding: 6px 12px;
+        background: #fff;
+        border: 1px solid #e6ecfa;
+        border-radius: 14px;
+        box-shadow: 0 3px 14px rgba(24, 56, 130, .05);
+        overflow: visible;
+    }
+
+    .cm-left-tools {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-right: 14px;
+        margin-right: 14px;
+        border-right: 1px solid #ebeffb;
+    }
+
+    .cm-btn {
+        min-height: 36px;
+        border: 1px solid #e4ebfc;
+        background: #fff;
+        color: #152b57;
+        border-radius: 10px;
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-decoration: none !important;
+        transition: background .16s, border-color .16s, box-shadow .16s, color .16s;
+        white-space: nowrap;
+        line-height: 1.1;
+    }
+
+        .cm-btn:hover {
+            background: #f2f6ff;
+            border-color: #c7d8ff;
+            color: #0754f8;
+        }
+
+        .cm-btn[disabled] {
+            opacity: .55;
+            pointer-events: none;
+        }
+
+        .cm-btn .cm-caret {
+            font-size: 10px;
+            opacity: .75;
+            margin-left: -1px;
+        }
+
+    .cm-filter-trigger {
+        background: #eef3ff;
+        border-color: #dde7ff;
+    }
+
+    .cm-btn-quiet {
+        background: #f5f7ff;
+        border-color: #e7edfc;
+    }
+
+    .cm-btn-primary {
+        color: #fff !important;
+        border-color: #0754f8;
+        background: #0754f8;
+        padding: 7px 14px;
+        min-height: 37px;
+        box-shadow: 0 4px 12px rgba(7, 84, 248, .22);
+    }
+
+        .cm-btn-primary:hover {
+            background: #0040dd;
+            border-color: #0040dd;
+            color: #fff !important;
+        }
+
+    .cm-btn-danger {
+        border-color: #ffcad1;
+        background: #fff0f2;
+        color: #ad2a41;
+    }
+
+        .cm-btn-danger:hover {
+            border-color: #ee9faa;
+            background: #ffe2e7;
+            color: #9e1730;
+        }
+
+    .cm-count {
+        border-radius: 999px;
+        background: #0754f8;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        min-width: 19px;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .cm-clear {
+        padding: 6px 5px;
+        background: transparent;
+        border: 0;
+        color: #0754f8;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+        .cm-clear:hover {
+            text-decoration: underline;
+        }
+
+    /* Tabs inside single top bar */
+    .cm-tabs {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+        .cm-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+    .cm-tab {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 4px;
+        color: #50628d;
+        background: transparent;
+        border: 0;
+        border-bottom: 2.5px solid transparent;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: color .15s, border-color .15s;
+    }
+
+        .cm-tab:hover {
+            color: #0754f8;
+        }
+
+        .cm-tab.active {
+            color: #0754f8;
+            border-bottom-color: #0754f8;
+            font-weight: 800;
+        }
+
+    .cm-tab-count {
+        background: #eaeffb;
+        color: #4a5d87;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #0754f8;
+        color: #fff;
+    }
+
+    /* Right action buttons inside single top bar */
+    .cm-toolbar-end {
+        flex: 0 0 auto;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-left: 14px;
+        margin-left: 12px;
+        border-left: 1px solid #ebeffb;
+    }
+
+    .cm-hero-dropdown {
+        position: relative;
+    }
+
+    .cm-view-dropdown {
+        display: none;
+        min-width: 180px !important;
+        padding: 6px;
+        border: 1px solid #e0e9fc;
+        border-radius: 12px;
+        box-shadow: 0 14px 30px rgba(20, 44, 93, .16);
+        z-index: 50;
+    }
+
+    .cm-hero-dropdown .cm-view-dropdown.show {
+        display: block;
+    }
+
+    .cm-view-dropdown .dropdown-item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1b315c;
+    }
+
+        .cm-view-dropdown .dropdown-item:hover {
+            color: #0754f8;
+            background: #f1f5ff;
+        }
+
+    /* Floating search box triggered from View -> Search customers */
+    .cm-inline-search {
+        position: static;
+    }
+
+    .cm-search-floating {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 10px);
+        z-index: 45;
+        width: 260px;
+        padding: 6px;
+        background: #fff;
+        border: 1px solid #dfe7fb;
+        border-radius: 12px;
+        box-shadow: 0 12px 28px rgba(26, 45, 89, .18);
+    }
+
+    .cm-inline-search.is-open .cm-search-floating {
+        display: block;
+    }
+
+    .cm-search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 0 10px;
+        border: 1px solid #e0e8fa;
+        border-radius: 9px;
+        background: #f9fbff;
+        color: #7d8cb0;
+    }
+
+        .cm-search-box input {
+            width: 100%;
+            min-width: 0;
+            height: 34px;
+            background: transparent;
+            border: 0;
+            outline: none;
+            font-size: 12px;
+            font-weight: 600;
+            color: #162a57;
+        }
+
+    /* ================= MAIN SHELL: FILTERS + RESULTS ================= */
+    .cm-shell {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .cm-filter-scrim {
+        display: none;
+    }
+
+    .cm-filters {
+        flex: 0 0 242px;
+        width: 242px;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(25, 57, 132, .05);
+        overflow: hidden;
+    }
+
+    .cm-shell:not(.filters-open) .cm-filters {
+        display: none;
+    }
+
+    .cm-filter-head {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px 6px;
+        flex: 0 0 auto;
+    }
+
+        .cm-filter-head strong {
+            font-size: 13.5px;
+            font-weight: 800;
+        }
+
+    .cm-icon-plain {
+        border: 0;
+        background: #f1f4ff;
+        border-radius: 9px;
+        width: 30px;
+        height: 30px;
+        display: inline-grid;
+        place-items: center;
+        color: #52658d;
+    }
+
+    .cm-filter-search {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 10px 13px 6px;
+        padding: 8px 10px;
+        border: 1px solid #e7edfb;
+        border-radius: 10px;
+        background: #f8faff;
+        color: #7082ad;
+    }
+
+        .cm-filter-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            min-width: 0;
+            flex: 1;
+            width: 100%;
+            font-size: 12px;
+            color: #273b64;
+        }
+
+    .cm-filter-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 2px 14px 10px;
+        scrollbar-width: thin;
+    }
+
+    .cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.cm-log-item.cm-issue-resolved {
+    border-left: 4px solid #16a34a;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.cm-issue-solution {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f0f3fc;
+        padding: 10px 0;
+    }
+
+        .cm-filter-section:last-child {
+            border-bottom: 0;
+        }
+
+        .cm-filter-section.is-disabled {
+            opacity: .62;
+        }
+
+            .cm-filter-section.is-disabled .cm-choice,
+            .cm-filter-section.is-disabled .cm-choice input {
+                cursor: not-allowed;
+            }
+
+        .cm-filter-section summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            list-style: none;
+            cursor: pointer;
+            color: #102250;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 9px;
+        }
+
+            .cm-filter-section summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .cm-filter-section summary i {
+                font-size: 11px;
+                color: #6a7ca5;
+                transition: transform .2s;
+            }
+
+        .cm-filter-section:not([open]) summary i {
+            transform: rotate(180deg);
+        }
+
+    .cm-filter-options {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .cm-choice {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 12px;
+        font-weight: 550;
+        color: #263b64;
+        min-height: 20px;
+        cursor: pointer;
+    }
+
+        .cm-choice input {
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            margin: 0;
+            flex: none;
+        }
+
+    .cm-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+    }
+
+    .cm-date {
+        width: 100%;
+        max-width: 100%;
+        padding: 7px 9px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        font-size: 12px;
+        color: #1e335c;
+    }
+
+    .cm-disabled-date {
+        background: #f1f4fb !important;
+        cursor: not-allowed;
+    }
+
+    .cm-filter-note {
+        color: #7282a2;
+        font-size: 10px;
+        line-height: 1.45;
+        background: #f6f8ff;
+        border-radius: 8px;
+        padding: 7px 9px;
+    }
+
+    .cm-filter-footer {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #fff;
+        border-top: 1px solid #edf1fc;
+    }
+
+        .cm-filter-footer .cm-btn {
+            flex: 1;
+            min-width: 0;
+            min-height: 38px;
+            padding: 8px 10px;
+        }
+
+        /* ================= HO MODAL & SEARCHABLE CUSTOMER DROPDOWN ================= */
+.im-modal .modal-content {
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .22);
+    overflow: visible;
+}
+
+.im-modal .modal-header {
+    background: linear-gradient(135deg, #f8faff, #eef3ff);
+    border-bottom: 1px solid #e2e8f6;
+    border-radius: 16px 16px 0 0;
+    padding: 14px 20px;
+}
+
+.im-modal .modal-body {
+    padding: 18px 20px;
+}
+
+.im-modal .modal-footer {
+    border-top: 1px solid #edf1fa;
+    padding: 12px 20px;
+    background: #fafcff;
+    border-radius: 0 0 16px 16px;
+}
+
+.im-modal .form-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 5px;
+}
+
+.im-modal .form-control,
+.im-modal .form-select {
+    font-size: 12.8px;
+    border-radius: 9px;
+    border: 1px solid #d5dff2;
+    padding: 8px 11px;
+}
+
+    .im-modal .form-control:focus,
+    .im-modal .form-select:focus {
+        border-color: #1a56f0;
+        box-shadow: 0 0 0 3px rgba(26, 86, 240, .12);
+    }
+
+.im-cust-picker {
+    position: relative;
+}
+
+.im-cust-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 1090;
+    max-height: 230px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #cfdcf6;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .16);
+    display: none;
+}
+
+    .im-cust-dropdown.show {
+        display: block;
+    }
+
+.im-cust-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5fb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #0f172a;
+}
+
+    .im-cust-item:last-child {
+        border-bottom: 0;
+    }
+
+    .im-cust-item:hover {
+        background: #eff4ff;
+        color: #1a56f0;
+    }
+
+.im-cust-meta {
+    font-size: 11px;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+/* Sidebar Type-to-Search Customer List */
+.cm-side-cust-wrap {
+    position: relative;
+}
+
+.cm-side-cust-list {
+    display: none;
+    margin-top: 6px;
+    max-height: 170px;
+    overflow-y: auto;
+    border: 1px solid #dce6fb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+    .cm-side-cust-list.show {
+        display: block;
+    }
+
+.cm-side-cust-item {
+    padding: 6px 9px;
+    font-size: 11.8px;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5fb;
+}
+
+    .cm-side-cust-item:last-child {
+        border-bottom: 0;
+    }
+
+    .cm-side-cust-item:hover {
+        background: #eff4ff;
+        color: #1a56f0;
+    }
+
+        /* User-raised open issue -> Orange */
+.cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+/* HO-raised open issue -> Red */
+.cm-log-item.cm-issue-ho {
+    border-left: 4px solid #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+/* Attached green solution block */
+.cm-issue-solution {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+    font-size: 11.8px;
+    font-weight: 600;
+}
+
+/* Inline side-by-side solution input + Save button */
+.cm-solution-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.cm-solution-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cm-solution-save {
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.cm-solution-save:hover {
+    background: #15803d;
+}
+
+    /* ================= RESULTS CARD & TABLE ================= */
+    .cm-results {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(33, 65, 153, .05);
+        overflow: hidden;
+    }
+
+    .cm-notice {
+        margin: 10px 14px 0;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: #fff6df;
+        color: #805700;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid #ffe9af;
+    }
+
+    .cm-table-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 0;
+        width: 100%;
+        overflow: auto !important;
+        overflow-x: auto !important; /* Force horizontal scroll */
+        overscroll-behavior: contain;
+        position: relative;
+        isolation: isolate;
+    }
+
+        /* Force a thicker, distinct scrollbar specifically for the data table */
+        .cm-table-scroller::-webkit-scrollbar {
+            width: 8px;
+            height: 12px; /* Thicker horizontal scrollbar */
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+            border: 2px solid #f1f5f9;
+        }
+
+            .cm-table-scroller::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+
+    .cm-page .cm-table-scroller .table > :not(caption) > * > * {
+        box-shadow: none;
+    }
+
+    #cmTable {
+        width: 100% !important;
+        min-width: 1140px !important;
+        margin: 0 !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        table-layout: fixed;
+        font-size: 12px;
+    }
+
+        #cmTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 40px !important;
+            padding: 8px 10px !important;
+            background: #f3f6ff;
+            color: #293c69;
+            font-size: 11.2px;
+            font-weight: 800;
+            text-align: left;
+            letter-spacing: -.01em;
+            border-top: 0;
+            border-bottom: 1px solid #e3e9fa;
+            border-right: 0;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+            /* Reserve right padding for DataTables sort icons so header text never overlaps */
+            #cmTable thead th.sorting,
+            #cmTable thead th.sorting_asc,
+            #cmTable thead th.sorting_desc {
+                padding-right: 24px !important;
+            }
+
+                #cmTable thead th.sorting::before, #cmTable thead th.sorting::after,
+                #cmTable thead th.sorting_asc::before, #cmTable thead th.sorting_asc::after,
+                #cmTable thead th.sorting_desc::before, #cmTable thead th.sorting_desc::after {
+                    opacity: .35;
+                    right: 7px !important;
+                }
+
+        #cmTable tbody td {
+            height: 36px !important;
+            padding: 6px 10px !important;
+            background: #fff;
+            border-right: 0;
+            border-bottom: 1px solid #eff2fa;
+            vertical-align: middle;
+            color: #182b53;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #cmTable tbody tr {
+            cursor: pointer;
+        }
+
+            #cmTable tbody tr:hover td {
+                background: #f6f9ff;
+            }
+
+        /* Sticky Left Columns */
+        #cmTable th.cm-col-check, #cmTable td.cm-col-check {
+            width: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            text-align: center;
+            position: sticky;
+            left: 0;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-status, #cmTable td.cm-col-status {
+            width: 142px !important;
+            min-width: 142px !important;
+            max-width: 142px !important;
+            position: sticky;
+            left: 42px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-name, #cmTable td.cm-col-name {
+            width: 240px !important;
+            min-width: 240px !important;
+            max-width: 240px !important;
+            position: sticky;
+            left: 184px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-id, #cmTable td.cm-col-id {
+            width: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            text-align: center;
+        }
+
+        /* Prevent 12 Month Business column from squeezing */
+        #cmTable th.text-end, #cmTable td.text-end {
+            width: 160px !important;
+            min-width: 160px !important;
+            text-align: right;
+        }
+
+        /* Sticky Right Actions Column */
+        #cmTable th.cm-col-actions, #cmTable td.cm-col-actions {
+            width: 72px !important;
+            min-width: 72px !important;
+            max-width: 72px !important;
+            position: sticky;
+            right: 0;
+            z-index: 8;
+            text-align: center;
+            border-left: 1px solid #edf1fb;
+            overflow: visible;
+        }
+
+        #cmTable thead th.cm-col-check,
+        #cmTable thead th.cm-col-status,
+        #cmTable thead th.cm-col-name,
+        #cmTable thead th.cm-col-actions {
+            z-index: 12;
+            background: #f3f6ff;
+        }
+
+        #cmTable input[type="checkbox"] {
+            margin: 0;
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            vertical-align: middle;
+        }
+
+        #cmTable .cm-name {
+            display: inline-block;
+            max-width: 100%;
+            color: #0754f8;
+            text-decoration: none;
+            font-weight: 780;
+            font-size: 12px;
+            line-height: 1.2;
+            letter-spacing: -.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+        }
+
+            #cmTable .cm-name:hover {
+                text-decoration: underline;
+            }
+
+    .cm-status-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cm-bookmark {
+        color: #ff8a00;
+        font-size: 14px;
+        flex: none;
+    }
+
+    .cm-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10.8px;
+        line-height: 1.1;
+        min-width: 72px;
+        font-weight: 760;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .cm-pill-potential {
+        background: #dff9e8;
+        color: #047137;
+    }
+
+    .cm-pill-active {
+        background: #fff1d8;
+        color: #a85c00;
+    }
+
+    .cm-pill-inactive {
+        background: #dcf0ff;
+        color: #0564ce;
+    }
+
+    .cm-pill-dormant {
+        background: #e9e0ff;
+        color: #673bd1;
+    }
+
+    .cm-pill-new {
+        background: #ffe5e9;
+        color: #cf233e;
+    }
+
+    .cm-pill-closed {
+        background: #e8edf6;
+        color: #425779;
+    }
+
+    .cm-pill-pending {
+        background: #dfedff;
+        color: #0754f8;
+    }
+
+    .cm-pill-approved {
+        background: #d9f8e2;
+        color: #09702e;
+    }
+
+    .cm-pill-hold {
+        background: #ffe2e5;
+        color: #ba1b31;
+    }
+
+    .cm-pill-draft {
+        background: #fff2d6;
+        color: #ae6100;
+    }
+
+    .cm-pill-review {
+        background: #e5eaff;
+        color: #3c4c9b;
+    }
+
+    .cm-ellipsis {
+        color: #8d9cb9;
+    }
+
+    .cm-more {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 26px;
+        background: #f4f7ff;
+        border: 1px solid #e3e9fc;
+        border-radius: 9px;
+        color: #18366a;
+        font-size: 17px;
+        line-height: 1;
+        padding: 0;
+    }
+
+        .cm-more:hover, .cm-more[aria-expanded="true"] {
+            color: #0754f8;
+            background: #e9f0ff;
+            border-color: #bcd1ff;
+        }
+
+    /* Floating Row Actions Menu */
+    .cm-action-popover {
+        position: fixed;
+        width: 226px;
+        z-index: 1080;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #dce6fc;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 16px 46px rgba(20, 44, 93, .22);
+        max-height: min(70dvh, 440px);
+        overflow: auto;
+    }
+
+        .cm-action-popover[hidden] {
+            display: none !important;
+        }
+
+    .cm-menu-heading {
+        padding: 9px 10px 10px;
+        font-size: 11px;
+        font-weight: 800;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #233968;
+        border-bottom: 1px solid #edf2fb;
+        margin-bottom: 5px;
+    }
+
+    .cm-menu-divider {
+        border-top: 1px solid #edf2fb;
+        margin: 4px 0;
+    }
+
+    .cm-action {
+        text-decoration: none !important;
+        color: #23457a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        padding: 9px 10px;
+        min-height: 36px;
+        gap: 10px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        .cm-action:hover {
+            background: #edf4ff;
+            color: #0754f8;
+        }
+
+        .cm-action i {
+            width: 17px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+    .cm-action-label {
+        display: block;
+        flex: 1;
+    }
+
+    .cm-action-count {
+        margin-left: auto;
+        font-size: 10px;
+        border-radius: 6px;
+        background: #e6ecfb;
+        padding: 2px 6px;
+    }
+
+    .cm-action-send {
+        color: #0754f8;
+    }
+
+    /* ================= CARD VIEW (Updated Grid UI) ================= */
+    .cm-card-list {
+        display: none;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+        gap: 12px;
+        padding: 12px;
+        background: #f9fbff;
+    }
+
+    .cm-results[data-mode="grid"] .cm-table-scroller {
+        display: none;
+    }
+
+    .cm-results[data-mode="grid"] .cm-card-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+
+    .cm-results[data-mode="table"] .cm-card-list {
+        display: none;
+    }
+
+    .cm-card {
+        border: 1px solid #e2eafb;
+        border-radius: 14px;
+        background: #fff;
+        padding: 14px;
+        box-shadow: 0 3px 8px rgba(28, 68, 151, .05);
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+    }
+
+    .cm-card-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+    }
+
+    .cm-card-id-text {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 700;
+    }
+
+    .cm-card-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .cm-card-title {
+        font-size: 15px;
+        font-weight: 800;
+        margin: 0 0 8px 0;
+        line-height: 1.2;
+    }
+
+        .cm-card-title a {
+            color: #1a56f0;
+            text-decoration: none;
+        }
+
+    .cm-card-status-row {
+        margin-bottom: 2px;
+    }
+
+    .cm-mobile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 12px;
+        border-top: 1px solid #f1f4fa;
+    }
+
+    .cm-mobile-cell {
+        padding: 8px 4px;
+        min-width: 0;
+    }
+
+        .cm-mobile-cell.border-right {
+            border-right: 1px solid #f1f4fa;
+        }
+
+        .cm-mobile-cell.border-bottom {
+            border-bottom: 1px solid #f1f4fa;
+        }
+    
+    .cm-mobile-cell-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .cm-mobile-cell-stacked {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .cm-mobile-cell-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .cm-mobile-cell-title i {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+    .cm-mobile-cell-value {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ================= FOOTER & PAGINATION ================= */
+    .cm-empty, .cm-loading {
+        text-align: center;
+        padding: 45px 20px;
+        color: #7382a4;
+    }
+
+        .cm-loading i {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #0754f8;
+        }
+
+    .cm-footer {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 15;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: nowrap;
+        min-height: 48px;
+        padding: 8px 14px;
+        background: #fff;
+        border-top: 1px solid #e8edfa;
+        color: #3e5081;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+        .cm-footer #cmShowing {
+            flex: 1 1 auto;
+            white-space: nowrap;
+            font-size: 11.8px;
+        }
+
+        .cm-footer label {
+            white-space: nowrap;
+            font-size: 11.5px;
+            margin: 0;
+        }
+
+    .cm-pagination {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    /* View Controls UI */
+    .cm-toolbar-tabs-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .cm-mobile-view-controls {
+        display: none !important;
+    }
+    
+    .cm-icon-btn-outline {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #e4eaf6;
+        border-radius: 9px;
+        background: #fff;
+        color: #64748b;
+        display: inline-grid;
+        place-items: center;
+        font-size: 16px;
+    }
+
+        .cm-icon-btn-outline:hover {
+            background: #f4f7fe;
+            color: #0754f8;
+        }
+
+        .cm-icon-btn-outline.active {
+            background: #0754f8;
+            border-color: #0754f8;
+            color: #fff;
+        }
+    
+    .cm-view-switch-box {
+        display: flex;
+        background: #f4f7fe;
+        border: 1px solid #e4eaf6;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+        .cm-view-switch-box .cm-icon-btn-outline {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+        }
+
+            .cm-view-switch-box .cm-icon-btn-outline.active {
+                background: #0754f8;
+                color: #fff;
+            }
+
+    /* ================= OFFCANVAS & TOAST ================= */
+    .cm-offcanvas {
+        width: min(470px, 100vw) !important;
+        border: 0 !important;
+        box-shadow: -10px 0 40px rgba(12, 37, 83, .18);
+    }
+
+        .cm-offcanvas .offcanvas-header {
+            padding: 18px 19px;
+            border-bottom: 1px solid #e7ecf9;
+            background: #f8faff;
+        }
+
+        .cm-offcanvas .offcanvas-title {
+            font-size: 17px;
+            color: #102754;
+            font-weight: 850;
+        }
+
+    .cm-panel-account {
+        color: #607395;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .cm-panel-list {
+        padding: 15px;
+        overflow: auto;
+        flex: 1;
+    }
+    
+    .cm-log-item {
+        padding: 13px;
+        margin-bottom: 9px;
+        border: 1px solid #e7edfc;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .cm-log-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        color: #7f8ca8;
+        font-size: 10px;
+        margin-bottom: 8px;
+        font-weight: 700;
+    }
+
+    .cm-log-text {
+        font-size: 12px;
+        color: #1c3159;
+        font-weight: 600;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    
+    .cm-panel-bottom {
+        padding: 15px;
+        border-top: 1px solid #e7edfa;
+        background: #f9fbff;
+    }
+
+        .cm-panel-bottom textarea {
+            border-radius: 11px;
+            font-size: 13px;
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .cm-panel-bottom .cm-btn {
+            margin-top: 9px;
+            width: 100%;
+        }
+
+    .cm-panel-error {
+        color: #aa2d2d;
+        background: #fff0f0;
+        border: 1px solid #ffd1d1;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12px;
+    }
+
+    .cm-toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1200;
+        max-width: min(400px, calc(100vw - 40px));
+        color: #fff;
+        background: #132d58;
+        box-shadow: 0 6px 24px rgba(32, 58, 103, .28);
+        border-radius: 13px;
+        padding: 12px 16px;
+        font-size: 12px;
+        font-weight: 750;
+        display: none;
+    }
+
+        .cm-toast.is-visible {
+            display: block;
+        }
+
+        .cm-toast.is-error {
+            background: #ad2a39;
+        }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @@media (max-width: 1340px) {
+        .cm-left-tools {
+            padding-right: 10px;
+            margin-right: 10px;
+        }
+
+        .cm-toolbar-end {
+            padding-left: 10px;
+            margin-left: 8px;
+            gap: 5px;
+        }
+
+        .cm-tabs {
+            gap: 10px;
+        }
+
+        .cm-btn {
+            padding: 6px 9px;
+            font-size: 11.5px;
+            gap: 5px;
+        }
+
+        .cm-tab {
+            font-size: 11.5px;
+        }
+    }
+
+    @@media (max-width: 1160px) {
+        .cm-toolbar {
+            flex-wrap: wrap;
+            row-gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .cm-left-tools {
+            order: 1;
+            border-right: 0;
+            padding-right: 0;
+            margin-right: 0;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            order: 2;
+            flex: 1 1 100%;
+            border-top: 1px solid #eef2fc;
+            padding-top: 4px;
+        }
+
+        .cm-toolbar-end {
+            order: 3;
+            margin-left: auto;
+            border-left: 0;
+            padding-left: 0;
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .cm-page {
+            padding: 9px;
+            gap: 8px;
+        }
+
+        .cm-left-tools .cm-save-text {
+            display: none;
+        }
+        /* Exact Mobile Toolbar Grid Layout */
+        .cm-toolbar {
+            display: grid !important;
+            grid-template-columns: 1fr auto !important;
+            grid-template-rows: auto auto auto !important;
+            gap: 12px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            background: #fff;
+            border: 1px solid #e4eaf6;
+            border-radius: 12px;
+            padding: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            display: flex;
+        }
+
+            .cm-toolbar-tabs-wrapper::-webkit-scrollbar {
+                display: none;
+            }
+
+        .cm-tabs {
+            border: none !important;
+            padding: 0 !important;
+            gap: 8px !important;
+            display: flex !important;
+        }
+
+        .cm-tab {
+            white-space: nowrap !important;
+            flex-direction: row !important;
+            height: 32px !important;
+            min-height: 0 !important;
+            font-size: 11px !important;
+            padding: 0 6px !important;
+            text-align: left;
+        }
+
+        .cm-tab-count {
+            font-size: 9.5px !important;
+            padding: 2px 6px !important;
+        }
+
+        .cm-left-tools {
+            grid-column: 1;
+            grid-row: 2;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .cm-mobile-view-controls {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex !important;
+        }
+
+        .cm-toolbar-end {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-wrap: wrap !important; /* Allow wrapping so buttons aren't hidden */
+            overflow: visible !important;
+            gap: 8px !important;
+        }
+
+            .cm-toolbar-end .cm-btn {
+                flex: 1 1 auto !important;
+                padding: 8px 12px !important;
+                min-height: 34px !important;
+                font-size: 11px !important;
+            }
+
+        .cm-shell {
+            gap: 0;
+        }
+
+            .cm-shell:not(.filters-ready) .cm-filters,
+            .cm-shell:not(.filters-ready) .cm-filter-scrim {
+                display: none !important;
+            }
+
+            .cm-shell .cm-filters {
+                position: fixed;
+                inset: 0 auto 0 0;
+                top: 0;
+                width: min(330px, 88vw);
+                height: 100dvh;
+                z-index: 1102;
+                border-radius: 0 16px 16px 0;
+                box-shadow: 12px 0 40px rgba(21, 41, 85, .3);
+            }
+
+            .cm-shell.filters-open .cm-filter-scrim {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 1101;
+                background: rgba(9, 22, 54, .54);
+            }
+
+        .cm-filter-head {
+            display: flex;
+        }
+
+        .cm-results[data-mode="auto"] .cm-table-scroller {
+            display: none;
+        }
+
+        .cm-results[data-mode="auto"] .cm-card-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .cm-footer {
+            flex-wrap: wrap;
+            padding: 8px 10px;
+            gap: 7px;
+        }
+
+            .cm-footer #cmShowing {
+                flex: 1 1 100%;
+                white-space: normal;
+                font-size: 10.5px;
+            }
+    }
+
+    @@media (max-width: 520px) {
+        .cm-results[data-mode="auto"] .cm-card-list,
+        .cm-results[data-mode="grid"] .cm-card-list {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cm-offcanvas {
+            width: 100vw !important;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+        }
+    }
+
+    /* =====================================================================
+           UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+           ===================================================================== */
+
+    /* 1. Page canvas & crisp standard font rendering */
+    .cm-page {
+        padding: 10px 14px 12px !important;
+        gap: 10px !important;
+        background: #eef3fc !important;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* 2. Top bar: flat ghost buttons + clean vertical dividers */
+    .cm-toolbar {
+        min-height: 50px !important;
+        padding: 5px 14px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-left-tools {
+        gap: 6px !important;
+        padding-right: 14px !important;
+        margin-right: 14px !important;
+        border-right: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar-end {
+        gap: 4px !important;
+        padding-left: 12px !important;
+        margin-left: 12px !important;
+        border-left: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar .cm-btn {
+        min-height: 34px !important;
+        padding: 6px 10px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #1e293b !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+        gap: 6px !important;
+    }
+
+        .cm-toolbar .cm-btn:hover {
+            background: #f1f5ff !important;
+            border-color: transparent !important;
+            color: #1d4ed8 !important;
+        }
+
+    .cm-toolbar .cm-filter-trigger {
+        background: #f1f5fe !important;
+        border-color: #e4ecfc !important;
+        padding: 6px 11px !important;
+        font-weight: 700 !important;
+    }
+
+    .cm-toolbar .cm-btn-quiet {
+        background: transparent !important;
+        border-color: transparent !important;
+        font-weight: 600 !important;
+    }
+
+    .cm-clear {
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        color: #1d4ed8 !important;
+        padding: 6px 6px !important;
+    }
+
+    .cm-count {
+        background: #1d4ed8 !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 6px !important;
+    }
+
+    /* Subtle divider between right-side ghost actions (Export | Upload | View) */
+    .cm-toolbar-end #cmExportBtn,
+    .cm-toolbar-end [data-bs-target="#cmImportModal"] {
+        position: relative;
+    }
+
+    .cm-toolbar .cm-btn-primary {
+        background: #1a56f0 !important;
+        border-color: #1a56f0 !important;
+        color: #fff !important;
+        padding: 7px 15px !important;
+        min-height: 36px !important;
+        border-radius: 9px !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        margin-left: 6px;
+        box-shadow: 0 3px 10px rgba(26, 86, 240, .24) !important;
+    }
+
+        .cm-toolbar .cm-btn-primary:hover {
+            background: #1446cc !important;
+            border-color: #1446cc !important;
+            color: #fff !important;
+        }
+
+    .cm-tabs {
+        gap: 20px !important;
+    }
+
+    .cm-tab {
+        height: 40px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        border-bottom-width: 2.5px !important;
+        padding: 0 2px !important;
+    }
+
+        .cm-tab.active {
+            color: #1a56f0 !important;
+            border-bottom-color: #1a56f0 !important;
+            font-weight: 700 !important;
+        }
+
+    .cm-tab-count {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 7px !important;
+        background: #eef2fa !important;
+        color: #475569 !important;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #1a56f0 !important;
+        color: #fff !important;
+    }
+
+    /* 3. Filter Sidebar: clean bottom-line search, bolder headings, crisp checkboxes */
+    .cm-filters {
+        flex: 0 0 236px !important;
+        width: 236px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-filter-search {
+        margin: 4px 14px 4px !important;
+        padding: 10px 2px 9px !important;
+        border: 0 !important;
+        border-bottom: 1px solid #eaeff8 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #64748b !important;
+    }
+
+        .cm-filter-search input {
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+        }
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f1f4fa !important;
+        padding: 11px 0 !important;
+    }
+
+        .cm-filter-section summary {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            margin-bottom: 9px !important;
+        }
+
+    .cm-choice {
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        gap: 9px !important;
+    }
+
+    .cm-filter-footer {
+        padding: 10px 14px !important;
+        gap: 10px !important;
+        border-top: 1px solid #eef2f9 !important;
+    }
+
+        .cm-filter-footer .cm-btn {
+            min-height: 36px !important;
+            border-radius: 9px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+        }
+
+        .cm-filter-footer #cmFilterReset {
+            background: #f4f7fe !important;
+            border-color: #e2e9f8 !important;
+            color: #1e40af !important;
+        }
+
+        .cm-filter-footer #cmFilterApply {
+            background: #1a56f0 !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 4. Custom soft rounded checkboxes across Filter Panel & Table */
+    .cm-choice input[type="checkbox"],
+    #cmTable input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px !important;
+        height: 15px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        background: #fff !important;
+        cursor: pointer;
+        display: inline-grid;
+        place-content: center;
+        transition: background .12s, border-color .12s;
+        flex: none;
+    }
+
+        .cm-choice input[type="checkbox"]:hover,
+        #cmTable input[type="checkbox"]:hover {
+            border-color: #94a3b8 !important;
+        }
+
+        .cm-choice input[type="checkbox"]:checked,
+        #cmTable input[type="checkbox"]:checked {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+        #cmTable input[type="checkbox"]:indeterminate {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath stroke='%23fff' stroke-width='2' stroke-linecap='round' d='M2.5 6h7'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 5. Table: crisp vertical + horizontal grid lines, tighter density (fits ~15-16 rows) */
+    .cm-results {
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    #cmTable thead th {
+        height: 36px !important;
+        padding: 6px 10px !important;
+        background: #f5f8fe !important;
+        color: #1e293b !important;
+        font-size: 11.8px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0 !important;
+        border-bottom: 1px solid #e2e8f4 !important;
+        border-right: 1px solid #eaeff8 !important;
+    }
+
+        #cmTable thead th:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody td {
+        height: 32px !important;
+        padding: 4px 10px !important;
+        font-size: 12.2px !important;
+        font-weight: 500 !important;
+        color: #1e293b !important;
+        border-bottom: 1px solid #edf1f8 !important;
+        border-right: 1px solid #f1f4fa !important;
+    }
+
+        #cmTable tbody td:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody tr:hover td {
+        background: #f6f9ff !important;
+    }
+
+    #cmTable .cm-name {
+        color: #1d4ed8 !important;
+        font-size: 12.2px !important;
+        font-weight: 600 !important;
+        letter-spacing: -.01em !important;
+    }
+
+    #cmTable td.text-end {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    #cmTable th.cm-col-actions,
+    #cmTable td.cm-col-actions {
+        border-left: 1px solid #eaeff8 !important;
+    }
+
+    /* 6. Status badges: soft rounded rectangles (not oval pills) */
+    #cmTable .cm-pill,
+    .cm-pill {
+        border-radius: 6px !important;
+        padding: 3px 10px !important;
+        min-width: 78px !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+    }
+
+    .cm-pill-potential {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-active {
+        background: #fef3c7 !important;
+        color: #b45309 !important;
+    }
+
+    .cm-pill-inactive {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-dormant {
+        background: #ede9fe !important;
+        color: #6d28d9 !important;
+    }
+
+    .cm-pill-new {
+        background: #ffe4e6 !important;
+        color: #be123c !important;
+    }
+
+    .cm-pill-closed {
+        background: #f1f5f9 !important;
+        color: #475569 !important;
+    }
+
+    .cm-pill-pending {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-approved {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-hold {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+
+    .cm-bookmark {
+        color: #f59e0b !important;
+        font-size: 13.5px !important;
+    }
+
+    /* 7. Borderless clean ellipsis action button */
+    .cm-more {
+        width: 30px !important;
+        height: 24px !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        border-radius: 6px !important;
+        color: #64748b !important;
+        font-size: 16px !important;
+    }
+
+        .cm-more:hover,
+        .cm-more[aria-expanded="true"] {
+            background: #eef3ff !important;
+            border-color: #d8e4ff !important;
+            color: #1d4ed8 !important;
+        }
+
+    /* 8. Footer: ghost pagination numbers + unified "Show: 16 v" box */
+    .cm-footer {
+        min-height: 44px !important;
+        padding: 6px 14px !important;
+        border-top: 1px solid #e6ebf5 !important;
+    }
+
+        .cm-footer #cmShowing {
+            font-size: 12.2px !important;
+            font-weight: 500 !important;
+            color: #475569 !important;
+        }
+
+    .cm-page-btn {
+        width: 30px !important;
+        height: 30px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+    }
+
+        .cm-page-btn:hover:not([disabled]):not(.current) {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+
+        .cm-page-btn.current {
+            background: #1a56f0 !important;
+            color: #fff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 8px rgba(26, 86, 240, .25);
+        }
+
+    .cm-footer label {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 4px 8px 4px 10px;
+        background: #fff;
+        color: #475569;
+        font-size: 12px !important;
+        font-weight: 600;
+        gap: 4px !important;
+    }
+
+    .cm-page-size {
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 2px !important;
+        min-width: auto !important;
+        font-size: 12px !important;
+        font-weight: 700;
+        color: #0f172a !important;
+        outline: none;
+        cursor: pointer;
+    }
+
+    /* ================= FINAL MOBILE OVERRIDES ================= */
+    @@media (max-width: 850px) {
+        /* 1. Strip the desktop parity margins from the button container */
+        .cm-toolbar-end {
+            margin-left: 0 !important;
+            padding-left: 0 !important;
+            border-left: none !important;
+        }
+            /* 2. Strip the rogue margin-left from the Create Customer button */
+            .cm-toolbar-end > * {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+            /* 3. Force the View Dropdown to flex and share space equally */
+            .cm-toolbar-end .dropdown.cm-hero-dropdown {
+                flex: 1 1 auto !important;
+            }
+
+                .cm-toolbar-end .dropdown.cm-hero-dropdown .cm-btn {
+                    width: 100% !important;
+                    padding: 8px 12px !important;
+                    min-height: 34px !important;
+                    font-size: 11px !important;
+                }
+    }
+</style>
+
+<div class="cm-page" id="cmPage">
+    <form id="cmAntiforgery" hidden>@Html.AntiForgeryToken()</form>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show py-2 px-3 mb-0" style="font-size:12.5px; border-radius:10px;" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Single Unified Top Bar -->
+    <div class="cm-toolbar" aria-label="HO Issue controls">
+        <div class="cm-left-tools">
+            <button class="cm-btn cm-filter-trigger" type="button" id="cmFilterBtn" aria-controls="cmFilterPanel" aria-expanded="true">
+                <i class="bi bi-funnel-fill"></i> Filters <span class="cm-count" id="cmFilterCount">0</span>
+            </button>
+            <button class="cm-btn cm-btn-quiet desktop-only" type="button" id="cmSaveFilter" title="Save filter selections in this browser">
+                <i class="bi bi-bookmark-fill"></i><span class="cm-save-text">Save Filter</span>
+            </button>
+            <button class="cm-clear" type="button" id="cmClearFilters">Clear</button>
+        </div>
+
+        <div class="cm-toolbar-tabs-wrapper">
+            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="HO Issue views">
+                <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
+                    All HO Issues <span class="cm-tab-count" id="cmCountAll">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Open" role="tab" aria-selected="false">
+                    Open <span class="cm-tab-count" id="cmCountOpen">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Resolved" role="tab" aria-selected="false">
+                    Resolved <span class="cm-tab-count" id="cmCountResolved">0</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="cm-toolbar-end">
+            <button class="cm-btn" type="button" id="cmSearchToggle" aria-label="Search HO issues" aria-expanded="false" aria-controls="cmSearchFloating">
+                <i class="bi bi-search"></i> Search
+            </button>
+
+            <button type="button" class="cm-btn cm-btn-primary" data-bs-toggle="modal" data-bs-target="#raiseHoIssueModal">
+                <i class="bi bi-plus-lg"></i> Raise HO Issue
+            </button>
+
+            <div class="cm-inline-search" id="cmInlineSearch">
+                <div class="cm-search-floating" id="cmSearchFloating">
+                    <label class="cm-search-box" aria-label="Search HO issues">
+                        <i class="bi bi-search"></i>
+                        <input type="search" id="cmLocalSearch" placeholder="Search HO issues..." autocomplete="off" />
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Shell: HO Filters Sidebar + Results Table -->
+    <div class="cm-shell filters-open" id="cmShell">
+        <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
+
+        <aside class="cm-filters" id="cmFilterPanel" aria-label="HO Issue filters">
+            <div class="cm-filter-head">
+                <strong>Filters</strong>
+                <button type="button" id="cmCloseFilters" class="cm-icon-plain" aria-label="Close filters">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <label class="cm-filter-search">
+                <i class="bi bi-search"></i>
+                <input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" />
+            </label>
+
+            <div class="cm-filter-body" id="cmFilterBody">
+                <details class="cm-filter-section" open>
+                    <summary>Customer Name <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-side-cust-wrap">
+                        <input type="search"
+                               id="hoCustomerFilterSearch"
+                               class="cm-date"
+                               placeholder="Type customer name..."
+                               autocomplete="off" />
+                        <div id="hoCustomerFilterList" class="cm-side-cust-list"></div>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Module <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice"><input type="checkbox" name="hoModule" value="Customer" />Customer</label>
+                        <label class="cm-choice"><input type="checkbox" name="hoModule" value="Enquiry" />Enquiry</label>
+                        <label class="cm-choice"><input type="checkbox" name="hoModule" value="Order" />Order</label>
+                        <label class="cm-choice"><input type="checkbox" name="hoModule" value="SalesCall" />SalesCall</label>
+                        <label class="cm-choice"><input type="checkbox" name="hoModule" value="PaymentManagement" />PaymentManagement</label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice"><input type="checkbox" name="hoStatus" value="Open" /><span class="cm-dot" style="background:#ff9500"></span>Open</label>
+                        <label class="cm-choice"><input type="checkbox" name="hoStatus" value="Resolved" /><span class="cm-dot" style="background:#13be65"></span>Resolved</label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section">
+                    <summary>Created Date <i class="bi bi-chevron-up"></i></summary>
+                    <label class="cm-choice" for="cmStartDate">From</label>
+                    <input id="cmStartDate" type="date" class="cm-date" />
+                    <label class="cm-choice mt-2" for="cmEndDate">To</label>
+                    <input id="cmEndDate" type="date" class="cm-date" />
+                </details>
+            </div>
+
+            <div class="cm-filter-footer">
+                <button type="button" class="cm-btn" id="cmFilterReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                <button type="button" class="cm-btn cm-btn-primary" id="cmFilterApply">Apply</button>
+            </div>
+        </aside>
+
+        <section class="cm-results" id="cmResults" data-mode="table" aria-label="HO Issues list">
+            <div class="cm-table-scroller" id="cmTableScroll">
+                <table id="cmTable" class="table" aria-label="HO Issues">
+                    <thead>
+                        <tr>
+                            <th class="cm-col-id">ID</th>
+                            <th style="width:155px;">Module</th>
+                            <th style="width:225px;">Customer Name</th>
+                            <th style="width:155px;">Created Date</th>
+                            <th style="width:240px;">Subject</th>
+                            <th style="width:110px;">Status</th>
+                            <th style="width:265px;">HO Solution Remarks</th>
+                            <th style="width:155px;">Updated At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                var isResolved = string.Equals(item.Status, "Resolved", StringComparison.OrdinalIgnoreCase)
+                                              || string.Equals(item.Status, "Closed", StringComparison.OrdinalIgnoreCase)
+                                              || !string.IsNullOrWhiteSpace(item.ResolutionRemark);
+
+                                var statusText = isResolved ? "Resolved" : "Open";
+                                var statusPillClass = isResolved ? "cm-pill-approved" : "cm-pill-active";
+
+                                var customerDisplay = "—";
+                                if (item.CustomerId.HasValue)
+                                {
+                                    customerDisplay = customerNames.TryGetValue(item.CustomerId.Value, out var name)
+                                        ? name
+                                        : $"Customer #{item.CustomerId.Value}";
+                                }
+
+                                <tr data-module="@item.ModuleName"
+                                    data-status="@statusText"
+                                    data-date="@item.CreatedAt.ToString("yyyy-MM-dd")"
+                                    data-customer="@customerDisplay">
+                                    <td class="cm-col-id text-muted fw-bold" data-order="@item.Id">#@item.Id</td>
+                                    <td data-order="@item.ModuleName" data-search="@item.ModuleName">
+                                        <span class="cm-pill cm-pill-pending">@item.ModuleName</span>
+                                    </td>
+                                    <td data-order="@customerDisplay" data-search="@customerDisplay">
+                                        <span class="cm-name" title="@customerDisplay">@customerDisplay</span>
+                                    </td>
+                                    <td data-order="@item.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")">
+                                        @item.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                    </td>
+                                    <td data-order="@item.Subject" style="white-space:normal; height:auto !important; padding:6px 10px !important;" title="@item.Description">
+                                        <div class="fw-semibold" style="line-height:1.25;">@item.Subject</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                        {
+                                            <div style="font-size:11px; color:#64748b; font-weight:400; line-height:1.25; margin-top:2px;">@item.Description</div>
+                                        }
+                                    </td>
+                                    <td data-order="@statusText" data-search="@statusText">
+                                        <span class="cm-pill @statusPillClass im-status-pill" data-id="@item.Id">@statusText</span>
+                                    </td>
+                                    <td style="overflow:visible;">
+                                        <div class="d-flex gap-1 align-items-center">
+                                            <input type="text"
+                                                   class="form-control form-control-sm im-solution-input"
+                                                   data-id="@item.Id"
+                                                   value="@item.ResolutionRemark"
+                                                   placeholder="Write HO solution..."
+                                                   style="font-size:11.5px; height:28px;" />
+                                            <button type="button" class="cm-solution-save im-save-solution" data-id="@item.Id">Save</button>
+                                        </div>
+                                    </td>
+                                    <td class="im-updated-at"
+                                        data-id="@item.Id"
+                                        data-order="@(item.UpdatedAt.HasValue ? item.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss") : "")">
+                                        @(item.UpdatedAt.HasValue ? item.UpdatedAt.Value.ToString("dd MMM yyyy, hh:mm tt") : "—")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="cmEmptyState" class="cm-empty cm-hidden">No HO issues match your filters.</div>
+
+            <div class="cm-footer">
+                <span id="cmShowing" aria-live="polite">Loading HO issues...</span>
+                <div class="cm-pagination" id="cmPagination" aria-label="Pagination"></div>
+                <label class="d-flex align-items-center gap-2 m-0">
+                    Show:
+                    <select id="cmPageSize" class="cm-page-size">
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                        <option value="200">200</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <div class="cm-toast" id="cmToast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Raise HO Issue Modal -->
+<div class="modal fade im-modal" id="raiseHoIssueModal" tabindex="-1" aria-labelledby="raiseHoIssueModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 540px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold fs-6 d-flex align-items-center gap-2" id="raiseHoIssueModalLabel">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:28px;height:28px;background:#fee2e2;color:#dc2626;">
+                        <i class="bi bi-exclamation-lg"></i>
+                    </span>
+                    Raise New HO Issue
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="raiseHoIssuePopupForm">
+                <div class="modal-body d-flex flex-column gap-3">
+                    <!-- 1. Searchable Customer Dropdown -->
+                    <div class="im-cust-picker">
+                        <label class="form-label">Customer Name <span class="text-danger">*</span></label>
+                        <input type="text" id="popupCustomerSearch" class="form-control" placeholder="Click or type to search all customers..." autocomplete="off" required />
+                        <input type="hidden" id="popupCustomerId" />
+                        <div id="popupCustomerDropdown" class="im-cust-dropdown"></div>
+                    </div>
+
+                    <!-- 2. Module -->
+                    <div>
+                        <label class="form-label">Module <span class="text-danger">*</span></label>
+                        <select id="popupModule" class="form-select" required>
+                            <option value="Customer">Customer</option>
+                            <option value="Enquiry">Enquiry</option>
+                            <option value="SalesCall">SalesCall</option>
+                            <option value="Order">Order</option>
+                            <option value="PaymentManagement">PaymentManagement</option>
+                        </select>
+                    </div>
+
+                    <!-- 3. Dynamic Record List for Selected Customer (SalesCall / Enquiry / Order / PaymentManagement) -->
+                    <div id="popupRecordWrapper" style="display:none;">
+                        <label class="form-label" id="popupRecordLabel">Select Record</label>
+                        <select id="popupModuleRecordId" class="form-select" style="width:100%; text-overflow:ellipsis;">
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+
+                    <!-- 4. Subject -->
+                    <div>
+                        <label class="form-label">Subject</label>
+                        <input type="text" id="popupSubject" class="form-control" placeholder="Short HO issue title..." />
+                    </div>
+
+                    <!-- 5. Issue Description -->
+                    <div>
+                        <label class="form-label">Issue Description <span class="text-danger">*</span></label>
+                        <textarea id="popupDescription" class="form-control" rows="3" placeholder="Describe the HO issue clearly..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="cm-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="popupSubmitBtn" class="cm-btn cm-btn-primary">
+                        <i class="bi bi-check2-circle"></i> Save HO Issue
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+            const STORAGE_KEY = 'salesone.savedHoIssueFilters.v1';
+            const token = $('#cmAntiforgery input[name="__RequestVerificationToken"]').val();
+            const shell = document.getElementById('cmShell');
+            const state = { tab: 'All', customer: '', modules: [], statuses: [], start: '', end: '' };
+            let table = null;
+            let allCustomers = [];
+            let customersLoading = false;
+            let toastTimer, searchTimer;
+
+            function notify(msg, error = false) {
+                const el = document.getElementById('cmToast');
+                el.textContent = msg;
+                el.classList.toggle('is-error', error);
+                el.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3500);
+            }
+
+            // 1. Scoped Filter for Top Tabs + Sidebar Filters (Customer, Module, Status, Date)
+            $.fn.dataTable.ext.search.push(function (settings, data, idx) {
+                if (settings.nTable.id !== 'cmTable') return true;
+                const tr = settings.aoData[idx]?.nTr;
+                if (!tr) return true;
+
+                const mod = tr.dataset.module || '';
+                const st = tr.dataset.status || '';
+                const dt = tr.dataset.date || '';
+                const cust = (tr.dataset.customer || '').toLowerCase();
+
+                if (state.tab !== 'All' && st !== state.tab) return false;
+                if (state.customer && !cust.includes(state.customer.toLowerCase())) return false;
+                if (state.modules.length && !state.modules.includes(mod)) return false;
+                if (state.statuses.length && !state.statuses.includes(st)) return false;
+                if (state.start && (!dt || dt < state.start)) return false;
+                if (state.end && (!dt || dt > state.end)) return false;
+                return true;
+            });
+
+            function updateTabCounts() {
+                if (!table) return;
+                const nodes = $(table.rows().nodes());
+                $('#cmCountAll').text(nodes.length);
+                $('#cmCountOpen').text(nodes.filter('[data-status="Open"]').length);
+                $('#cmCountResolved').text(nodes.filter('[data-status="Resolved"]').length);
+            }
+
+            function renderFooter() {
+                if (!table) return;
+                const info = table.page.info();
+                document.getElementById('cmShowing').textContent = info.recordsDisplay
+                    ? `Showing ${info.start + 1}–${info.end} of ${info.recordsDisplay} HO issues`
+                    : 'Showing 0 records';
+                document.getElementById('cmEmptyState').classList.toggle('cm-hidden', info.recordsDisplay !== 0);
+
+                let html = '';
+                const pages = info.pages, curr = info.page;
+                const first = Math.max(0, Math.min(curr - 2, pages - 5));
+                const last = Math.min(pages, first + 5);
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.max(0, curr - 1)}" ${curr === 0 ? 'disabled' : ''} aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>`;
+                for (let p = first; p < last; p++) {
+                    html += `<button type="button" class="cm-page-btn ${p === curr ? 'current' : ''}" data-pg="${p}" ${p === curr ? 'aria-current="page"' : ''}>${p + 1}</button>`;
+                }
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.min(pages - 1, curr + 1)}" ${curr >= pages - 1 ? 'disabled' : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>`;
+                document.getElementById('cmPagination').innerHTML = html;
+            }
+
+            // 2. Initialize DataTable
+            table = $('#cmTable').DataTable({
+                order: [[0, 'desc']],
+                pageLength: 25,
+                dom: 't',
+                autoWidth: false,
+                columnDefs: [
+                    { targets: 0, type: 'num' },
+                    { targets: 6, orderable: false }
+                ],
+                language: { emptyTable: 'No HO issues raised yet.' },
+                drawCallback: function () {
+                    renderFooter();
+                }
+            });
+
+            function updateFilterCount() {
+                const total = (state.customer ? 1 : 0)
+                    + state.modules.length
+                    + state.statuses.length
+                    + (state.start ? 1 : 0)
+                    + (state.end ? 1 : 0);
+                $('#cmFilterCount').text(total);
+            }
+
+            function readFilterUi() {
+                state.customer = ($('#hoCustomerFilterSearch').val() || '').trim();
+                state.modules = $('input[name="hoModule"]:checked').map((_, el) => el.value).get();
+                state.statuses = $('input[name="hoStatus"]:checked').map((_, el) => el.value).get();
+                state.start = $('#cmStartDate').val();
+                state.end = $('#cmEndDate').val();
+                updateFilterCount();
+            }
+
+            function reflectFilters() {
+                $('#hoCustomerFilterSearch').val(state.customer);
+                $('input[name="hoModule"]').each((_, el) => { el.checked = state.modules.includes(el.value); });
+                $('input[name="hoStatus"]').each((_, el) => { el.checked = state.statuses.includes(el.value); });
+                $('#cmStartDate').val(state.start);
+                $('#cmEndDate').val(state.end);
+                updateFilterCount();
+            }
+
+            function openFilters(open) {
+                shell.classList.add('filters-ready');
+                shell.classList.toggle('filters-open', open);
+                document.getElementById('cmFilterPanel').hidden = !open;
+                document.getElementById('cmFilterBtn').setAttribute('aria-expanded', String(open));
+                table.columns.adjust();
+            }
+
+            function resetFilters() {
+                state.customer = '';
+                state.modules = [];
+                state.statuses = [];
+                state.start = '';
+                state.end = '';
+                $('#hoCustomerFilterList').removeClass('show').empty();
+                reflectFilters();
+                table.draw();
+            }
+
+            // 3. Top Tabs
+            $('#cmTabs').on('click', '[data-tab]', function () {
+                state.tab = this.dataset.tab;
+                $('#cmTabs .cm-tab').removeClass('active').attr('aria-selected', 'false');
+                $(this).addClass('active').attr('aria-selected', 'true');
+                table.draw();
+            });
+
+            // 4. Sidebar Customer Name Type-to-Search
+            function getTableCustomers() {
+                const set = new Set();
+                $(table.rows().nodes()).each(function () {
+                    const name = (this.dataset.customer || '').trim();
+                    if (name && name !== '—') set.add(name);
+                });
+                return [...set].sort((a, b) => a.localeCompare(b));
+            }
+
+            $('#hoCustomerFilterSearch').on('input', function () {
+                const q = $(this).val().trim();
+                const $list = $('#hoCustomerFilterList');
+
+                if (!q) {
+                    $list.removeClass('show').empty();
+                    state.customer = '';
+                    updateFilterCount();
+                    table.draw();
+                    return;
+                }
+
+                const matches = getTableCustomers().filter(n => n.toLowerCase().includes(q.toLowerCase()));
+                if (!matches.length) {
+                    $list.html('<div class="p-2 text-muted small">No matching customers</div>').addClass('show');
+                } else {
+                    const html = matches.slice(0, 50).map(name => {
+                        const safe = $('<div>').text(name).html();
+                        return `<div class="cm-side-cust-item" data-name="${safe}">${safe}</div>`;
+                    }).join('');
+                    $list.html(html).addClass('show');
+                }
+
+                state.customer = q;
+                updateFilterCount();
+                table.draw();
+            });
+
+            $('#hoCustomerFilterList').on('click', '.cm-side-cust-item', function () {
+                const name = $(this).data('name');
+                $('#hoCustomerFilterSearch').val(name);
+                $('#hoCustomerFilterList').removeClass('show');
+                state.customer = name;
+                updateFilterCount();
+                table.draw();
+            });
+
+            // 5. Sidebar Controls
+            $('#cmFilterBtn').on('click', () => openFilters(!shell.classList.contains('filters-open')));
+            $('#cmCloseFilters, #cmFilterScrim').on('click', () => openFilters(false));
+
+            $('#cmFilterBody').on('change', 'input[name="hoModule"], input[name="hoStatus"], #cmStartDate, #cmEndDate', function () {
+                readFilterUi();
+                table.draw();
+            });
+
+            $('#cmFilterApply').on('click', () => {
+                readFilterUi();
+                $('#hoCustomerFilterList').removeClass('show');
+                table.draw();
+                if (window.matchMedia('(max-width:850px)').matches) openFilters(false);
+                else notify('Filters applied.');
+            });
+
+            $('#cmSaveFilter').on('click', () => {
+                readFilterUi();
+                table.draw();
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        customer: state.customer,
+                        modules: state.modules,
+                        statuses: state.statuses,
+                        start: state.start,
+                        end: state.end
+                    }));
+                    notify('Filter selections saved in this browser.');
+                } catch (_) {
+                    notify('Browser storage is unavailable.', true);
+                }
+            });
+
+            $('#cmFilterReset').on('click', resetFilters);
+            $('#cmClearFilters').on('click', () => {
+                resetFilters();
+                $('#cmLocalSearch').val('');
+                table.search('').draw();
+            });
+
+            $('#cmFilterFind').on('input', function () {
+                const val = this.value.trim().toLowerCase();
+                $('.cm-filter-section').each(function () {
+                    const $sec = $(this);
+                    const titleMatch = $sec.find('summary').text().toLowerCase().includes(val);
+                    const choices = $sec.find('.cm-choice');
+                    if (!choices.length) {
+                        this.hidden = !!val && !titleMatch;
+                        return;
+                    }
+                    let any = false;
+                    choices.each(function () {
+                        const match = !val || titleMatch || $(this).text().toLowerCase().includes(val);
+                        this.hidden = !match;
+                        any ||= match;
+                    });
+                    this.hidden = !!val && !titleMatch && !any;
+                    if (val && !this.hidden) this.open = true;
+                });
+            });
+
+            // 6. Floating Search & Pagination
+            const $inlineSearch = $('#cmInlineSearch');
+            $('#cmSearchToggle').on('click', () => {
+                const open = !$inlineSearch.hasClass('is-open');
+                $inlineSearch.toggleClass('is-open', open);
+                $('#cmSearchToggle').attr('aria-expanded', String(open));
+                if (open) $('#cmLocalSearch').focus();
+            });
+
+            $(document).on('pointerdown', e => {
+                if ($inlineSearch.hasClass('is-open') && !$(e.target).closest('#cmInlineSearch, #cmSearchToggle').length) {
+                    $inlineSearch.removeClass('is-open');
+                    $('#cmSearchToggle').attr('aria-expanded', 'false');
+                }
+            });
+
+            $('#cmLocalSearch').on('input', function () {
+                clearTimeout(searchTimer);
+                const q = this.value;
+                searchTimer = setTimeout(() => table.search(q).draw(), 180);
+            });
+
+            $('#cmPageSize').on('change', function () {
+                table.page.len(Number(this.value)).draw();
+            });
+
+            $('#cmPagination').on('click', '[data-pg]', function () {
+                if (!this.disabled) table.page(Number(this.dataset.pg)).draw('page');
+            });
+
+            // 7. Save Inline HO Solution (auto-updates read-only Status pill to Resolved)
+            $('#cmTable').on('click', '.im-save-solution', function () {
+                const btn = $(this);
+                const id = btn.data('id');
+                const $input = $(`.im-solution-input[data-id="${id}"]`);
+                const solution = $input.val().trim();
+
+                if (!solution) {
+                    notify('Please enter a solution remark.', true);
+                    $input.focus();
+                    return;
+                }
+
+                btn.prop('disabled', true).text('Saving...');
+                $.post('@Url.Action("SaveIssueSolution", "RaiseIssue")', {
+                    __RequestVerificationToken: token,
+                    issueId: id,
+                    solution: solution,
+                    status: 'Resolved'
+                })
+                .done(function (res) {
+                    if (res.success) {
+                        const finalStatus = res.status || 'Resolved';
+                        const $pill = $(`.im-status-pill[data-id="${id}"]`);
+                        const $statusTd = $pill.closest('td');
+                        const $tr = $statusTd.closest('tr');
+                        const $updatedTd = $(`.im-updated-at[data-id="${id}"]`);
+
+                        $pill.text(finalStatus)
+                             .removeClass('cm-pill-active cm-pill-approved')
+                             .addClass(finalStatus === 'Resolved' ? 'cm-pill-approved' : 'cm-pill-active');
+
+                        $statusTd.attr('data-order', finalStatus).attr('data-search', finalStatus);
+                        $tr.attr('data-status', finalStatus);
+
+                        const now = new Date();
+                        const isoNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+                        $updatedTd.text(res.updatedAt).attr('data-order', isoNow);
+
+                        table.row($tr).invalidate('dom').draw(false);
+                        updateTabCounts();
+                        notify('HO solution saved.');
+                        btn.text('Save').prop('disabled', false);
+                    } else {
+                        notify(res.message || 'Could not save.', true);
+                        btn.text('Save').prop('disabled', false);
+                    }
+                })
+                .fail(function () {
+                    notify('Error saving solution.', true);
+                    btn.text('Save').prop('disabled', false);
+                });
+            });
+
+            // 8. Raise HO Issue Modal: Load Customers & Dynamic Records (SalesCall, Enquiry, Order, PaymentManagement)
+            $('#raiseHoIssueModal').on('show.bs.modal', function () {
+                $('#raiseHoIssuePopupForm')[0].reset();
+                $('#popupCustomerId').val('');
+                $('#popupCustomerDropdown').removeClass('show');
+                $('#popupRecordWrapper').hide();
+                $('#popupModuleRecordId').html('<option value="">-- Select --</option>');
+
+                if (allCustomers.length > 0 || customersLoading) return;
+                customersLoading = true;
+                $('#popupCustomerDropdown').html('<div class="p-2 text-muted small">Loading customers...</div>');
+
+                $.get('@Url.Action("GetAllCustomers", "RaiseIssue")')
+                    .done(data => {
+                        allCustomers = data || [];
+                        if ($('#popupCustomerSearch').is(':focus')) {
+                            renderCustomerDropdown($('#popupCustomerSearch').val());
+                        }
+                    })
+                    .fail(() => {
+                        $('#popupCustomerDropdown').html('<div class="p-2 text-danger small">Failed to load customers.</div>');
+                    })
+                    .always(() => {
+                        customersLoading = false;
+                    });
+            });
+
+            function renderCustomerDropdown(query) {
+                const $dd = $('#popupCustomerDropdown');
+                if (customersLoading) {
+                    $dd.html('<div class="p-2 text-muted small">Loading customers...</div>').addClass('show');
+                    return;
+                }
+
+                const q = (query || '').trim().toLowerCase();
+                const matches = q
+                    ? allCustomers.filter(c =>
+                        c.name.toLowerCase().includes(q) ||
+                        (c.city && c.city.toLowerCase().includes(q)) ||
+                        (c.code && c.code.toLowerCase().includes(q)))
+                    : allCustomers;
+
+                if (!matches.length) {
+                    $dd.html('<div class="p-2 text-muted small">No matching customers found.</div>').addClass('show');
+                    return;
+                }
+
+                const html = matches.slice(0, 150).map(c => {
+                    const safeName = $('<div>').text(c.name).html();
+                    const meta = [c.city, c.code].filter(Boolean).join(' · ');
+                    const safeMeta = $('<div>').text(meta).html();
+                    return `<div class="im-cust-item" data-id="${c.id}" data-name="${safeName}">
+                                <span class="fw-semibold">${safeName}</span>
+                                ${meta ? `<span class="im-cust-meta">${safeMeta}</span>` : ''}
+                            </div>`;
+                }).join('');
+
+                $dd.html(html).addClass('show');
+            }
+
+            $('#popupCustomerSearch').on('focus input', function () {
+                $('#popupCustomerId').val('');
+                $('#popupRecordWrapper').hide();
+                $('#popupModuleRecordId').html('<option value="">-- Select --</option>');
+                renderCustomerDropdown($(this).val());
+            });
+
+            $('#popupCustomerDropdown').on('click', '.im-cust-item', function () {
+                $('#popupCustomerId').val($(this).data('id'));
+                $('#popupCustomerSearch').val($(this).data('name'));
+                $('#popupCustomerDropdown').removeClass('show');
+                loadModuleRecords();
+            });
+
+            $(document).on('click', e => {
+                if (!$(e.target).closest('.im-cust-picker').length) $('#popupCustomerDropdown').removeClass('show');
+                if (!$(e.target).closest('.cm-side-cust-wrap').length) $('#hoCustomerFilterList').removeClass('show');
+            });
+
+            function loadModuleRecords() {
+                const customerId = $('#popupCustomerId').val();
+                const mod = $('#popupModule').val();
+                const wrapper = $('#popupRecordWrapper');
+                const dropdown = $('#popupModuleRecordId');
+
+                if (!customerId || mod === 'Customer') {
+                    wrapper.hide();
+                    dropdown.html('<option value="">-- Select --</option>');
+                    return;
+                }
+
+                $('#popupRecordLabel').text(`Select ${mod}`);
+                wrapper.show();
+                dropdown.html('<option value="">Loading...</option>');
+
+                $.get('@Url.Action("GetModuleRecords", "RaiseIssue")', { customerId: customerId, moduleName: mod })
+                    .done(items => {
+                        if (!items || !items.length) {
+                            dropdown.html(`<option value="">No ${mod} records found for this customer</option>`);
+                            return;
+                        }
+                        const opts = items.map(x => {
+                            const safeText = $('<div>').text(x.text).html();
+                            return `<option value="${x.id}">${safeText}</option>`;
+                        }).join('');
+                        dropdown.html(`<option value="">-- Select ${mod} --</option>${opts}`);
+                    })
+                    .fail(() => dropdown.html('<option value="">Could not load records</option>'));
+            }
+
+            $('#popupModule').on('change', loadModuleRecords);
+
+            // 9. Submit Raise HO Issue Popup (forces IsRaisedByHo = true)
+            $('#raiseHoIssuePopupForm').on('submit', function (e) {
+                e.preventDefault();
+                const customerId = $('#popupCustomerId').val();
+                if (!customerId) {
+                    notify('Please select a customer from the dropdown list.', true);
+                    $('#popupCustomerSearch').focus();
+                    return;
+                }
+
+                const btn = $('#popupSubmitBtn').prop('disabled', true);
+                $.post('@Url.Action("CreateFromPopup", "RaiseIssue")', {
+                    __RequestVerificationToken: token,
+                    customerId: customerId,
+                    moduleName: $('#popupModule').val(),
+                    moduleRecordId: $('#popupModuleRecordId').val() || null,
+                    subject: $('#popupSubject').val(),
+                    description: $('#popupDescription').val(),
+                    isHoOverride: true
+                })
+                .done(res => {
+                    if (res.success) location.reload();
+                    else { notify(res.message || 'Could not raise HO issue.', true); btn.prop('disabled', false); }
+                })
+                .fail(() => { notify('Error saving HO issue.', true); btn.prop('disabled', false); });
+            });
+
+            // 10. Restore Saved HO Filters & Initialize
+            try {
+                const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (stored && typeof stored === 'object') {
+                    state.customer = stored.customer || '';
+                    state.modules = Array.isArray(stored.modules) ? stored.modules : [];
+                    state.statuses = Array.isArray(stored.statuses) ? stored.statuses : [];
+                    state.start = stored.start || '';
+                    state.end = stored.end || '';
+                }
+            } catch (_) { }
+
+            reflectFilters();
+            updateTabCounts();
+            table.draw();
+            openFilters(!window.matchMedia('(max-width:850px)').matches);
+        })();
+    </script>
+}

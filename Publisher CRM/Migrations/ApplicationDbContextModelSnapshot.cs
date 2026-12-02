@@ -46,6 +46,12 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Address2")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("AttachmentFileName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AttachmentFilePath")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("BCAccountNo")
                         .HasColumnType("nvarchar(max)");
 
@@ -67,6 +73,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("CurrencyCode")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CustomerActivity")
                         .HasColumnType("nvarchar(max)");
 
@@ -77,6 +86,9 @@ namespace Publisher_CRM.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CustomerProductProfile")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CustomerProfileActivity")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("CustomerRelationship")
@@ -167,6 +179,9 @@ namespace Publisher_CRM.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Structure")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("TwelveMonthBusiness")
@@ -637,6 +652,50 @@ namespace Publisher_CRM.Migrations
                     b.ToTable("File");
                 });
 
+            modelBuilder.Entity("Publisher_CRM.Models.Followup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("FollowUpDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("LeadId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModuleName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("OrderManageId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int?>("SalesCallId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Followups");
+                });
+
             modelBuilder.Entity("Publisher_CRM.Models.LeadViewModel", b =>
                 {
                     b.Property<string>("RecordId")
@@ -936,6 +995,122 @@ namespace Publisher_CRM.Migrations
                     b.HasKey("RecordId");
 
                     b.ToTable("ProjectTitles");
+                });
+
+            modelBuilder.Entity("Publisher_CRM.Models.RaiseIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EnquiryId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsRaisedByHo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModuleName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OrderId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("PaymentManagementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResolutionRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SalesCallId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RaiseIssues");
+                });
+
+            modelBuilder.Entity("Publisher_CRM.Models.Remark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CatalogueId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EnquiryId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ModuleName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OrderId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("PaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SalesCallId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ZoneId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Remarks");
                 });
 
             modelBuilder.Entity("Publisher_CRM.Models.RetailerPointview", b =>
@@ -1342,6 +1517,11 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FullName")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("nvarchar(max)")
+                        .HasComputedColumnSql("LTRIM(RTRIM(CONCAT([FirstName], ' ', [LastName])))", true);
 
                     b.Property<string>("Grouping")
                         .HasColumnType("nvarchar(max)");

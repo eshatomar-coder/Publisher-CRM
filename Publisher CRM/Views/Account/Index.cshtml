@@ -370,6 +370,11 @@
         display: none;
     }
 
+    .cm-pill-open {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+}
+
     .cm-filter-head {
         display: none;
         align-items: center;
@@ -425,6 +430,28 @@
         padding: 2px 14px 10px;
         scrollbar-width: thin;
     }
+
+    .cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.cm-log-item.cm-issue-resolved {
+    border-left: 4px solid #16a34a;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.cm-issue-solution {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 11.5px;
+    font-weight: 600;
+}
 
     .cm-filter-section {
         border-bottom: 1px solid #f0f3fc;
@@ -541,6 +568,67 @@
             min-height: 38px;
             padding: 8px 10px;
         }
+
+        /* User-raised open issue -> Orange */
+.cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+/* HO-raised open issue -> Red */
+.cm-log-item.cm-issue-ho {
+    border-left: 4px solid #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+/* Attached green solution block */
+.cm-issue-solution {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+    font-size: 11.8px;
+    font-weight: 600;
+}
+
+/* Inline side-by-side solution input + Save button */
+.cm-solution-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.cm-solution-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cm-solution-save {
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.cm-solution-save:hover {
+    background: #15803d;
+}
 
     /* ================= RESULTS CARD & TABLE ================= */
     .cm-results {
@@ -2030,6 +2118,10 @@
                 <i class="bi bi-trash3"></i><span>Delete (<span id="cmSelectedCount">0</span>)</span>
             </button>
 
+            <button class="cm-btn" type="button" id="btnSyncBc" title="Sync customers from Business Central">
+                <i class="bi bi-arrow-repeat"></i> Sync BC
+            </button>
+
             <button class="cm-btn" id="cmExportBtn" type="button">
                 <i class="bi bi-download"></i> Export <i class="bi bi-chevron-down cm-caret"></i>
             </button>
@@ -2108,6 +2200,14 @@
                     <div class="cm-filter-note mt-2" id="cmCreatedDateHelp" hidden>Created Date requires a createdAt field in GetAccountsList.</div>
                 </details>
                 <details class="cm-filter-section" data-filter-section="accountstatus" open>
+
+                    <div class="cm-filter-options">
+    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
+    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Open" /><span class="cm-dot" style="background:#0284c7"></span>Open</label>
+    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Hold" /><span class="cm-dot" style="background:#f03c54"></span>Hold</label>
+    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending" /><span class="cm-dot" style="background:#0754f8"></span>Pending</label>
+    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
+</div>
                     <summary>Account Status <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options">
                         <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Hold" /><span class="cm-dot" style="background:#f03c54"></span>Hold</label>
@@ -2161,12 +2261,12 @@
 </div>
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmIssuesSlider" aria-labelledby="cmIssuesTitle">
     <div class="offcanvas-header">
-        <div><h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Pending Issues</h2><div class="cm-panel-account" id="cmIssuesAccount"></div></div>
+        <div><h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Raise Issues</h2><div class="cm-panel-account" id="cmIssuesAccount"></div></div>
         <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-0">
         <div class="cm-panel-list" id="cmIssuesList" aria-live="polite">Loading issues...</div>
-        <form class="cm-panel-bottom" id="cmIssueForm"><label for="cmIssueText" class="form-label fw-bold">Raise an issue</label><textarea id="cmIssueText" class="form-control" maxlength="4000" placeholder="Describe the issue..." required></textarea><button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Create Issue</button></form>
+        <form class="cm-panel-bottom" id="cmIssueForm"><label for="cmIssueText" class="form-label fw-bold">Raise an issue</label><textarea id="cmIssueText" class="form-control" maxlength="4000" placeholder="Describe the issue..." required></textarea><button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Raise Issue</button></form>
     </div>
 </div>
 
@@ -2192,16 +2292,17 @@
                 list: '@Url.Action("GetAccountsList", "Account")',
                 sync: '@Url.Action("TriggerBcSync", "Account")',
                 deleteBulk: '@Url.Action("DeleteBulk", "Account")',
-                edit: '@Url.Action("Edit", "Account")',
+                edit: '@Url.Action("Create", "Account")',
                 accountCreate: '@Url.Action("Create", "Account")',
                 salesCall: '@Url.Action("Create", "SalesCall")',
                 enquiry: '@Url.Action("Create", "Lead")',
+                issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
                 order: '@Url.Action("Create", "OrderManagement")',
                 // NEW SERVER ENDPOINTS: implement as described in Account_Index_Integration_Guide.md
-                remarksGet: '@Url.Action("GetAccountRemarks", "Account")',
-                remarkAdd: '@Url.Action("AddAccountRemark", "Account")',
-                issuesGet: '@Url.Action("GetPendingAccountIssues", "Account")',
-                issueAdd: '@Url.Action("AddAccountIssue", "Account")'
+              remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Customer" })',
+               remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Customer" })',
+               issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Customer" })',
+               issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Customer" })'
             };
             const root = document.getElementById('cmPage');
             const shell = document.getElementById('cmShell');
@@ -2223,7 +2324,14 @@
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
             function truthy(v) { return v === true || v === 1 || ['1', 'true', 'yes'].includes(s(v).toLowerCase()); }
             function canonStatus(v) { const val = s(v).toLowerCase().replace(/[\s_-]/g, ''); const options = { potential: 'Potential', active: 'Active', inactive: 'In-Active', dormant: 'Dormant', new: 'New', closed: 'Closed' }; return options[val] || 'Potential'; }
-            function canonAccountStatus(v) { const val = s(v).trim().toLowerCase(); if (val === 'hold') return 'Hold'; if (val === 'approved') return 'Approved'; return 'Pending'; }
+          function canonAccountStatus(v) {
+    const val = s(v).trim().toLowerCase();
+    if (val === 'potential') return 'Potential';
+    if (val === 'open') return 'Open';
+    if (val === 'hold') return 'Hold';
+    if (val === 'approved') return 'Approved';
+    return 'Pending';
+}
             function toDate(v) { if (!v) return null; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !v.endsWith('Z') && !/[+-]\d\d:\d\d$/.test(v)) { v += 'Z'; } const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; }
             function dateLabel(v) { const d = toDate(v); return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d) : '—'; }
             function toDateYmd(v) { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
@@ -2235,10 +2343,10 @@
                 const status = canonStatus(first(raw, ['status', 'Status'], 'Potential'));
                 const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Pending');
                 const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
-                const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
-                    || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
-                    || accountStatusRaw.toLowerCase() === 'pending approval'
-                    || ['submitted', 'sent', 'pending approval'].includes(activationRaw.toLowerCase());
+              const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
+    || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
+    || ['open', 'pending approval'].includes(accountStatusRaw.toLowerCase())
+    || ['submitted', 'sent', 'open', 'pending approval'].includes(activationRaw.toLowerCase());
                 // Draft per business rule: any additional business/address detail was filled.
                 // Prefer server-calculated ActivationStatus or HasExtendedDetails when available.
                 const extendedKeys = ['address', 'addressLine1', 'address1', 'address2', 'city', 'state', 'pinCode', 'postalCode', 'gstNumber', 'gstNo', 'panNumber', 'creditLimit', 'paymentTerms', 'businessType', 'companyType', 'country', 'website', 'taxRegistrationNumber'];
@@ -2255,15 +2363,30 @@
                     customerType: txt(raw, ['customerType', 'CustomerType']), createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
                     updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
                     activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
-                    sent, readiness, remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
+                  sent, readiness, remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
                     issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
                     salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
                     enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
                     orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0))
                 };
             }
-            function viewRows() { if (state.tab === 'Activation') return state.rows.filter(r => r.status === 'Potential' && !r.sent); if (state.tab === 'Approval') return state.rows.filter(r => r.status === 'Potential' && r.sent); return state.rows; }
-            function pills(name, type) { const key = type === 'status' ? ({ 'Potential': 'potential', 'Active': 'active', 'In-Active': 'inactive', 'Dormant': 'dormant', 'New': 'new', 'Closed': 'closed' }[name] || 'potential') : type === 'account' ? ({ 'Hold': 'hold', 'Pending': 'pending', 'Approved': 'approved' }[name] || 'pending') : (name === 'Draft' ? 'draft' : 'pending'); return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`; }
+
+            function isNewOrPotential(r) {
+    return r.status === 'New' || r.status === 'Potential' || r.accountStatus === 'Potential';
+}
+         function viewRows() {
+    if (state.tab === 'Activation') return state.rows.filter(r => isNewOrPotential(r) && !r.sent);
+    if (state.tab === 'Approval') return state.rows.filter(r => r.sent);
+    return state.rows;
+}
+           function pills(name, type) {
+    const key = type === 'status'
+        ? ({ 'Potential': 'potential', 'Active': 'active', 'In-Active': 'inactive', 'Dormant': 'dormant', 'New': 'new', 'Closed': 'closed' }[name] || 'new')
+        : type === 'account'
+            ? ({ 'Potential': 'potential', 'Open': 'open', 'Hold': 'hold', 'Pending': 'pending', 'Approved': 'approved' }[name] || 'potential')
+            : (name === 'Draft' ? 'draft' : 'pending');
+    return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
+}
             function statusDisplay(r) {
                 // Removed the <i class="bi bi-bookmark-fill..."> entirely
                 return `<div class="cm-status-cell">${pills(r.status, 'status')}</div>`;
@@ -2276,8 +2399,15 @@
             function actionLink(label, icon, n, id, url, kind = 'link') {
                 return `<a class="cm-action" href="${attr(urlWithId(url, id))}" title="${attr(label)}" aria-label="${attr(label)} (${n})"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span></a>`;
             }
-            function sendLink(r) { return `<a class="cm-action cm-action-send cm-action-activate" href="${attr(urlWithId(E.accountCreate, r.accountId, 'id'))}" title="Send ${attr(r.accountName)} for activation"><i class="bi bi-send-fill"></i><span class="cm-action-label">Send for Activation</span></a>`; }
-            function viewRequestLink(r) { return `<a class="cm-action cm-action-activate" href="${attr(editUrl(r))}" title="View submitted request"><i class="bi bi-eye"></i><span class="cm-action-label">View Request</span></a>`; }
+           function sendLink(r) { 
+                // 🚀 Changed to route to Edit page with ?mode=activation
+                return `<a class="cm-action cm-action-send cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="Send ${attr(r.accountName)} for activation"><i class="bi bi-send-fill"></i><span class="cm-action-label">Send for Activation</span></a>`; 
+            }
+            
+            function viewRequestLink(r) { 
+                // 🚀 Changed to route to Edit page with ?mode=activation
+                return `<a class="cm-action cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="View submitted request"><i class="bi bi-eye"></i><span class="cm-action-label">View Request</span></a>`; 
+            }
             // Keeps the table compact and matches the ellipsis-only Actions column in the design.
             function actions(r) {
                 return `<button type="button" class="cm-more" data-menu-id="${attr(r.accountId)}"
@@ -2289,12 +2419,15 @@
                 // Activation and approval views deliberately have only their view-specific action.
                 if (state.tab === 'Activation') return `<div class="cm-menu-heading">${esc(r.accountName)}</div>${sendLink(r)}`;
                 if (state.tab === 'Approval') return `<div class="cm-menu-heading">${esc(r.accountName)}</div>${viewRequestLink(r)}`;
+                
                 return `<div class="cm-menu-heading">${esc(r.accountName)}</div>
                                 ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.accountId)}
                                 ${action('issues', 'Pending Issues', 'exclamation-circle', r.issueCount, r.accountId)}
                                 ${actionLink('Sales Call', 'telephone', r.salesCallCount, r.accountId, E.salesCall)}
                                 ${actionLink('Enquiry', 'clipboard2-check', r.enquiryCount, r.accountId, E.enquiry)}
+                                ${isNewOrPotential(r) ? (r.sent ? viewRequestLink(r) : sendLink(r)) : actionLink('Order', 'bag', r.orderCount, r.accountId, E.order)}
                                 ${r.status === 'Potential' ? (r.sent ? viewRequestLink(r) : sendLink(r)) : actionLink('Order', 'bag', r.orderCount, r.accountId, E.order)}
+                                <a class="cm-action" href="${attr(editUrl(r))}?mode=business" title="Complete Business Profile"><i class="bi bi-briefcase"></i><span class="cm-action-label">Business Profile</span></a>
                                 <div class="cm-menu-divider"></div>
                                 <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Customer</span></a>`;
             }
@@ -2437,17 +2570,50 @@
                 document.getElementById('cmSelectedCount').textContent = quantity;
                 button.classList.toggle('cm-hidden', quantity === 0);
             }
-            function renderTable() {
+           function renderTable() {
                 closeActionPopover();
                 if (state.table) { state.table.destroy(); state.table = null; }
                 $table.empty();
                 const cols = columnsForTab();
                 const selectedSearch = document.getElementById('cmLocalSearch').value;
-                state.table = $table.DataTable({ data: viewRows(), columns: cols, autoWidth: false, ordering: true, order: [[3, 'asc']], pageLength: Number(document.getElementById('cmPageSize').value) || 100, paging: true, searching: true, info: false, lengthChange: false, dom: 't', deferRender: true, language: { emptyTable: 'No accounts to display', zeroRecords: 'No accounts match your search' }, drawCallback: renderFooter, initComplete: function () { renderFooter(); } }); if (selectedSearch) state.table.search(selectedSearch).draw();
+                
+                state.table = $table.DataTable({ 
+                    data: viewRows(), 
+                    columns: cols, 
+                    autoWidth: false, 
+                    ordering: true, 
+                    
+                    // 🚀 FIX: Changed from 'asc' to 'desc' so newest IDs appear at the top
+                    order: [[3, 'desc']], 
+                    
+                    pageLength: Number(document.getElementById('cmPageSize').value) || 100, 
+                    paging: true, 
+                    searching: true, 
+                    info: false, 
+                    lengthChange: false, 
+                    dom: 't', 
+                    deferRender: true, 
+                    language: { 
+                        emptyTable: 'No accounts to display', 
+                        zeroRecords: 'No accounts match your search' 
+                    }, 
+                    drawCallback: renderFooter, 
+                    initComplete: function () { renderFooter(); } 
+                }); 
+                
+                if (selectedSearch) state.table.search(selectedSearch).draw();
                 renderFooter();
                 updateCounts();
             }
-            function updateCounts() { const r = state.rows; const values = { All: r.length, Activation: r.filter(x => x.status === 'Potential' && !x.sent).length, Approval: r.filter(x => x.status === 'Potential' && x.sent).length }; for (const k in values) document.getElementById('cmCount' + k).textContent = values[k]; }
+          function updateCounts() {
+    const r = state.rows;
+    const values = {
+        All: r.length,
+        Activation: r.filter(x => isNewOrPotential(x) && !x.sent).length,
+        Approval: r.filter(x => x.sent).length
+    };
+    for (const k in values) document.getElementById('cmCount' + k).textContent = values[k];
+}
             function changeTab(tab) {
                 if (!['All', 'Activation', 'Approval'].includes(tab)) return;
                 closeActionPopover();
@@ -2532,7 +2698,64 @@
             }
             function panelAccount(id) { return state.rows.find(r => s(r.accountId) === s(id)); }
             function logsOfResponse(payload, type) { const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.[type]) ? payload[type] : null; if (!list) throw new Error('Unexpected response format. An array of ' + type + ' is required.'); return list; }
-            function logHtml(item, type) { const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn', 'creationDate', 'CreationDate']); const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], ''); const content = txt(item, type === 'remarks' ? ['remark', 'Remark', 'remarkText', 'RemarkText', 'text', 'Text', 'description', 'Description'] : ['issue', 'Issue', 'issueText', 'IssueText', 'description', 'Description', 'text', 'Text']); const status = txt(item, ['status', 'Status']); return `<div class="cm-log-item"><div class="cm-log-meta"><span><i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span><span>${esc(author)}${type === 'issues' && status ? ' · ' + esc(status) : ''}</span></div><div class="cm-log-text">${esc(content || '(No description provided)')}</div></div>`; }
+      function logHtml(item, type) {
+    const id = first(item, ['id', 'Id']);
+    const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
+    const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
+    const content = txt(item, type === 'remarks'
+        ? ['remark', 'Remark', 'remarkText', 'RemarkText', 'text', 'Text', 'description', 'Description']
+        : ['issue', 'Issue', 'issueText', 'IssueText', 'description', 'Description', 'text', 'Text']);
+    const status = txt(item, ['status', 'Status']);
+    const solution = txt(item, ['solution', 'Solution', 'remarks', 'Remarks']);
+    const isHo = truthy(first(item, ['isRaisedByHo', 'IsRaisedByHo'], false));
+    const mod = txt(item, ['moduleName', 'ModuleName']);
+
+    const isResolved = type === 'issues' && (
+        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+    );
+
+    // Red if raised by HO, Orange if raised by user
+    let issueClass = '';
+    if (type === 'issues') {
+        issueClass = isHo ? ' cm-issue-ho' : ' cm-issue-open';
+    }
+
+    const hoTag = (type === 'issues' && isHo)
+        ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+        : '';
+
+    const statusBadge = type === 'issues'
+        ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+        : '';
+
+    const modBadge = (type === 'remarks' && mod)
+        ? `<span class="cm-pill cm-pill-pending" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">${esc(mod)}</span>`
+        : '';
+
+    // Attached green solution block if solved; otherwise side input + Save button
+    let solutionBlock = '';
+    if (type === 'issues') {
+        if (solution) {
+            solutionBlock = `<div class="cm-issue-solution">
+                                <i class="bi bi-check-circle-fill me-1"></i><strong>Solution:</strong> ${esc(solution)}
+                             </div>`;
+        } else {
+            solutionBlock = `<div class="cm-solution-row">
+                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write solution..." />
+                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                             </div>`;
+        }
+    }
+
+    return `<div class="cm-log-item${issueClass}">
+                <div class="cm-log-meta">
+                    <span>${hoTag}${modBadge}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
+                    <span>${esc(author)}${statusBadge}</span>
+                </div>
+                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                ${solutionBlock}
+            </div>`;
+}
             async function loadPanel(type, id) {
                 const container = document.getElementById(type === 'remarks' ? 'cmRemarksList' : 'cmIssuesList');
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading activity...</div></div>';
@@ -2640,6 +2863,36 @@
 
             document.getElementById('cmRemarkForm').addEventListener('submit', e => { e.preventDefault(); savePanel('remarks'); });
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
+
+            document.getElementById('cmIssuesList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-save-solution]');
+    if (!btn) return;
+
+    const issueId = btn.dataset.saveSolution;
+    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+    const solution = input?.value.trim() || '';
+
+    if (!solution) {
+        input?.focus();
+        return;
+    }
+
+    btn.disabled = true;
+    try {
+        const data = { issueId, solution };
+        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+
+        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+        if (res?.success === false) throw new Error(res.message || 'Could not save solution.');
+
+        notify('Solution saved.');
+        await loadPanel('issues', state.panelAccountId);
+        await loadRows(true);
+    } catch (err) {
+        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save solution.'), true);
+        btn.disabled = false;
+    }
+});
             document.getElementById('btnSyncBc').addEventListener('click', async function () { this.disabled = true; const original = this.innerHTML; this.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...'; try { const data = antiforgery ? { __RequestVerificationToken: antiforgery } : {}; const res = await request(E.sync, { type: 'POST', data, dataType: 'json' }); if (res?.success === false) throw new Error(res?.error || res?.message || 'Sync did not complete.'); notify('Business Central sync completed.'); await loadRows(true); } catch (e) { notify('BC sync failed: ' + s(e?.responseJSON?.error || e?.responseJSON?.message || e?.message || 'Server error'), true); } finally { this.disabled = false; this.innerHTML = original; } });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!actionPopover.hidden) { closeActionPopover(true); return; } if (window.matchMedia('(max-width:850px)').matches && shell.classList.contains('filters-open')) openFilters(false); } });
             // Restore saved filters without automatically opening the filter panel.

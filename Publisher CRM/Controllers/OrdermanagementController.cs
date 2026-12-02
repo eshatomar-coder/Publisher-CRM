@@ -51,6 +51,16 @@ namespace Publisher_CRM.Controllers
             // Fetch to memory first to avoid EF translation errors on string manipulation
             var rawOrders = await query.OrderByDescending(o => o.CreatedTime).ToListAsync();
 
+            var remarkCounts = await _context.Remarks
+    .Where(r => r.OrderId != null)
+    .GroupBy(r => r.OrderId!)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var issueCounts = await _context.RaiseIssues
+    .Where(i => i.OrderId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
+    .GroupBy(i => i.OrderId!)
+    .ToDictionaryAsync(g => g.Key, g => g.Count());
+
             var result = rawOrders.Select(o =>
             {
                 var ownerUser = usersList.FirstOrDefault(u => u.RecordId == o.OrderManagementOwnerId);
@@ -63,9 +73,11 @@ namespace Publisher_CRM.Controllers
                     accountName = o.AccountNameId ?? "-",
                     orderType = o.OrderType ?? "-",
                     status = o.Stage ?? "-",
+                    remarkCount = remarkCounts.TryGetValue(o.RecordId, out var rCount) ? rCount : 0,
                     dispatchDate = o.TentativeDispatchDate.HasValue ? o.TentativeDispatchDate.Value.ToString("yyyy-MM-dd") : "-",
                     orderValue = (o.Currency ?? "INR") + " " + (o.OrderValue ?? 0).ToString("0.00"),
-                    owner = mappedOwner
+                    owner = mappedOwner,
+                    issueCount = issueCounts.TryGetValue(o.RecordId, out var iCount) ? iCount : 0,
                 };
             }).ToList();
 

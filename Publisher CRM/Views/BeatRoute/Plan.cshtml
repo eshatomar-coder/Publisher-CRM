@@ -2279,7 +2279,9 @@
 
             const E = {
                 save: '/BeatRoute/SavePlan',
-                createSalesCall: '/SalesCall/Create'
+                createSalesCall: '/SalesCall/Create',
+                remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Plan" })',
+    remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Plan" })'
             };
 
             const root = document.getElementById('cmPage');
@@ -2484,6 +2486,42 @@
                 }
             }
 
+            function request(url, opts) {
+    return $.ajax({
+        url,
+        ...opts,
+        headers: { ...(opts?.headers || {}), ...(antiforgery ? { 'RequestVerificationToken': antiforgery } : {}) }
+    });
+}
+
+function logHtml(item) {
+    const date = item.createdAt || item.createdAtUtc || item.createdOn;
+    const author = item.createdBy || 'System';
+    const content = item.remark || item.text || '';
+    return `<div class="cm-log-item">
+                <div class="cm-log-meta">
+                    <span><i class="bi bi-clock"></i> ${esc(date ? new Date(date).toLocaleString('en-IN') : '—')}</span>
+                    <span>${esc(author)}</span>
+                </div>
+                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+            </div>`;
+}
+
+async function loadRemarks(id) {
+    const container = document.getElementById('cmRemarksList');
+    container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading remarks...</div></div>';
+    try {
+        const sep = E.remarksGet.includes('?') ? '&' : '?';
+        const res = await request(E.remarksGet + sep + 'accountId=' + encodeURIComponent(id), { type: 'GET', dataType: 'json' });
+        const items = Array.isArray(res) ? res : (res?.data || []);
+        container.innerHTML = items.length
+            ? items.map(logHtml).join('')
+            : '<div class="cm-empty"><i class="bi bi-inbox fs-1 mb-2 d-block"></i>No remarks yet.</div>';
+    } catch (e) {
+        container.innerHTML = '<div class="cm-panel-error"><strong>Could not load remarks.</strong></div>';
+    }
+}
+
             function renderCards() { document.getElementById('cmCardList').innerHTML = tableRowsOnPage().map(card).join(''); }
 
             function renderFooter() {
@@ -2624,30 +2662,50 @@
                 bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmCustomersSlider')).show();
             }
 
-            function openPanel(type, id) {
-                state.activeId = id;
-                const row = viewRows().find(r => r.id == id);
-                if (!row) return;
+           function openPanel(type, id) {
+    state.activeId = id;
+    const row = viewRows().find(r => r.id == id);
+    if (!row) return;
 
-                if (type === 'remarks') {
-                    document.getElementById('cmRemarksContext').textContent = state.tab === 'Daily' ? row.customerName : `${row.zone} (${row.date})`;
-                    document.getElementById('cmRemarkText').value = '';
-                    document.getElementById('cmRemarksList').innerHTML = `<div class="cm-empty"><i class="bi bi-inbox fs-1 mb-2 d-block"></i>No remarks yet.</div>`;
-                    bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmRemarksSlider')).show();
-                } else if (type === 'insights') {
-                    document.getElementById('cmInsightsContext').textContent = row.customerName;
-                    document.getElementById('cmInsightsList').innerHTML = `<div class="cm-empty"><i class="bi bi-lightbulb fs-1 mb-2 d-block text-warning"></i>Insights module connection required.</div>`;
-                    bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmInsightsSlider')).show();
-                }
-            }
+    if (type === 'remarks') {
+        document.getElementById('cmRemarksContext').textContent = state.tab === 'Daily' ? row.customerName : `${row.zone} (${row.date})`;
+        document.getElementById('cmRemarkText').value = '';
+        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmRemarksSlider')).show();
+        loadRemarks(id);
+    } else if (type === 'insights') {
+        document.getElementById('cmInsightsContext').textContent = row.customerName;
+        document.getElementById('cmInsightsList').innerHTML = `<div class="cm-empty"><i class="bi bi-lightbulb fs-1 mb-2 d-block text-warning"></i>Insights module connection required.</div>`;
+        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmInsightsSlider')).show();
+    }
+}
 
-            $('#cmRemarkForm').on('submit', function (e) {
-                e.preventDefault();
-                alert('Saved remark for ID: ' + state.activeId);
-                document.getElementById('cmRemarkText').value = '';
-                bootstrap.Offcanvas.getInstance(document.getElementById('cmRemarksSlider')).hide();
-                notify('Remark added successfully.');
-            });
+$('#cmRemarkForm').on('submit', async function (e) {
+    e.preventDefault();
+    const id = state.activeId;
+    if (!id) return;
+
+    const textbox = document.getElementById('cmRemarkText');
+    const button = document.getElementById('cmRemarkSubmit');
+    const text = textbox.value.trim();
+    if (!text) { textbox.focus(); return; }
+
+    button.disabled = true;
+    try {
+        const data = { accountId: id, remark: text };
+        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+
+        const res = await request(E.remarkAdd, { type: 'POST', data, dataType: 'json' });
+        if (res?.success === false) throw new Error(res.message || 'Save failed.');
+
+        textbox.value = '';
+        notify('Remark added successfully.');
+        await loadRemarks(id);
+    } catch (err) {
+        notify(err?.responseJSON?.message || err?.message || 'Could not save remark.', true);
+    } finally {
+        button.disabled = false;
+    }
+});
 
             // Event Bindings
             document.getElementById('cmTabs').addEventListener('click', e => { const tab = e.target.closest('[data-tab]'); if (tab) changeTab(tab.dataset.tab); });

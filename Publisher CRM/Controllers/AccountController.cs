@@ -46,70 +46,314 @@ namespace Publisher_CRM.Controllers
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create(int? id, string? mode)
         {
-            var model = new Account();
+            Account model;
+            string resolvedMode;
 
-            if (User.Identity.IsAuthenticated)
+            if (id == null || id == 0)
             {
-                // We MUST use NameIdentifier (RecordId) because your database dropdowns map to IDs
-                model.AccountOwner = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                model = new Account();
+                resolvedMode = "create";
+
+                if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    model.AccountOwner = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                }
+            }
+            else
+            {
+                var existing = await _context.Account.FindAsync(id.Value);
+                if (existing == null) return NotFound();
+
+                model = existing;
+                resolvedMode = string.IsNullOrWhiteSpace(mode) ? "edit" : mode.Trim().ToLower();
+
+                if (string.IsNullOrWhiteSpace(model.AccountOwner) && User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    model.AccountOwner = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                }
             }
 
-            // 1. Fetch all users and format them for a dropdown list
-            var usersList = _context.Users
-                .Where(u => !string.IsNullOrEmpty(u.RecordId))
-                .Select(u => new SelectListItem
-                {
-                    Value = u.RecordId.Trim(),
-                    Text = u.FirstName + " " + u.LastName
-                })
-                .ToList();
-
-            // 2. Send the list to the View
-            ViewBag.OwnerList = usersList;
+            ViewBag.Mode = resolvedMode;
+            ViewBag.OwnerList = await GetOwnerSelectListAsync();
 
             return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Account account)
+        public async Task<IActionResult> Create(Account account, string? mode, IFormFile? attachmentFile, [FromServices] IBusinessCentralSyncService bcSyncService)
         {
-            // CRITICAL FIX: Remove navigational and unmapped properties from validation
             ModelState.Remove("PostCode");
             ModelState.Remove("CsvPostcodeId");
-            var model = new Account();
 
-            if (User.Identity.IsAuthenticated)
+            bool isNew = account.AccountId == 0;
+            string resolvedMode = string.IsNullOrWhiteSpace(mode)
+                ? (isNew ? "create" : "edit")
+                : mode.Trim().ToLower();
+
+            // Relax ModelState validation for fields not part of the active mode
+            if (resolvedMode == "business")
             {
-                model.AccountOwner = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                ModelState.Remove("AccountName");
+            }
+
+            if (resolvedMode == "create" || resolvedMode == "edit")
+            {
+                if (string.IsNullOrWhiteSpace(account.Phone) && string.IsNullOrWhiteSpace(account.Email))
+                {
+                    ModelState.AddModelError("", "Please provide at least a Phone Number or an Email address.");
+                }
             }
 
             if (ModelState.IsValid)
             {
-                // Look up the PostCodeId from the database based on the zip string
-                if (!string.IsNullOrEmpty(account.Postcode))
+                if (isNew)
                 {
-                    var matchedPostcode = await _context.Postcodes.FirstOrDefaultAsync(p => p.ZipCode == account.Postcode);
-                    if (matchedPostcode != null)
+                    if (string.IsNullOrWhiteSpace(account.AccountOwner) && User.Identity != null && User.Identity.IsAuthenticated)
                     {
-                        account.PostCodeId = matchedPostcode.Id;
+                        account.AccountOwner = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    }
+
+                    // New records created from SalesONE
+                    if (string.IsNullOrWhiteSpace(account.Status)) account.Status = "New";
+                    if (string.IsNullOrWhiteSpace(account.AccountStatus)) account.AccountStatus = "Potential";
+
+                    _context.Account.Add(account);
+                    await _context.SaveChangesAsync();
+
+                    TempData["SuccessMessage"] = "Account created successfully!";
+                    return RedirectToAction(nameof(Index));
+                }
+                else
+                {
+                    var existingAccount = await _context.Account.FindAsync(account.AccountId);
+                    if (existingAccount == null) return NotFound();
+
+                    bool isIndia = string.Equals(account.Country, "India", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(account.Country, "IN", StringComparison.OrdinalIgnoreCase);
+
+                    if (resolvedMode == "activation")
+                    {
+                        existingAccount.AccountName = account.AccountName;
+                        existingAccount.Address = account.Address;
+                        existingAccount.Address2 = account.Address2;
+                        existingAccount.Country = account.Country;
+                        existingAccount.State = account.State;
+                        existingAccount.Postcode = account.Postcode;
+                        existingAccount.City = account.City;
+                        existingAccount.PaymentTerm = account.PaymentTerm;
+                        existingAccount.Structure = account.Structure;
+                        existingAccount.PanNo = account.PanNo;
+                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+
+                        if (!string.IsNullOrWhiteSpace(account.AccountOwner))
+                        {
+                            existingAccount.AccountOwner = account.AccountOwner;
+                        }
+
+                        // Auto-resolve 2-letter State_Code (e.g., UP, AP, AN) from Postcodes table if India
+                        if (isIndia)
+                        {
+                            string? resolvedStateCode = null;
+
+                            if (!string.IsNullOrWhiteSpace(account.State))
+                            {
+                                string cleanState = account.State.Split('(')[0].Trim();
+                                resolvedStateCode = await _context.Postcodes
+                                    .Where(p => p.State_Name == cleanState || p.State_Code == cleanState)
+                                    .Select(p => p.State_Code)
+                                    .FirstOrDefaultAsync();
+                            }
+
+                            if (string.IsNullOrWhiteSpace(resolvedStateCode) && !string.IsNullOrWhiteSpace(account.Postcode))
+                            {
+                                string cleanZip = account.Postcode.Trim();
+                                resolvedStateCode = await _context.Postcodes
+                                    .Where(p => p.ZipCode == cleanZip)
+                                    .Select(p => p.State_Code)
+                                    .FirstOrDefaultAsync();
+                            }
+
+                            // Only fall back to posted StateCode if it is alphabetic (never send numeric codes like "37" to BC)
+                            if (string.IsNullOrWhiteSpace(resolvedStateCode)
+                                && !string.IsNullOrWhiteSpace(account.StateCode)
+                                && account.StateCode.Trim().All(char.IsLetter))
+                            {
+                                resolvedStateCode = account.StateCode;
+                            }
+
+                            existingAccount.StateCode = resolvedStateCode?.Trim().ToUpperInvariant();
+                        }
+                        else
+                        {
+                            existingAccount.StateCode = null;
+                        }
+
+                        string? submittedCurrency = isIndia ? null : Request.Form["CurrencyCode"].FirstOrDefault()?.Trim().ToUpperInvariant();
+
+                        var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
+                        if (currencyProp != null && currencyProp.CanWrite)
+                        {
+                            currencyProp.SetValue(existingAccount, submittedCurrency);
+                        }
+
+                        await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
+
+                        // Push activation data to Business Central
+                        var bcResult = await bcSyncService.PushAccountForActivationAsync(existingAccount, submittedCurrency);
+                        if (!bcResult.Success)
+                        {
+                            TempData["ErrorMessage"] = $"Failed to push to Business Central: {bcResult.ErrorMessage}";
+                            ViewBag.Mode = resolvedMode;
+                            ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                            return View(account);
+                        }
+
+                        // Save BC Customer No. if BC returned one
+                        if (!string.IsNullOrWhiteSpace(bcResult.BcCustomerNo))
+                        {
+                            existingAccount.BCAccountNo = bcResult.BcCustomerNo;
+                            existingAccount.ERPCustomerCode = bcResult.BcCustomerNo;
+                        }
+
+                        // Update statuses once sent for activation
+                        if (string.IsNullOrWhiteSpace(existingAccount.Status)) existingAccount.Status = "New";
+                        existingAccount.AccountStatus = "Open";
+
+                        await _context.SaveChangesAsync();
+                        TempData["SuccessMessage"] = "Account sent for activation and pushed to Business Central successfully!";
+                        return RedirectToAction(nameof(Index));
+                    }
+                    else if (resolvedMode == "business")
+                    {
+                        existingAccount.CustomerChannel = account.CustomerChannel;
+                        existingAccount.CustomerActivity = account.CustomerActivity;
+                        existingAccount.CustomerGeography = account.CustomerGeography;
+                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                        existingAccount.Website = account.Website;
+                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                        existingAccount.PanNo = account.PanNo;
+                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                        existingAccount.YearsInOperation = account.YearsInOperation;
+                        existingAccount.StateCode = account.StateCode;
+                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                        existingAccount.InitialOrderValue = account.InitialOrderValue;
+                        existingAccount.PaymentTerm = account.PaymentTerm;
+                        existingAccount.Balance = account.Balance;
+                        existingAccount.DivisionCode = account.DivisionCode;
+                        existingAccount.CustomerZone = account.CustomerZone;
+
+                        if (attachmentFile != null && attachmentFile.Length > 0)
+                        {
+                            await HandleAccountFileUpload(existingAccount, attachmentFile);
+                        }
+
+                        await _context.SaveChangesAsync();
+                        TempData["SuccessMessage"] = "Business profile updated successfully!";
+                        return RedirectToAction(nameof(Index));
+                    }
+                    else // Full Edit Mode
+                    {
+                        existingAccount.AccountName = account.AccountName;
+                        if (!string.IsNullOrWhiteSpace(account.AccountOwner))
+                        {
+                            existingAccount.AccountOwner = account.AccountOwner;
+                        }
+                        existingAccount.Phone = account.Phone;
+                        existingAccount.Email = account.Email;
+                        existingAccount.CustomerRelationship = account.CustomerRelationship;
+                        existingAccount.Description = account.Description;
+
+                        existingAccount.Address = account.Address;
+                        existingAccount.Address2 = account.Address2;
+                        existingAccount.Country = account.Country;
+                        existingAccount.State = account.State;
+                        existingAccount.StateCode = account.StateCode;
+                        existingAccount.Postcode = account.Postcode;
+                        existingAccount.City = account.City;
+                        await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
+
+                        existingAccount.CustomerChannel = account.CustomerChannel;
+                        existingAccount.CustomerActivity = account.CustomerActivity;
+                        existingAccount.CustomerGeography = account.CustomerGeography;
+                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                        existingAccount.Website = account.Website;
+                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                        existingAccount.PanNo = account.PanNo;
+                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                        existingAccount.YearsInOperation = account.YearsInOperation;
+                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                        existingAccount.InitialOrderValue = account.InitialOrderValue;
+                        existingAccount.PaymentTerm = account.PaymentTerm;
+                        existingAccount.Structure = account.Structure;
+                        existingAccount.Balance = account.Balance;
+                        existingAccount.DivisionCode = account.DivisionCode;
+                        existingAccount.CustomerZone = account.CustomerZone;
+
+                        var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
+                        if (currencyProp != null && currencyProp.CanWrite)
+                        {
+                            string? submittedCurrency = Request.Form["CurrencyCode"].FirstOrDefault();
+                            currencyProp.SetValue(existingAccount, isIndia ? null : submittedCurrency);
+                        }
+
+                        if (attachmentFile != null && attachmentFile.Length > 0)
+                        {
+                            await HandleAccountFileUpload(existingAccount, attachmentFile);
+                        }
+
+                        await _context.SaveChangesAsync();
+                        TempData["SuccessMessage"] = "Customer account updated successfully!";
+                        return RedirectToAction(nameof(Index));
                     }
                 }
-
-                _context.Account.Add(account);
-                await _context.SaveChangesAsync();
-
-                TempData["SuccessMessage"] = "Account created successfully!";
-                return RedirectToAction("Index");
             }
 
-            // If it fails, return the validation errors to the view
             var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
             TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
 
+            ViewBag.Mode = resolvedMode;
+            ViewBag.OwnerList = await GetOwnerSelectListAsync();
             return View(account);
+        }
+
+        // Redirect any legacy /Account/Edit/{id} links to the unified Create view
+        [HttpGet]
+        public IActionResult Edit(int? id)
+        {
+            if (id == null) return NotFound();
+            return RedirectToAction(nameof(Create), new { id = id.Value });
+        }
+
+        private async Task<List<SelectListItem>> GetOwnerSelectListAsync()
+        {
+            return await _context.Users
+                .Where(u => !string.IsNullOrEmpty(u.RecordId))
+                .Select(u => new SelectListItem
+                {
+                    Value = u.RecordId.Trim(),
+                    Text = u.FirstName + " " + u.LastName
+                })
+                .ToListAsync();
+        }
+
+        private async Task UpdatePostCodeRelationAsync(Account targetAccount, string? newPostcode)
+        {
+            if (!string.IsNullOrWhiteSpace(newPostcode))
+            {
+                var matchedPostcode = await _context.Postcodes.FirstOrDefaultAsync(p => p.ZipCode == newPostcode.Trim());
+                targetAccount.PostCodeId = matchedPostcode?.Id;
+            }
+            else
+            {
+                targetAccount.PostCodeId = null;
+            }
         }
 
         [HttpGet]
@@ -231,8 +475,8 @@ namespace Publisher_CRM.Controllers
                                     .ToList();
 
                                 var postcodeMap = _context.Postcodes
-                                    .Where(p => csvPostcodeIds.Contains(p.RecordId))
-                                    .ToDictionary(p => p.RecordId, p => p.Id);
+                                    .Where(p => p.RecordId != null && csvPostcodeIds.Contains(p.RecordId))
+                                    .ToDictionary(p => p.RecordId!, p => p.Id);
 
                                 foreach (var acc in validRecords)
                                 {
@@ -278,46 +522,12 @@ namespace Publisher_CRM.Controllers
             return RedirectToAction("Index");
         }
 
-        // ---------------------------------------------------
-        // EDIT ACTIONS
-        // ---------------------------------------------------
-        [HttpGet]
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null) return NotFound();
+       
 
-            var account = await _context.Account.FindAsync(id);
-            if (account == null) return NotFound();
-
-            // Fetch the actual Full Name of the Owner to display as read-only
-            string ownerName = account.AccountOwner; // Fallback to ID
-            if (!string.IsNullOrEmpty(account.AccountOwner))
-            {
-                var ownerUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == account.AccountOwner);
-                if (ownerUser != null)
-                {
-                    ownerName = $"{ownerUser.FirstName} {ownerUser.LastName}";
-                }
-            }
-            ViewBag.AccountOwnerName = ownerName;
-
-            // --- NEW LOGIC: FETCH RELATED LIST COUNTS ---
-            ViewBag.ContactCount = await _context.Contacts.CountAsync(c => c.AccountName == account.AccountName);
-            ViewBag.SalesCallCount = await _context.Salescall.CountAsync(s => s.AccountName == account.AccountName);
-
-            // Assuming Lead uses AccountNameId based on standard CRM mappings
-            ViewBag.LeadCount = await _context.Set<LeadViewModel>().CountAsync(l => l.AccountNameId == account.AccountName);
-
-            // Defaulting to 0 for tables that might not be fully mapped yet
-            ViewBag.ComplaintCount = 0;
-            // --------------------------------------------
-
-            return View(account);
-        }
-
+        // 2. UPDATE EDIT POST
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Account account)
+        public async Task<IActionResult> Edit(int id, Account account, IFormFile? attachmentFile)
         {
             if (id != account.AccountId) return NotFound();
 
@@ -334,18 +544,20 @@ namespace Publisher_CRM.Controllers
                     if (!string.IsNullOrEmpty(account.Postcode) && account.Postcode != existingAccount.Postcode)
                     {
                         var matchedPostcode = await _context.Postcodes.FirstOrDefaultAsync(p => p.ZipCode == account.Postcode);
-                        if (matchedPostcode != null)
-                        {
-                            account.PostCodeId = matchedPostcode.Id;
-                        }
+                        if (matchedPostcode != null) account.PostCodeId = matchedPostcode.Id;
                     }
-                    else if (string.IsNullOrEmpty(account.Postcode))
+                    else if (string.IsNullOrEmpty(account.Postcode)) account.PostCodeId = null;
+                    else account.PostCodeId = existingAccount.PostCodeId;
+
+                    // 🚀 Process file upload. If no new file is selected, preserve the old one.
+                    if (attachmentFile != null && attachmentFile.Length > 0)
                     {
-                        account.PostCodeId = null;
+                        await HandleAccountFileUpload(account, attachmentFile);
                     }
                     else
                     {
-                        account.PostCodeId = existingAccount.PostCodeId;
+                        account.AttachmentFileName = existingAccount.AttachmentFileName;
+                        account.AttachmentFilePath = existingAccount.AttachmentFilePath;
                     }
 
                     _context.Entry(existingAccount).CurrentValues.SetValues(account);
@@ -357,18 +569,38 @@ namespace Publisher_CRM.Controllers
                 catch (DbUpdateConcurrencyException ex)
                 {
                     if (!AccountExists(account.AccountId)) return NotFound();
-                    else
-                    {
-                        TempData["ErrorMessage"] = "A database error occurred: " + ex.Message;
-                        throw;
-                    }
+                    else throw new Exception("Database error: " + ex.Message);
                 }
             }
 
             var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
             TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
-
             return View(account);
+        }
+
+        // 3. ADD THIS HELPER METHOD ANYWHERE IN THE CONTROLLER
+        private async Task HandleAccountFileUpload(Account account, IFormFile? attachmentFile)
+        {
+            if (attachmentFile != null && attachmentFile.Length > 0)
+            {
+                string uploadPath = @"C:\CRM_Files\AccountAttachments";
+
+                if (!Directory.Exists(uploadPath))
+                {
+                    Directory.CreateDirectory(uploadPath);
+                }
+
+                string fileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(attachmentFile.FileName);
+                string filePath = Path.Combine(uploadPath, fileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await attachmentFile.CopyToAsync(stream);
+                }
+
+                account.AttachmentFileName = attachmentFile.FileName;
+                account.AttachmentFilePath = filePath;
+            }
         }
 
         private bool AccountExists(int id)
@@ -406,6 +638,20 @@ namespace Publisher_CRM.Controllers
                 .ToList();
 
             return Json(states);
+        }
+
+        [HttpGet]
+        public JsonResult GetStateCode(string state)
+        {
+            if (string.IsNullOrWhiteSpace(state)) return Json("");
+            string cleanState = state.Trim();
+
+            var stateCode = _context.Postcodes
+                .Where(p => p.State_Name == cleanState || p.State_Code == cleanState)
+                .Select(p => p.State_Code)
+                .FirstOrDefault();
+
+            return Json(stateCode?.Trim() ?? "");
         }
 
         [HttpGet]
@@ -451,7 +697,10 @@ namespace Publisher_CRM.Controllers
         [HttpGet]
         public async Task<JsonResult> GetAccountsList()
         {
-            var usersList = await _context.Users.Where(u => !string.IsNullOrEmpty(u.RecordId)).ToListAsync();
+            var usersList = await _context.Users
+                .Where(u => !string.IsNullOrEmpty(u.RecordId))
+                .ToListAsync();
+
             var accountsQuery = _context.Account.AsQueryable();
 
             if (User.Identity.IsAuthenticated)
@@ -471,40 +720,103 @@ namespace Publisher_CRM.Controllers
                         {
                             var allRoles = await _context.Roles.ToListAsync();
                             var subordinateRoleIds = GetSubordinateRoleIds(allRoles, currentRole.Id);
-                            var allowedRoleNames = allRoles.Where(r => subordinateRoleIds.Contains(r.Id)).Select(r => r.Name).ToList();
-                            var subordinateUserIds = usersList.Where(u => allowedRoleNames.Contains(u.Role)).Select(u => u.RecordId).ToList();
+                            var allowedRoleNames = allRoles
+                                .Where(r => subordinateRoleIds.Contains(r.Id))
+                                .Select(r => r.Name)
+                                .ToList();
+                            var subordinateUserIds = usersList
+                                .Where(u => allowedRoleNames.Contains(u.Role))
+                                .Select(u => u.RecordId)
+                                .ToList();
+
                             allowedUserIds.AddRange(subordinateUserIds);
                         }
                     }
+
                     accountsQuery = accountsQuery.Where(a => allowedUserIds.Contains(a.AccountOwner));
                 }
             }
 
             var accountsData = await accountsQuery.ToListAsync();
 
-            var accounts = accountsData.Select(a => {
-                var ownerUser = usersList.FirstOrDefault(u => !string.IsNullOrEmpty(a.AccountOwner) && u.RecordId.Trim() == a.AccountOwner.Trim());
-                string mappedOwnerName = ownerUser != null ? $"{ownerUser.FirstName} {ownerUser.LastName}" : (a.AccountOwner ?? "");
+            // Fetch remarks and linked module IDs once for fast in-memory counting
+            var allRemarks = await _context.Remarks
+                .Select(r => new { r.CustomerId, r.EnquiryId, r.OrderId, r.SalesCallId })
+                .ToListAsync();
+
+            var leadsMap = await _context.Set<LeadViewModel>()
+                .Where(l => !string.IsNullOrEmpty(l.AccountNameId))
+                .Select(l => new { l.RecordId, AccName = l.AccountNameId!.Trim().ToLower() })
+                .ToListAsync();
+
+            var ordersMap = await _context.Set<OrderManagementViewModel>()
+                .Where(o => !string.IsNullOrEmpty(o.AccountNameId))
+                .Select(o => new { o.RecordId, AccName = o.AccountNameId!.Trim().ToLower() })
+                .ToListAsync();
+
+            var salesCallsMap = await _context.Salescall
+                .Where(s => !string.IsNullOrEmpty(s.AccountName))
+                .Select(s => new { s.Id, AccName = s.AccountName!.Trim().ToLower() })
+                .ToListAsync();
+
+            // Fetch open issues grouped by CustomerId
+            var openIssueCounts = await _context.RaiseIssues
+                .Where(i => i.CustomerId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
+                .GroupBy(i => i.CustomerId!.Value)
+                .ToDictionaryAsync(g => g.Key, g => g.Count());
+
+            var accounts = accountsData.Select(a =>
+            {
+                var ownerUser = usersList.FirstOrDefault(u =>
+                    !string.IsNullOrEmpty(a.AccountOwner) &&
+                    u.RecordId.Trim() == a.AccountOwner.Trim());
+
+                string mappedOwnerName = ownerUser != null
+                    ? $"{ownerUser.FirstName} {ownerUser.LastName}"
+                    : (a.AccountOwner ?? "");
 
                 // Determine Activation Status (Draft vs Pending) for Potential Accounts
-                bool hasExtraFields = !string.IsNullOrEmpty(a.Website) || !string.IsNullOrEmpty(a.GSTRegistrationNo) ||
-                                      !string.IsNullOrEmpty(a.State) || !string.IsNullOrEmpty(a.City) || !string.IsNullOrEmpty(a.Description);
+                bool hasExtraFields = !string.IsNullOrEmpty(a.Website) ||
+                                      !string.IsNullOrEmpty(a.GSTRegistrationNo) ||
+                                      !string.IsNullOrEmpty(a.State) ||
+                                      !string.IsNullOrEmpty(a.City) ||
+                                      !string.IsNullOrEmpty(a.Description);
+
                 string activationStatus = hasExtraFields ? "Draft" : "Pending";
+
+                // Combined remark count across Customer, Enquiry, Order, and Sales Call
+                string accNameLower = a.AccountName?.Trim().ToLower() ?? "";
+                var accEnquiryIds = leadsMap.Where(l => l.AccName == accNameLower).Select(l => l.RecordId).ToHashSet();
+                var accOrderIds = ordersMap.Where(o => o.AccName == accNameLower).Select(o => o.RecordId).ToHashSet();
+                var accSalesCallIds = salesCallsMap
+                    .Where(s => !string.IsNullOrEmpty(accNameLower) && s.AccName.Contains(accNameLower))
+                    .Select(s => s.Id)
+                    .ToHashSet();
+
+                int totalRemarks = allRemarks.Count(r =>
+                    r.CustomerId == a.AccountId ||
+                    (r.EnquiryId != null && accEnquiryIds.Contains(r.EnquiryId)) ||
+                    (r.OrderId != null && accOrderIds.Contains(r.OrderId)) ||
+                    (r.SalesCallId != null && accSalesCallIds.Contains(r.SalesCallId.Value)));
+
+                openIssueCounts.TryGetValue(a.AccountId, out int openIssues);
 
                 return new
                 {
                     accountId = a.AccountId,
                     accountName = a.AccountName?.Trim() ?? "",
-                    status = a.Status ?? "Potential",
+              
                     accountOwner = mappedOwnerName,
-                    accountStatus = a.AccountStatus ?? "Pending",
+                  
                     source = a.Source ?? "-",
                     twelveMonthBusiness = a.TwelveMonthBusiness ?? 0,
                     contactName = a.ContactName ?? "-",
                     activationStatus = activationStatus,
+                    status = a.Status ?? "New",
+                    accountStatus = a.AccountStatus ?? "Potential",
 
-                    remarkCount = a.RemarkCount ?? 0,
-                    issueCount = a.IssueCount ?? 0,
+                    remarkCount = totalRemarks,
+                    issueCount = openIssues,
                     salesCallCount = a.SalesCallCount ?? 0,
                     enquiryCount = a.EnquiryCount ?? 0,
                     orderCount = a.OrderCount ?? 0

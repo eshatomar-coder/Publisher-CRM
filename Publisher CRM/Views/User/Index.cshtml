@@ -1,4 +1,6 @@
 ﻿@model IEnumerable<Publisher_CRM.Models.Users>
+@using System.Linq
+@using System.Text.Json
 
 @{
     ViewData["Title"] = "System Users";
@@ -6,644 +8,3062 @@
 }
 
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
-<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" />
 
 <style>
-    /* --- COLOR PALETTE: SaaS Theme --- */
-    :root {
-        --theme-primary: #0ea5e9;
-        --theme-primary-hover: #0284c7;
-        --theme-bg: #f8fafc;
-        --theme-card-bg: #ffffff;
-        --theme-border: #e2e8f0;
-        --theme-grid-border: #cbd5e1;
-        --text-dark: #0f172a;
-        --text-muted: #64748b;
-        --table-header-bg: #f1f5f9; /* Slightly darker crisp grey/blue for SaaS feel */
-        --table-row-hover: #f0f9ff;
+    /* SalesONE / Account / Index: Consolidated Single-Topbar Layout */
+    .cm-page {
+        --cm-blue: #0754f8;
+        --cm-ink: #10224d;
+        --cm-muted: #7380a0;
+        --cm-line: #e4eafb;
+        --cm-pale: #f4f7ff;
+        --cm-white: #fff;
+        box-sizing: border-box;
+        height: calc(100dvh - 64px);
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 16px 12px;
+        color: var(--cm-ink);
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: radial-gradient(ellipse 46% 22% at 49% 4%, #ebf0ff, transparent 100%), #f5f7ff;
     }
 
-    body {
-        background-color: var(--theme-bg);
-        font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-        color: var(--text-dark);
-    }
-
-    .container-fluid {
-        width: auto;
-        margin: -1rem !important;
-        padding: 0 !important;
-    }
-
-    .crm-card {
-        background-color: var(--theme-card-bg);
-        border-radius: 0;
-        box-shadow: none;
-        padding: 20px;
-        margin: 0px;
-        border-top: 5px solid var(--theme-primary);
-        min-height: 100vh;
-    }
-
-    .page-title {
-        color: var(--text-dark);
-        font-weight: 800;
-        font-size: 1.6rem;
-        margin: 0;
-    }
-
-    /* --- Buttons --- */
-    .btn-primary-custom {
-        background-color: var(--theme-primary);
-        color: #ffffff;
-        border: none;
-        font-weight: 700;
-        padding: 8px 18px;
-        border-radius: 6px;
-        transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
-        display: inline-flex;
-        align-items: center;
-    }
-
-        .btn-primary-custom:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(14, 165, 233, 0.2);
-            background-color: var(--theme-primary-hover);
-            color: #ffffff;
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            box-sizing: border-box;
         }
 
-    .btn-outline-custom {
-        border: 1px solid var(--theme-border);
-        color: var(--text-dark);
-        background: var(--theme-card-bg);
-        font-weight: 700;
-        padding: 8px 18px;
-        border-radius: 6px;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-    }
-
-        .btn-outline-custom:hover {
-            background: var(--theme-bg);
-            border-color: var(--theme-grid-border);
-            color: var(--theme-primary-hover);
+        .cm-page button, .cm-page input, .cm-page select, .cm-page textarea {
+            font: inherit;
         }
 
-    /* --- DATATABLES UI: SaaS Grid Fixes --- */
-
-    /* 1. Header and Body Synchronization */
-    .dataTables_scrollHeadInner, .dataTables_scrollHeadInner table {
-        width: 100% !important;
-        margin-bottom: 0 !important;
-        border-bottom: none !important;
-    }
-
-    .dataTables_scrollHead {
-        border-bottom: 1px solid var(--theme-border) !important;
-        margin-bottom: -1px !important; /* Pulls the body up to eliminate the gap */
-    }
-
-    table.dataTable {
-        border-collapse: collapse !important;
-        width: 100% !important;
-        margin-top: 0 !important;
-    }
-
-        /* 2. Column Dividers (Vertical Lines) */
-        table.dataTable thead th,
-        table.dataTable tbody td {
-            border: 1px solid var(--theme-border) !important; /* Adds clear vertical and horizontal grid lines */
-        }
-
-        /* 3. Header Styling */
-        table.dataTable thead th {
-            background-color: var(--table-header-bg) !important;
-            color: var(--text-dark);
-            font-weight: 700 !important;
-            font-size: 0.85rem;
-            padding: 12px 15px !important;
-            text-align: center;
-            vertical-align: middle;
-            white-space: nowrap;
-        }
-
-        /* 4. Data Cell Styling */
-        table.dataTable tbody td {
-            vertical-align: middle;
-            padding: 10px 15px !important;
-            font-size: 0.85rem;
-            font-weight: 600 !important;
-            color: var(--text-dark);
-            text-align: center;
-            white-space: nowrap;
-        }
-
-    /* 5. Fix for the DataTables Scroll Body Gap */
-    /* This completely collapses the invisible cloned header DataTables creates in the scroll body */
-    .dataTables_scrollBody {
-        border-top: none !important;
-    }
-
-        .dataTables_scrollBody thead tr {
-            height: 0 !important;
-            line-height: 0 !important;
-        }
-
-        .dataTables_scrollBody thead th,
-        .dataTables_scrollBody thead td {
-            padding: 0 !important;
-            margin: 0 !important;
-            border: none !important;
-            height: 0 !important;
-            line-height: 0 !important;
-            overflow: hidden !important;
-            color: transparent !important;
-        }
-
-    /* Striped rows and Hover Highlights */
-    table.dataTable tbody tr {
-        background-color: #ffffff;
-    }
-
-        table.dataTable tbody tr:hover {
-            background-color: var(--table-row-hover) !important;
+        .cm-page button {
             cursor: pointer;
         }
 
-    table.dataTable tbody td.sorting_1 {
-        background-color: rgba(14, 165, 233, 0.03) !important;
+            .cm-page button:focus-visible, .cm-page a:focus-visible, .cm-page input:focus-visible,
+            .cm-page select:focus-visible, .cm-page summary:focus-visible {
+                outline: 3px solid #93b6ff;
+                outline-offset: 2px;
+            }
+
+    .cm-hidden {
+        display: none !important;
     }
 
-    /* --- Controls (Pagination & Search) --- */
-    .dataTables_length select {
-        width: auto;
-        display: inline-block;
-        padding: 0.375rem 2.25rem 0.375rem 0.75rem;
-        border-radius: 6px;
-        border: 1px solid var(--theme-border);
-        margin: 0 8px;
-        font-weight: 600;
-        background-color: #fff;
+    .cm-visually-hidden, .cm-caption.visually-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
     }
 
-    .dt-buttons .btn {
-        background-color: #ffffff !important;
-        color: var(--text-dark) !important;
-        border: 1px solid var(--theme-border) !important;
-        font-weight: 600;
-        padding: 7px 15px;
-        border-radius: 6px;
-        margin-left: 10px;
+    /* ================= SINGLE UNIFIED TOP BAR ================= */
+    .cm-toolbar {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0;
+        min-height: 54px;
+        padding: 6px 12px;
+        background: #fff;
+        border: 1px solid #e6ecfa;
+        border-radius: 14px;
+        box-shadow: 0 3px 14px rgba(24, 56, 130, .05);
+        overflow: visible;
     }
 
-        .dt-buttons .btn:hover {
-            background-color: var(--theme-bg) !important;
-            border-color: var(--theme-grid-border) !important;
+    .cm-left-tools {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-right: 14px;
+        margin-right: 14px;
+        border-right: 1px solid #ebeffb;
+    }
+
+    .cm-btn {
+        min-height: 36px;
+        border: 1px solid #e4ebfc;
+        background: #fff;
+        color: #152b57;
+        border-radius: 10px;
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        text-decoration: none !important;
+        transition: background .16s, border-color .16s, box-shadow .16s, color .16s;
+        white-space: nowrap;
+        line-height: 1.1;
+    }
+
+        .cm-btn:hover {
+            background: #f2f6ff;
+            border-color: #c7d8ff;
+            color: #0754f8;
         }
 
-    /* --- Inline Column Filter Inputs --- */
-    .column-search-input {
+        .cm-btn[disabled] {
+            opacity: .55;
+            pointer-events: none;
+        }
+
+        .cm-btn .cm-caret {
+            font-size: 10px;
+            opacity: .75;
+            margin-left: -1px;
+        }
+
+    .cm-filter-trigger {
+        background: #eef3ff;
+        border-color: #dde7ff;
+    }
+
+    .cm-btn-quiet {
+        background: #f5f7ff;
+        border-color: #e7edfc;
+    }
+
+    .cm-btn-primary {
+        color: #fff !important;
+        border-color: #0754f8;
+        background: #0754f8;
+        padding: 7px 14px;
+        min-height: 37px;
+        box-shadow: 0 4px 12px rgba(7, 84, 248, .22);
+    }
+
+        .cm-btn-primary:hover {
+            background: #0040dd;
+            border-color: #0040dd;
+            color: #fff !important;
+        }
+
+    .cm-btn-danger {
+        border-color: #ffcad1;
+        background: #fff0f2;
+        color: #ad2a41;
+    }
+
+        .cm-btn-danger:hover {
+            border-color: #ee9faa;
+            background: #ffe2e7;
+            color: #9e1730;
+        }
+
+    .cm-count {
+        border-radius: 999px;
+        background: #0754f8;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        min-width: 19px;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    .cm-clear {
+        padding: 6px 5px;
+        background: transparent;
+        border: 0;
+        color: #0754f8;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+        .cm-clear:hover {
+            text-decoration: underline;
+        }
+
+    /* Tabs inside single top bar */
+    .cm-tabs {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+        .cm-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+    .cm-tab {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 4px;
+        color: #50628d;
+        background: transparent;
+        border: 0;
+        border-bottom: 2.5px solid transparent;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: color .15s, border-color .15s;
+    }
+
+        .cm-tab:hover {
+            color: #0754f8;
+        }
+
+        .cm-tab.active {
+            color: #0754f8;
+            border-bottom-color: #0754f8;
+            font-weight: 800;
+        }
+
+    .cm-tab-count {
+        background: #eaeffb;
+        color: #4a5d87;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.3;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #0754f8;
+        color: #fff;
+    }
+
+    /* Right action buttons inside single top bar */
+    .cm-toolbar-end {
+        flex: 0 0 auto;
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-left: 14px;
+        margin-left: 12px;
+        border-left: 1px solid #ebeffb;
+    }
+
+    .cm-hero-dropdown {
+        position: relative;
+    }
+
+    .cm-view-dropdown {
+        display: none;
+        min-width: 180px !important;
+        padding: 6px;
+        border: 1px solid #e0e9fc;
+        border-radius: 12px;
+        box-shadow: 0 14px 30px rgba(20, 44, 93, .16);
+        z-index: 50;
+    }
+
+    .cm-hero-dropdown .cm-view-dropdown.show {
+        display: block;
+    }
+
+    .cm-view-dropdown .dropdown-item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1b315c;
+    }
+
+        .cm-view-dropdown .dropdown-item:hover {
+            color: #0754f8;
+            background: #f1f5ff;
+        }
+
+    /* Floating search box triggered from View -> Search customers */
+    .cm-inline-search {
+        position: static;
+    }
+
+    .cm-search-floating {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 10px);
+        z-index: 45;
+        width: 260px;
+        padding: 6px;
+        background: #fff;
+        border: 1px solid #dfe7fb;
+        border-radius: 12px;
+        box-shadow: 0 12px 28px rgba(26, 45, 89, .18);
+    }
+
+    .cm-inline-search.is-open .cm-search-floating {
+        display: block;
+    }
+
+    .cm-search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         width: 100%;
-        min-width: 80px;
-        padding: 6px 10px;
-        border: 1px solid var(--theme-grid-border);
-        border-radius: 4px;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: var(--text-dark);
-        box-sizing: border-box;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        padding: 0 10px;
+        border: 1px solid #e0e8fa;
+        border-radius: 9px;
+        background: #f9fbff;
+        color: #7d8cb0;
     }
 
-        .column-search-input:focus {
-            border-color: var(--theme-primary);
+        .cm-search-box input {
+            width: 100%;
+            min-width: 0;
+            height: 34px;
+            background: transparent;
+            border: 0;
             outline: none;
-            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
+            font-size: 12px;
+            font-weight: 600;
+            color: #162a57;
         }
 
-        .column-search-input::placeholder {
-            color: #94a3b8;
-            font-weight: 400;
+    /* ================= MAIN SHELL: FILTERS + RESULTS ================= */
+    .cm-shell {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .cm-filter-scrim {
+        display: none;
+    }
+
+    .cm-filters {
+        flex: 0 0 242px;
+        width: 242px;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(25, 57, 132, .05);
+        overflow: hidden;
+    }
+
+    .cm-shell:not(.filters-open) .cm-filters {
+        display: none;
+    }
+
+    .cm-filter-head {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 14px 6px;
+        flex: 0 0 auto;
+    }
+
+        .cm-filter-head strong {
+            font-size: 13.5px;
+            font-weight: 800;
         }
+
+    .cm-icon-plain {
+        border: 0;
+        background: #f1f4ff;
+        border-radius: 9px;
+        width: 30px;
+        height: 30px;
+        display: inline-grid;
+        place-items: center;
+        color: #52658d;
+    }
+
+    .cm-filter-search {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 10px 13px 6px;
+        padding: 8px 10px;
+        border: 1px solid #e7edfb;
+        border-radius: 10px;
+        background: #f8faff;
+        color: #7082ad;
+    }
+
+        .cm-filter-search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            min-width: 0;
+            flex: 1;
+            width: 100%;
+            font-size: 12px;
+            color: #273b64;
+        }
+
+    .cm-filter-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding: 2px 14px 10px;
+        scrollbar-width: thin;
+    }
+
+    .cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+.cm-log-item.cm-issue-resolved {
+    border-left: 4px solid #16a34a;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.cm-issue-solution {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f0f3fc;
+        padding: 10px 0;
+    }
+
+        .cm-filter-section:last-child {
+            border-bottom: 0;
+        }
+
+        .cm-filter-section.is-disabled {
+            opacity: .62;
+        }
+
+            .cm-filter-section.is-disabled .cm-choice,
+            .cm-filter-section.is-disabled .cm-choice input {
+                cursor: not-allowed;
+            }
+
+        .cm-filter-section summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            list-style: none;
+            cursor: pointer;
+            color: #102250;
+            font-size: 12.5px;
+            font-weight: 800;
+            margin-bottom: 9px;
+        }
+
+            .cm-filter-section summary::-webkit-details-marker {
+                display: none;
+            }
+
+            .cm-filter-section summary i {
+                font-size: 11px;
+                color: #6a7ca5;
+                transition: transform .2s;
+            }
+
+        .cm-filter-section:not([open]) summary i {
+            transform: rotate(180deg);
+        }
+
+    .cm-filter-options {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .cm-choice {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 12px;
+        font-weight: 550;
+        color: #263b64;
+        min-height: 20px;
+        cursor: pointer;
+    }
+
+        .cm-choice input {
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            margin: 0;
+            flex: none;
+        }
+
+    .cm-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex: none;
+    }
+
+    .cm-date {
+        width: 100%;
+        max-width: 100%;
+        padding: 7px 9px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        font-size: 12px;
+        color: #1e335c;
+    }
+
+    .cm-disabled-date {
+        background: #f1f4fb !important;
+        cursor: not-allowed;
+    }
+
+    .cm-filter-note {
+        color: #7282a2;
+        font-size: 10px;
+        line-height: 1.45;
+        background: #f6f8ff;
+        border-radius: 8px;
+        padding: 7px 9px;
+    }
+
+    .cm-filter-footer {
+        flex: 0 0 auto;
+        display: flex;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #fff;
+        border-top: 1px solid #edf1fc;
+    }
+
+        .cm-filter-footer .cm-btn {
+            flex: 1;
+            min-width: 0;
+            min-height: 38px;
+            padding: 8px 10px;
+        }
+
+        /* User-raised open issue -> Orange */
+.cm-log-item.cm-issue-open {
+    border-left: 4px solid #f59e0b;
+    background: #fffbeb;
+    border-color: #fde68a;
+}
+
+/* HO-raised open issue -> Red */
+.cm-log-item.cm-issue-ho {
+    border-left: 4px solid #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+/* Attached green solution block */
+.cm-issue-solution {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+    font-size: 11.8px;
+    font-weight: 600;
+}
+
+/* Inline side-by-side solution input + Save button */
+.cm-solution-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.cm-solution-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cm-solution-save {
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 8px;
+    background: #16a34a;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.cm-solution-save:hover {
+    background: #15803d;
+}
+
+    /* ================= RESULTS CARD & TABLE ================= */
+    .cm-results {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #e5ebfb;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px rgba(33, 65, 153, .05);
+        overflow: hidden;
+    }
+
+    .cm-notice {
+        margin: 10px 14px 0;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: #fff6df;
+        color: #805700;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid #ffe9af;
+    }
+
+    .cm-table-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 0;
+        width: 100%;
+        overflow: auto !important;
+        overflow-x: auto !important; /* Force horizontal scroll */
+        overscroll-behavior: contain;
+        position: relative;
+        isolation: isolate;
+    }
+
+        /* Force a thicker, distinct scrollbar specifically for the data table */
+        .cm-table-scroller::-webkit-scrollbar {
+            width: 8px;
+            height: 12px; /* Thicker horizontal scrollbar */
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .cm-table-scroller::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+            border: 2px solid #f1f5f9;
+        }
+
+            .cm-table-scroller::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+
+    .cm-page .cm-table-scroller .table > :not(caption) > * > * {
+        box-shadow: none;
+    }
+
+    #cmTable {
+        width: 100% !important;
+        min-width: 1140px !important;
+        margin: 0 !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+        table-layout: fixed;
+        font-size: 12px;
+    }
+
+        #cmTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            height: 40px !important;
+            padding: 8px 10px !important;
+            background: #f3f6ff;
+            color: #293c69;
+            font-size: 11.2px;
+            font-weight: 800;
+            text-align: left;
+            letter-spacing: -.01em;
+            border-top: 0;
+            border-bottom: 1px solid #e3e9fa;
+            border-right: 0;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+            /* Reserve right padding for DataTables sort icons so header text never overlaps */
+            #cmTable thead th.sorting,
+            #cmTable thead th.sorting_asc,
+            #cmTable thead th.sorting_desc {
+                padding-right: 24px !important;
+            }
+
+                #cmTable thead th.sorting::before, #cmTable thead th.sorting::after,
+                #cmTable thead th.sorting_asc::before, #cmTable thead th.sorting_asc::after,
+                #cmTable thead th.sorting_desc::before, #cmTable thead th.sorting_desc::after {
+                    opacity: .35;
+                    right: 7px !important;
+                }
+
+        #cmTable tbody td {
+            height: 36px !important;
+            padding: 6px 10px !important;
+            background: #fff;
+            border-right: 0;
+            border-bottom: 1px solid #eff2fa;
+            vertical-align: middle;
+            color: #182b53;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #cmTable tbody tr {
+            cursor: pointer;
+        }
+
+            #cmTable tbody tr:hover td {
+                background: #f6f9ff;
+            }
+
+        /* Sticky Left Columns */
+        #cmTable th.cm-col-check, #cmTable td.cm-col-check {
+            width: 42px !important;
+            min-width: 42px !important;
+            max-width: 42px !important;
+            text-align: center;
+            position: sticky;
+            left: 0;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-status, #cmTable td.cm-col-status {
+            width: 142px !important;
+            min-width: 142px !important;
+            max-width: 142px !important;
+            position: sticky;
+            left: 42px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-name, #cmTable td.cm-col-name {
+            width: 240px !important;
+            min-width: 240px !important;
+            max-width: 240px !important;
+            position: sticky;
+            left: 184px;
+            z-index: 7;
+        }
+
+        #cmTable th.cm-col-id, #cmTable td.cm-col-id {
+            width: 58px !important;
+            min-width: 58px !important;
+            max-width: 58px !important;
+            text-align: center;
+        }
+
+        /* Prevent 12 Month Business column from squeezing */
+        #cmTable th.text-end, #cmTable td.text-end {
+            width: 160px !important;
+            min-width: 160px !important;
+            text-align: right;
+        }
+
+        /* Sticky Right Actions Column */
+        #cmTable th.cm-col-actions, #cmTable td.cm-col-actions {
+            width: 72px !important;
+            min-width: 72px !important;
+            max-width: 72px !important;
+            position: sticky;
+            right: 0;
+            z-index: 8;
+            text-align: center;
+            border-left: 1px solid #edf1fb;
+            overflow: visible;
+        }
+
+        #cmTable thead th.cm-col-check,
+        #cmTable thead th.cm-col-status,
+        #cmTable thead th.cm-col-name,
+        #cmTable thead th.cm-col-actions {
+            z-index: 12;
+            background: #f3f6ff;
+        }
+
+        #cmTable input[type="checkbox"] {
+            margin: 0;
+            width: 15px;
+            height: 15px;
+            accent-color: #0754f8;
+            vertical-align: middle;
+        }
+
+        #cmTable .cm-name {
+            display: inline-block;
+            max-width: 100%;
+            color: #0754f8;
+            text-decoration: none;
+            font-weight: 780;
+            font-size: 12px;
+            line-height: 1.2;
+            letter-spacing: -.015em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+        }
+
+            #cmTable .cm-name:hover {
+                text-decoration: underline;
+            }
+
+    .cm-status-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cm-bookmark {
+        color: #ff8a00;
+        font-size: 14px;
+        flex: none;
+    }
+
+    .cm-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 10.8px;
+        line-height: 1.1;
+        min-width: 72px;
+        font-weight: 760;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .cm-pill-potential {
+        background: #dff9e8;
+        color: #047137;
+    }
+
+    .cm-pill-active {
+        background: #fff1d8;
+        color: #a85c00;
+    }
+
+    .cm-pill-inactive {
+        background: #dcf0ff;
+        color: #0564ce;
+    }
+
+    .cm-pill-dormant {
+        background: #e9e0ff;
+        color: #673bd1;
+    }
+
+    .cm-pill-new {
+        background: #ffe5e9;
+        color: #cf233e;
+    }
+
+    .cm-pill-closed {
+        background: #e8edf6;
+        color: #425779;
+    }
+
+    .cm-pill-pending {
+        background: #dfedff;
+        color: #0754f8;
+    }
+
+    .cm-pill-approved {
+        background: #d9f8e2;
+        color: #09702e;
+    }
+
+    .cm-pill-hold {
+        background: #ffe2e5;
+        color: #ba1b31;
+    }
+
+    .cm-pill-draft {
+        background: #fff2d6;
+        color: #ae6100;
+    }
+
+    .cm-pill-review {
+        background: #e5eaff;
+        color: #3c4c9b;
+    }
+
+    .cm-ellipsis {
+        color: #8d9cb9;
+    }
+
+    .cm-more {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 26px;
+        background: #f4f7ff;
+        border: 1px solid #e3e9fc;
+        border-radius: 9px;
+        color: #18366a;
+        font-size: 17px;
+        line-height: 1;
+        padding: 0;
+    }
+
+        .cm-more:hover, .cm-more[aria-expanded="true"] {
+            color: #0754f8;
+            background: #e9f0ff;
+            border-color: #bcd1ff;
+        }
+
+    /* Floating Row Actions Menu */
+    .cm-action-popover {
+        position: fixed;
+        width: 226px;
+        z-index: 1080;
+        padding: 7px;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #dce6fc;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 16px 46px rgba(20, 44, 93, .22);
+        max-height: min(70dvh, 440px);
+        overflow: auto;
+    }
+
+        .cm-action-popover[hidden] {
+            display: none !important;
+        }
+
+    .cm-menu-heading {
+        padding: 9px 10px 10px;
+        font-size: 11px;
+        font-weight: 800;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #233968;
+        border-bottom: 1px solid #edf2fb;
+        margin-bottom: 5px;
+    }
+
+    .cm-menu-divider {
+        border-top: 1px solid #edf2fb;
+        margin: 4px 0;
+    }
+
+    .cm-action {
+        text-decoration: none !important;
+        color: #23457a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        padding: 9px 10px;
+        min-height: 36px;
+        gap: 10px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+        .cm-action:hover {
+            background: #edf4ff;
+            color: #0754f8;
+        }
+
+        .cm-action i {
+            width: 17px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+    .cm-action-label {
+        display: block;
+        flex: 1;
+    }
+
+    .cm-action-count {
+        margin-left: auto;
+        font-size: 10px;
+        border-radius: 6px;
+        background: #e6ecfb;
+        padding: 2px 6px;
+    }
+
+    .cm-action-send {
+        color: #0754f8;
+    }
+
+    /* ================= CARD VIEW (Updated Grid UI) ================= */
+    .cm-card-list {
+        display: none;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        align-content: start;
+        gap: 12px;
+        padding: 12px;
+        background: #f9fbff;
+    }
+
+    .cm-results[data-mode="grid"] .cm-table-scroller {
+        display: none;
+    }
+
+    .cm-results[data-mode="grid"] .cm-card-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    }
+
+    .cm-results[data-mode="table"] .cm-card-list {
+        display: none;
+    }
+
+    .cm-card {
+        border: 1px solid #e2eafb;
+        border-radius: 14px;
+        background: #fff;
+        padding: 14px;
+        box-shadow: 0 3px 8px rgba(28, 68, 151, .05);
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+    }
+
+    .cm-card-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+    }
+
+    .cm-card-id-text {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 700;
+    }
+
+    .cm-card-actions-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .cm-card-title {
+        font-size: 15px;
+        font-weight: 800;
+        margin: 0 0 8px 0;
+        line-height: 1.2;
+    }
+
+        .cm-card-title a {
+            color: #1a56f0;
+            text-decoration: none;
+        }
+
+    .cm-card-status-row {
+        margin-bottom: 2px;
+    }
+
+    .cm-mobile-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        margin-top: 12px;
+        border-top: 1px solid #f1f4fa;
+    }
+
+    .cm-mobile-cell {
+        padding: 8px 4px;
+        min-width: 0;
+    }
+
+        .cm-mobile-cell.border-right {
+            border-right: 1px solid #f1f4fa;
+        }
+
+        .cm-mobile-cell.border-bottom {
+            border-bottom: 1px solid #f1f4fa;
+        }
+    
+    .cm-mobile-cell-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .cm-mobile-cell-stacked {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-start;
+    }
+
+    .cm-mobile-cell-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+        .cm-mobile-cell-title i {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+    .cm-mobile-cell-value {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ================= FOOTER & PAGINATION ================= */
+    .cm-empty, .cm-loading {
+        text-align: center;
+        padding: 45px 20px;
+        color: #7382a4;
+    }
+
+        .cm-loading i {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #0754f8;
+        }
+
+    .cm-footer {
+        flex: 0 0 auto;
+        position: relative;
+        z-index: 15;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: nowrap;
+        min-height: 48px;
+        padding: 8px 14px;
+        background: #fff;
+        border-top: 1px solid #e8edfa;
+        color: #3e5081;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+        .cm-footer #cmShowing {
+            flex: 1 1 auto;
+            white-space: nowrap;
+            font-size: 11.8px;
+        }
+
+        .cm-footer label {
+            white-space: nowrap;
+            font-size: 11.5px;
+            margin: 0;
+        }
+
+    .cm-pagination {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    /* View Controls UI */
+    .cm-toolbar-tabs-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .cm-mobile-view-controls {
+        display: none !important;
+    }
+    
+    .cm-icon-btn-outline {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #e4eaf6;
+        border-radius: 9px;
+        background: #fff;
+        color: #64748b;
+        display: inline-grid;
+        place-items: center;
+        font-size: 16px;
+    }
+
+        .cm-icon-btn-outline:hover {
+            background: #f4f7fe;
+            color: #0754f8;
+        }
+
+        .cm-icon-btn-outline.active {
+            background: #0754f8;
+            border-color: #0754f8;
+            color: #fff;
+        }
+    
+    .cm-view-switch-box {
+        display: flex;
+        background: #f4f7fe;
+        border: 1px solid #e4eaf6;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+    }
+
+        .cm-view-switch-box .cm-icon-btn-outline {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+        }
+
+            .cm-view-switch-box .cm-icon-btn-outline.active {
+                background: #0754f8;
+                color: #fff;
+            }
+
+    /* ================= OFFCANVAS & TOAST ================= */
+    .cm-offcanvas {
+        width: min(470px, 100vw) !important;
+        border: 0 !important;
+        box-shadow: -10px 0 40px rgba(12, 37, 83, .18);
+    }
+
+        .cm-offcanvas .offcanvas-header {
+            padding: 18px 19px;
+            border-bottom: 1px solid #e7ecf9;
+            background: #f8faff;
+        }
+
+        .cm-offcanvas .offcanvas-title {
+            font-size: 17px;
+            color: #102754;
+            font-weight: 850;
+        }
+
+    .cm-panel-account {
+        color: #607395;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .cm-panel-list {
+        padding: 15px;
+        overflow: auto;
+        flex: 1;
+    }
+    
+    .cm-log-item {
+        padding: 13px;
+        margin-bottom: 9px;
+        border: 1px solid #e7edfc;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .cm-log-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
+        color: #7f8ca8;
+        font-size: 10px;
+        margin-bottom: 8px;
+        font-weight: 700;
+    }
+
+    .cm-log-text {
+        font-size: 12px;
+        color: #1c3159;
+        font-weight: 600;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    
+    .cm-panel-bottom {
+        padding: 15px;
+        border-top: 1px solid #e7edfa;
+        background: #f9fbff;
+    }
+
+        .cm-panel-bottom textarea {
+            border-radius: 11px;
+            font-size: 13px;
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .cm-panel-bottom .cm-btn {
+            margin-top: 9px;
+            width: 100%;
+        }
+
+    .cm-panel-error {
+        color: #aa2d2d;
+        background: #fff0f0;
+        border: 1px solid #ffd1d1;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12px;
+    }
+
+    .cm-toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1200;
+        max-width: min(400px, calc(100vw - 40px));
+        color: #fff;
+        background: #132d58;
+        box-shadow: 0 6px 24px rgba(32, 58, 103, .28);
+        border-radius: 13px;
+        padding: 12px 16px;
+        font-size: 12px;
+        font-weight: 750;
+        display: none;
+    }
+
+        .cm-toast.is-visible {
+            display: block;
+        }
+
+        .cm-toast.is-error {
+            background: #ad2a39;
+        }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @@media (max-width: 1340px) {
+        .cm-left-tools {
+            padding-right: 10px;
+            margin-right: 10px;
+        }
+
+        .cm-toolbar-end {
+            padding-left: 10px;
+            margin-left: 8px;
+            gap: 5px;
+        }
+
+        .cm-tabs {
+            gap: 10px;
+        }
+
+        .cm-btn {
+            padding: 6px 9px;
+            font-size: 11.5px;
+            gap: 5px;
+        }
+
+        .cm-tab {
+            font-size: 11.5px;
+        }
+    }
+
+    @@media (max-width: 1160px) {
+        .cm-toolbar {
+            flex-wrap: wrap;
+            row-gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .cm-left-tools {
+            order: 1;
+            border-right: 0;
+            padding-right: 0;
+            margin-right: 0;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            order: 2;
+            flex: 1 1 100%;
+            border-top: 1px solid #eef2fc;
+            padding-top: 4px;
+        }
+
+        .cm-toolbar-end {
+            order: 3;
+            margin-left: auto;
+            border-left: 0;
+            padding-left: 0;
+        }
+    }
+
+    @@media (max-width: 850px) {
+        .cm-page {
+            padding: 9px;
+            gap: 8px;
+        }
+
+        .cm-left-tools .cm-save-text {
+            display: none;
+        }
+        /* Exact Mobile Toolbar Grid Layout */
+        .cm-toolbar {
+            display: grid !important;
+            grid-template-columns: 1fr auto !important;
+            grid-template-rows: auto auto auto !important;
+            gap: 12px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .cm-toolbar-tabs-wrapper {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            background: #fff;
+            border: 1px solid #e4eaf6;
+            border-radius: 12px;
+            padding: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            display: flex;
+        }
+
+            .cm-toolbar-tabs-wrapper::-webkit-scrollbar {
+                display: none;
+            }
+
+        .cm-tabs {
+            border: none !important;
+            padding: 0 !important;
+            gap: 8px !important;
+            display: flex !important;
+        }
+
+        .cm-tab {
+            white-space: nowrap !important;
+            flex-direction: row !important;
+            height: 32px !important;
+            min-height: 0 !important;
+            font-size: 11px !important;
+            padding: 0 6px !important;
+            text-align: left;
+        }
+
+        .cm-tab-count {
+            font-size: 9.5px !important;
+            padding: 2px 6px !important;
+        }
+
+        .cm-left-tools {
+            grid-column: 1;
+            grid-row: 2;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        
+        .cm-mobile-view-controls {
+            grid-column: 2;
+            grid-row: 2;
+            display: flex !important;
+        }
+
+        .cm-toolbar-end {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            border: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-wrap: wrap !important; /* Allow wrapping so buttons aren't hidden */
+            overflow: visible !important;
+            gap: 8px !important;
+        }
+
+            .cm-toolbar-end .cm-btn {
+                flex: 1 1 auto !important;
+                padding: 8px 12px !important;
+                min-height: 34px !important;
+                font-size: 11px !important;
+            }
+
+        .cm-shell {
+            gap: 0;
+        }
+
+            .cm-shell:not(.filters-ready) .cm-filters,
+            .cm-shell:not(.filters-ready) .cm-filter-scrim {
+                display: none !important;
+            }
+
+            .cm-shell .cm-filters {
+                position: fixed;
+                inset: 0 auto 0 0;
+                top: 0;
+                width: min(330px, 88vw);
+                height: 100dvh;
+                z-index: 1102;
+                border-radius: 0 16px 16px 0;
+                box-shadow: 12px 0 40px rgba(21, 41, 85, .3);
+            }
+
+            .cm-shell.filters-open .cm-filter-scrim {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 1101;
+                background: rgba(9, 22, 54, .54);
+            }
+
+        .cm-filter-head {
+            display: flex;
+        }
+
+        .cm-results[data-mode="auto"] .cm-table-scroller {
+            display: none;
+        }
+
+        .cm-results[data-mode="auto"] .cm-card-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .cm-footer {
+            flex-wrap: wrap;
+            padding: 8px 10px;
+            gap: 7px;
+        }
+
+            .cm-footer #cmShowing {
+                flex: 1 1 100%;
+                white-space: normal;
+                font-size: 10.5px;
+            }
+    }
+
+    @@media (max-width: 520px) {
+        .cm-results[data-mode="auto"] .cm-card-list,
+        .cm-results[data-mode="grid"] .cm-card-list {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cm-offcanvas {
+            width: 100vw !important;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .cm-page *, .cm-page *::before, .cm-page *::after {
+            scroll-behavior: auto !important;
+            transition: none !important;
+        }
+    }
+
+    /* =====================================================================
+           UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+           ===================================================================== */
+
+    /* 1. Page canvas & crisp standard font rendering */
+    .cm-page {
+        padding: 10px 14px 12px !important;
+        gap: 10px !important;
+        background: #eef3fc !important;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    /* 2. Top bar: flat ghost buttons + clean vertical dividers */
+    .cm-toolbar {
+        min-height: 50px !important;
+        padding: 5px 14px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-left-tools {
+        gap: 6px !important;
+        padding-right: 14px !important;
+        margin-right: 14px !important;
+        border-right: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar-end {
+        gap: 4px !important;
+        padding-left: 12px !important;
+        margin-left: 12px !important;
+        border-left: 1px solid #e6ebf5 !important;
+    }
+
+    .cm-toolbar .cm-btn {
+        min-height: 34px !important;
+        padding: 6px 10px !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #1e293b !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+        gap: 6px !important;
+    }
+
+        .cm-toolbar .cm-btn:hover {
+            background: #f1f5ff !important;
+            border-color: transparent !important;
+            color: #1d4ed8 !important;
+        }
+
+    .cm-toolbar .cm-filter-trigger {
+        background: #f1f5fe !important;
+        border-color: #e4ecfc !important;
+        padding: 6px 11px !important;
+        font-weight: 700 !important;
+    }
+
+    .cm-toolbar .cm-btn-quiet {
+        background: transparent !important;
+        border-color: transparent !important;
+        font-weight: 600 !important;
+    }
+
+    .cm-clear {
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        color: #1d4ed8 !important;
+        padding: 6px 6px !important;
+    }
+
+    .cm-count {
+        background: #1d4ed8 !important;
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 6px !important;
+    }
+
+    /* Subtle divider between right-side ghost actions (Export | Upload | View) */
+    .cm-toolbar-end #cmExportBtn,
+    .cm-toolbar-end [data-bs-target="#cmImportModal"] {
+        position: relative;
+    }
+
+    .cm-toolbar .cm-btn-primary {
+        background: #1a56f0 !important;
+        border-color: #1a56f0 !important;
+        color: #fff !important;
+        padding: 7px 15px !important;
+        min-height: 36px !important;
+        border-radius: 9px !important;
+        font-size: 12.8px !important;
+        font-weight: 600 !important;
+        margin-left: 6px;
+        box-shadow: 0 3px 10px rgba(26, 86, 240, .24) !important;
+    }
+
+        .cm-toolbar .cm-btn-primary:hover {
+            background: #1446cc !important;
+            border-color: #1446cc !important;
+            color: #fff !important;
+        }
+
+    .cm-tabs {
+        gap: 20px !important;
+    }
+
+    .cm-tab {
+        height: 40px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        border-bottom-width: 2.5px !important;
+        padding: 0 2px !important;
+    }
+
+        .cm-tab.active {
+            color: #1a56f0 !important;
+            border-bottom-color: #1a56f0 !important;
+            font-weight: 700 !important;
+        }
+
+    .cm-tab-count {
+        font-size: 10.5px !important;
+        font-weight: 700 !important;
+        padding: 2px 7px !important;
+        background: #eef2fa !important;
+        color: #475569 !important;
+    }
+
+    .cm-tab.active .cm-tab-count {
+        background: #1a56f0 !important;
+        color: #fff !important;
+    }
+
+    /* 3. Filter Sidebar: clean bottom-line search, bolder headings, crisp checkboxes */
+    .cm-filters {
+        flex: 0 0 236px !important;
+        width: 236px !important;
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    .cm-filter-search {
+        margin: 4px 14px 4px !important;
+        padding: 10px 2px 9px !important;
+        border: 0 !important;
+        border-bottom: 1px solid #eaeff8 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        color: #64748b !important;
+    }
+
+        .cm-filter-search input {
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+        }
+
+    .cm-filter-section {
+        border-bottom: 1px solid #f1f4fa !important;
+        padding: 11px 0 !important;
+    }
+
+        .cm-filter-section summary {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+            margin-bottom: 9px !important;
+        }
+
+    .cm-choice {
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        color: #334155 !important;
+        gap: 9px !important;
+    }
+
+    .cm-filter-footer {
+        padding: 10px 14px !important;
+        gap: 10px !important;
+        border-top: 1px solid #eef2f9 !important;
+    }
+
+        .cm-filter-footer .cm-btn {
+            min-height: 36px !important;
+            border-radius: 9px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+        }
+
+        .cm-filter-footer #cmFilterReset {
+            background: #f4f7fe !important;
+            border-color: #e2e9f8 !important;
+            color: #1e40af !important;
+        }
+
+        .cm-filter-footer #cmFilterApply {
+            background: #1a56f0 !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 4. Custom soft rounded checkboxes across Filter Panel & Table */
+    .cm-choice input[type="checkbox"],
+    #cmTable input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px !important;
+        height: 15px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        background: #fff !important;
+        cursor: pointer;
+        display: inline-grid;
+        place-content: center;
+        transition: background .12s, border-color .12s;
+        flex: none;
+    }
+
+        .cm-choice input[type="checkbox"]:hover,
+        #cmTable input[type="checkbox"]:hover {
+            border-color: #94a3b8 !important;
+        }
+
+        .cm-choice input[type="checkbox"]:checked,
+        #cmTable input[type="checkbox"]:checked {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+        #cmTable input[type="checkbox"]:indeterminate {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath stroke='%23fff' stroke-width='2' stroke-linecap='round' d='M2.5 6h7'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
+        }
+
+    /* 5. Table: crisp vertical + horizontal grid lines, tighter density (fits ~15-16 rows) */
+    .cm-results {
+        border-radius: 12px !important;
+        border: 1px solid #e4eaf6 !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
+    }
+
+    #cmTable thead th {
+        height: 36px !important;
+        padding: 6px 10px !important;
+        background: #f5f8fe !important;
+        color: #1e293b !important;
+        font-size: 11.8px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0 !important;
+        border-bottom: 1px solid #e2e8f4 !important;
+        border-right: 1px solid #eaeff8 !important;
+    }
+
+        #cmTable thead th:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody td {
+        height: 32px !important;
+        padding: 4px 10px !important;
+        font-size: 12.2px !important;
+        font-weight: 500 !important;
+        color: #1e293b !important;
+        border-bottom: 1px solid #edf1f8 !important;
+        border-right: 1px solid #f1f4fa !important;
+    }
+
+        #cmTable tbody td:last-child {
+            border-right: 0 !important;
+        }
+
+    #cmTable tbody tr:hover td {
+        background: #f6f9ff !important;
+    }
+
+    #cmTable .cm-name {
+        color: #1d4ed8 !important;
+        font-size: 12.2px !important;
+        font-weight: 600 !important;
+        letter-spacing: -.01em !important;
+    }
+
+    #cmTable td.text-end {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600 !important;
+        color: #0f172a !important;
+    }
+
+    #cmTable th.cm-col-actions,
+    #cmTable td.cm-col-actions {
+        border-left: 1px solid #eaeff8 !important;
+    }
+
+    /* 6. Status badges: soft rounded rectangles (not oval pills) */
+    #cmTable .cm-pill,
+    .cm-pill {
+        border-radius: 6px !important;
+        padding: 3px 10px !important;
+        min-width: 78px !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.25 !important;
+    }
+
+    .cm-pill-potential {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-active {
+        background: #fef3c7 !important;
+        color: #b45309 !important;
+    }
+
+    .cm-pill-inactive {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-dormant {
+        background: #ede9fe !important;
+        color: #6d28d9 !important;
+    }
+
+    .cm-pill-new {
+        background: #ffe4e6 !important;
+        color: #be123c !important;
+    }
+
+    .cm-pill-closed {
+        background: #f1f5f9 !important;
+        color: #475569 !important;
+    }
+
+    .cm-pill-pending {
+        background: #dbeafe !important;
+        color: #1d4ed8 !important;
+    }
+
+    .cm-pill-approved {
+        background: #dcfce7 !important;
+        color: #15803d !important;
+    }
+
+    .cm-pill-hold {
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+
+    .cm-bookmark {
+        color: #f59e0b !important;
+        font-size: 13.5px !important;
+    }
+
+    /* 7. Borderless clean ellipsis action button */
+    .cm-more {
+        width: 30px !important;
+        height: 24px !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        border-radius: 6px !important;
+        color: #64748b !important;
+        font-size: 16px !important;
+    }
+
+        .cm-more:hover,
+        .cm-more[aria-expanded="true"] {
+            background: #eef3ff !important;
+            border-color: #d8e4ff !important;
+            color: #1d4ed8 !important;
+        }
+
+    /* 8. Footer: ghost pagination numbers + unified "Show: 16 v" box */
+    .cm-footer {
+        min-height: 44px !important;
+        padding: 6px 14px !important;
+        border-top: 1px solid #e6ebf5 !important;
+    }
+
+        .cm-footer #cmShowing {
+            font-size: 12.2px !important;
+            font-weight: 500 !important;
+            color: #475569 !important;
+        }
+
+    .cm-page-btn {
+        width: 30px !important;
+        height: 30px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        border-radius: 8px !important;
+    }
+
+        .cm-page-btn:hover:not([disabled]):not(.current) {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+
+        .cm-page-btn.current {
+            background: #1a56f0 !important;
+            color: #fff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 8px rgba(26, 86, 240, .25);
+        }
+
+    .cm-footer label {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 4px 8px 4px 10px;
+        background: #fff;
+        color: #475569;
+        font-size: 12px !important;
+        font-weight: 600;
+        gap: 4px !important;
+    }
+
+    .cm-page-size {
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 2px !important;
+        min-width: auto !important;
+        font-size: 12px !important;
+        font-weight: 700;
+        color: #0f172a !important;
+        outline: none;
+        cursor: pointer;
+    }
+
+    /* ================= FINAL MOBILE OVERRIDES ================= */
+    @@media (max-width: 850px) {
+        /* 1. Strip the desktop parity margins from the button container */
+        .cm-toolbar-end {
+            margin-left: 0 !important;
+            padding-left: 0 !important;
+            border-left: none !important;
+        }
+            /* 2. Strip the rogue margin-left from the Create Customer button */
+            .cm-toolbar-end > * {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+            /* 3. Force the View Dropdown to flex and share space equally */
+            .cm-toolbar-end .dropdown.cm-hero-dropdown {
+                flex: 1 1 auto !important;
+            }
+
+                .cm-toolbar-end .dropdown.cm-hero-dropdown .cm-btn {
+                    width: 100% !important;
+                    padding: 8px 12px !important;
+                    min-height: 34px !important;
+                    font-size: 11px !important;
+                }
+    }
 </style>
 
-<div class="container-fluid p-0">
-    <div class="crm-card">
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom gap-3 crm-header-container">
-            <div class="d-flex align-items-center gap-2">
-                <button class="btn btn-outline-custom d-lg-none px-2 py-1" type="button" data-bs-toggle="collapse" data-bs-target="#filterSidebarCollapse" aria-expanded="false">
-                    <i class="bi bi-list fs-4"></i>
-                </button>
-                <h2 class="page-title">
-                    <i class="bi bi-people-fill me-2" style="color: var(--theme-primary);"></i> System Users
-                </h2>
-            </div>
+<div class="cm-page" id="cmPage">
+    <form id="cmAntiforgery" hidden>@Html.AntiForgeryToken()</form>
 
-            <div class="mobile-action-wrapper">
-                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-custom">
-                    <i class="bi bi-arrow-left me-1"></i> Dashboard
-                </a>
-                <button type="button" class="btn btn-outline-custom" data-bs-toggle="modal" data-bs-target="#uploadCsvModal">
-                    <i class="bi bi-cloud-arrow-up me-1"></i> Upload
+    <div class="cm-toolbar" aria-label="User controls">
+        <!-- 1. Filters & Save Row (Far Left) -->
+        <div class="cm-left-tools">
+            <button class="cm-btn cm-filter-trigger" type="button" id="cmFilterBtn" aria-controls="cmFilterPanel" aria-expanded="true">
+                <i class="bi bi-funnel-fill"></i> Filters <span class="cm-count" id="cmFilterCount">0</span>
+            </button>
+            <button class="cm-btn cm-btn-quiet desktop-only" type="button" id="cmSaveFilter" title="Save filter selections in this browser">
+                <i class="bi bi-bookmark-fill"></i><span class="cm-save-text">Save Filter</span>
+            </button>
+            <button class="cm-clear" type="button" id="cmClearFilters">Clear</button>
+        </div>
+
+        <!-- 2. Scrollable Tabs Row (Center) -->
+        <div class="cm-toolbar-tabs-wrapper">
+            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="System user views">
+                <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
+                    All Users <span class="cm-tab-count" id="cmCountAll">0</span>
                 </button>
-                <a asp-action="Create" class="btn btn-primary-custom">
-                    <i class="bi bi-plus-lg me-1"></i> Create User
-                </a>
+                <button type="button" class="cm-tab" data-tab="Active" role="tab" aria-selected="false">
+                    Active <span class="cm-tab-count" id="cmCountActive">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Inactive" role="tab" aria-selected="false">
+                    Inactive <span class="cm-tab-count" id="cmCountInactive">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="BcSynced" role="tab" aria-selected="false">
+                    BC Salespersons <span class="cm-tab-count" id="cmCountBcSynced">0</span>
+                </button>
             </div>
         </div>
 
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div class="alert alert-success fw-bold alert-dismissible fade show shadow-sm mb-4">
-                <i class="bi bi-check-circle me-2"></i> @TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <!-- 3. Mobile View Switchers Row -->
+        <div class="cm-mobile-view-controls mobile-only">
+            <button class="cm-icon-btn-outline" id="cmReload" type="button" title="Refresh users">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+            <div class="cm-view-switch-box">
+                <button type="button" id="cmTableMode" class="cm-icon-btn-outline cm-view-btn" data-mode="table" title="Table view">
+                    <i class="bi bi-list"></i>
+                </button>
+                <button type="button" id="cmCardMode" class="cm-icon-btn-outline cm-view-btn active" data-mode="grid" title="Card view">
+                    <i class="bi bi-grid-fill"></i>
+                </button>
             </div>
-        }
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger fw-bold alert-dismissible fade show shadow-sm mb-4">
-                <i class="bi bi-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
+        </div>
 
-        <div class="row m-0">
-            <!-- Sidebar -->
-            <div class="col-12 p-0">
-                <div class="collapse mb-3" id="filterSidebarCollapse">
-                    <div class="filter-sidebar" style="background: var(--theme-card-bg); border: 1px solid var(--theme-border); border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.02);">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0 fw-bold" style="color: var(--theme-primary);"><i class="bi bi-funnel"></i> Advanced Filters</h5>
-                        </div>
-                        <div class="mb-3">
-                            <input type="text" id="searchFilterFields" class="form-control form-control-sm fw-bold" placeholder="Search filter fields...">
-                        </div>
-                        <div id="filterFieldsContainer" class="pe-2" style="max-height: 300px; overflow-y: auto; overflow-x: hidden;">
-                        </div>
-                        <div class="mt-4 pt-3 border-top d-flex gap-2">
-                            <button id="applyFiltersBtn" class="btn btn-primary-custom w-100 fw-bold justify-content-center">Apply</button>
-                            <button id="clearFiltersBtn" class="btn btn-outline-custom w-100 fw-bold justify-content-center">Clear</button>
-                        </div>
-                    </div>
-                </div>
+        <!-- 4. Quick Actions Row (Far Right) -->
+        <div class="cm-toolbar-end">
+            <form asp-controller="User" asp-action="SyncFromBusinessCentral" method="post" id="cmSyncBcForm" style="display:inline-flex;margin:0;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="cm-btn" id="btnSyncBc" title="Sync Salespersons from Business Central">
+                    <i class="bi bi-arrow-repeat"></i> Sync BC
+                </button>
+            </form>
+
+            <button class="cm-btn" id="cmExportBtn" type="button">
+                <i class="bi bi-download"></i> Export <i class="bi bi-chevron-down cm-caret"></i>
+            </button>
+
+            <button class="cm-btn" type="button" data-bs-toggle="modal" data-bs-target="#cmImportModal">
+                <i class="bi bi-cloud-arrow-up-fill"></i> Upload File
+            </button>
+
+            <div class="dropdown cm-hero-dropdown">
+                <button class="cm-btn" type="button" id="cmHeroViewMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="View options">
+                    <i class="bi bi-eye"></i> View <i class="bi bi-chevron-down cm-caret"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end cm-view-dropdown" aria-labelledby="cmHeroViewMenu">
+                    <li><button class="dropdown-item" type="button" id="cmViewListMenu"><i class="bi bi-list-ul"></i> Table view</button></li>
+                    <li><button class="dropdown-item" type="button" id="cmViewGridMenu"><i class="bi bi-grid-3x3-gap"></i> Card view</button></li>
+                    <li><button class="dropdown-item" type="button" id="cmViewSearchMenu"><i class="bi bi-search"></i> Search users</button></li>
+                    <li><button class="dropdown-item" type="button" id="cmViewReloadMenu"><i class="bi bi-arrow-clockwise"></i> Refresh users</button></li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li><button class="dropdown-item" type="button" id="cmViewSyncBcMenu"><i class="bi bi-arrow-repeat"></i> Sync BC</button></li>
+                </ul>
             </div>
 
-            <!-- Table Area -->
-            <div class="col-12 p-0">
-                <div class="bg-white rounded-3 w-100">
-                    <table id="usersTable" class="table w-100 display nowrap">
-                        <thead>
-                            <tr>
-                                <!-- 32 COLUMNS -->
-                                <th>Record ID</th>
-                                <th>First Name</th>
-                                <th>Last Name</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Date of Birth</th>
-                                <th>Phone</th>
-                                <th>Mobile</th>
-                                <th>Website</th>
-                                <th>Fax</th>
-                                <th>Profile</th>
-                                <th>Street</th>
-                                <th>City</th>
-                                <th>State</th>
-                                <th>Country</th>
-                                <th>ZipCode</th>
-                                <th>Language</th>
-                                <th>Locale</th>
-                                <th>Time Zone</th>
-                                <th>Time Format</th>
-                                <th>Currency</th>
-                                <th>Confirmed</th>
-                                <th>ZUID</th>
-                                <th>Date Format</th>
-                                <th>Grouping</th>
-                                <th>Decimal</th>
-                                <th>Sort Order</th>
-                                <th>Name Format</th>
-                                <th>Type</th>
-                                <th>Status Reason</th>
-                                <th>Source</th>
-                                <th>User Status</th>
-                            </tr>
-                            <tr class="top-filters">
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                                <th><input type="text" class="column-search-input" placeholder="Search..." /></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model != null)
-                            {
-                                @foreach (var user in Model)
-                                {
-                                    <tr>
-                                        <td>@user?.RecordId</td>
-                                        <td>@user?.FirstName</td>
-                                        <td>@user?.LastName</td>
-                                        <td><a href="mailto:@user?.Email" class="text-decoration-none fw-bold" style="color: var(--theme-primary-hover);">@user?.Email</a></td>
-                                        <td>@user?.Role</td>
-                                        <td>@(user?.DateOfBirth?.ToString("MMM dd, yyyy") ?? "")</td>
-                                        <td>@user?.Phone</td>
-                                        <td>@user?.Mobile</td>
-                                        <td>@user?.Website</td>
-                                        <td>@user?.Fax</td>
-                                        <td>@user?.Profile</td>
-                                        <td>@user?.Street</td>
-                                        <td>@user?.City</td>
-                                        <td>@user?.State</td>
-                                        <td>@user?.Country</td>
-                                        <td>@user?.ZipCode</td>
-                                        <td>@user?.Language</td>
-                                        <td>@user?.CountryLocale</td>
-                                        <td>@user?.TimeZone</td>
-                                        <td>@user?.TimeFormat</td>
-                                        <td>@user?.Currency</td>
-                                        <td>
-                                            @if (user?.ConfirmationStatus == true)
-                                            {
-                                                <span class="badge bg-success">Yes</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-secondary">No</span>
-                                            }
-                                        </td>
-                                        <td>@user?.Zuid</td>
-                                        <td>@user?.DateFormat</td>
-                                        <td>@user?.Grouping</td>
-                                        <td>@user?.Decimal</td>
-                                        <td>@user?.SortOrderPreference</td>
-                                        <td>@user?.NameFormat</td>
-                                        <td>@user?.Type</td>
-                                        <td>@user?.StatusReason</td>
-                                        <td>@user?.Source</td>
-                                        <td>
-                                            @if (user?.UserStatus == "Active")
-                                            {
-                                                <span class="badge bg-success">@user?.UserStatus</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-warning text-dark">@(user?.UserStatus ?? "N/A")</span>
-                                            }
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                        </tbody>
-                    </table>
+            <a class="cm-btn cm-btn-primary" href="@Url.Action("Create", "User")">
+                <i class="bi bi-plus-lg"></i> Create User
+            </a>
+
+            <div class="cm-inline-search" id="cmInlineSearch">
+                <button type="button" class="cm-small-icon cm-hidden" id="cmSearchToggle" aria-label="Search users" aria-expanded="false" aria-controls="cmSearchFloating">
+                    <i class="bi bi-search"></i>
+                </button>
+                <div class="cm-search-floating" id="cmSearchFloating">
+                    <label class="cm-search-box" aria-label="Search current view">
+                        <i class="bi bi-search"></i>
+                        <input type="search" id="cmLocalSearch" placeholder="Search users..." autocomplete="off" />
+                    </label>
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="cm-shell filters-open" id="cmShell">
+        <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
+
+        <!-- Filter Sidebar -->
+        <aside class="cm-filters" id="cmFilterPanel" aria-label="User filters">
+            <div class="cm-filter-head">
+                <strong>Search filters...</strong>
+                <button type="button" id="cmCloseFilters" class="cm-icon-plain" aria-label="Close filters">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <label class="cm-filter-search">
+                <i class="bi bi-search"></i>
+                <input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" />
+            </label>
+
+            <div class="cm-filter-body" id="cmFilterBody">
+                <details class="cm-filter-section" data-filter-section="status" open>
+                    <summary>User Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice">
+                            <input type="checkbox" name="cmUserStatus" value="Active" />
+                            <span class="cm-dot" style="background:#13be65"></span>Active
+                        </label>
+                        <label class="cm-choice">
+                            <input type="checkbox" name="cmUserStatus" value="Inactive" />
+                            <span class="cm-dot" style="background:#f03c54"></span>Inactive
+                        </label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="role" open>
+                    <summary>Role <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmRoleOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading roles...</span>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="profile" open>
+                    <summary>Profile <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmProfileOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading profiles...</span>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="bccode">
+                    <summary>Salesperson Code <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice"><input type="checkbox" name="cmHasCode" value="Yes" />Has Salesperson Code</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmHasCode" value="No" />No Salesperson Code</label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="source">
+                    <summary>Source <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmSourceOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading sources...</span>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="date" id="cmCreatedDateSection">
+                    <summary>Added Date <i class="bi bi-chevron-up"></i></summary>
+                    <label class="cm-choice" for="cmStartDate">From</label>
+                    <input id="cmStartDate" type="date" class="cm-date" />
+                    <label class="cm-choice mt-2" for="cmEndDate">To</label>
+                    <input id="cmEndDate" type="date" class="cm-date" />
+                </details>
+            </div>
+
+            <div class="cm-filter-footer">
+                <button type="button" class="cm-btn" id="cmFilterReset">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                </button>
+                <button type="button" class="cm-btn cm-btn-primary" id="cmFilterApply">Apply</button>
+            </div>
+        </aside>
+
+        <!-- Results Card -->
+        <section class="cm-results" id="cmResults" data-mode="auto" aria-label="System users list">
+            <h2 class="cm-visually-hidden" id="cmCurrentTitle">All Users</h2>
+            <span id="cmViewCaption" class="cm-caption visually-hidden">Manage system users, roles, profiles, and Business Central salespersons.</span>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="cm-notice" style="background:#dcfce7;color:#166534;border-color:#86efac;" role="status">
+                    <i class="bi bi-check-circle-fill me-1"></i> @TempData["SuccessMessage"]
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="cm-notice" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;" role="alert">
+                    <i class="bi bi-exclamation-circle-fill me-1"></i> @TempData["ErrorMessage"]
+                </div>
+            }
+
+            <div class="cm-table-scroller" id="cmTableScroll">
+                <table id="cmTable" class="table" aria-label="System users"></table>
+            </div>
+
+            <div class="cm-card-list" id="cmCardList" aria-live="polite"></div>
+            <div id="cmEmptyState" class="cm-empty cm-hidden">No users match this view and your filters.</div>
+
+            <div class="cm-footer">
+                <span id="cmShowing" aria-live="polite">Loading users...</span>
+                <div class="cm-pagination" id="cmPagination" aria-label="Users pagination"></div>
+                <label class="d-flex align-items-center gap-2 m-0">
+                    Show:
+                    <select id="cmPageSize" class="cm-page-size">
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100" selected>100</option>
+                        <option value="250">250</option>
+                        <option value="500">500</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <div class="cm-action-popover" id="cmActionPopover" role="menu" aria-label="User actions" hidden></div>
+    <div class="cm-toast" id="cmToast" role="status" aria-live="polite"></div>
 </div>
 
-<!-- Upload Modal -->
-<div class="modal fade" id="uploadCsvModal" tabindex="-1" aria-hidden="true">
+<!-- Upload CSV Modal -->
+<div class="modal fade" id="cmImportModal" tabindex="-1" aria-labelledby="cmImportTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-light border-bottom-0">
-                <h5 class="modal-title fw-bold" style="color: var(--theme-primary);"><i class="bi bi-filetype-csv me-2"></i> Bulk Import Users</h5>
+        <div class="modal-content" style="border:0;border-radius:17px;overflow:hidden">
+            <div class="modal-header" style="background:#f5f8ff">
+                <h2 class="modal-title fs-6 fw-bold" id="cmImportTitle">
+                    <i class="bi bi-cloud-arrow-up-fill text-primary"></i> Import Users (CSV)
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4">
-                <p class="text-muted fw-bold mb-4">Ensure your CSV headers map precisely to your User model fields before uploading.</p>
-                <form asp-action="ImportCsv" method="post" enctype="multipart/form-data">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Select CSV File <span class="text-danger">*</span></label>
-                        <input type="file" name="file" class="form-control fw-bold" accept=".csv" required />
-                    </div>
-                    <div class="d-grid mt-4">
-                        <button type="submit" class="btn btn-primary-custom">
-                            <i class="bi bi-cloud-upload me-2"></i> Start Upload
-                        </button>
-                    </div>
-                </form>
-            </div>
+            <form asp-controller="User" asp-action="ImportCsv" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <p class="small text-muted">Ensure your CSV headers map precisely to your User model fields before uploading.</p>
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="file" class="form-control" accept=".csv,text/csv" required />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="cm-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="cm-btn cm-btn-primary">
+                        <i class="bi bi-upload"></i> Start Upload
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.colVis.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
     <script>
-        $(document).ready(function () {
-            // Bind absolute column index BEFORE DataTables strips hidden columns
-            $('tr.top-filters th').each(function (i) {
-                $(this).find('input').attr('data-column-index', i);
+        (function () {
+            'use strict';
+
+            const E = {
+                edit: '@Url.Action("Edit", "User")',
+                create: '@Url.Action("Create", "User")'
+            };
+
+            const rawUsers = @Html.Raw(JsonSerializer.Serialize(
+                (Model ?? Enumerable.Empty<Publisher_CRM.Models.Users>()).Select(u => new
+                {
+                    recordId = u.RecordId ?? "",
+                    fullName = !string.IsNullOrWhiteSpace(u.FullName)
+                        ? u.FullName
+                        : $"{u.FirstName} {u.LastName}".Trim(),
+                    firstName = u.FirstName ?? "",
+                    lastName = u.LastName ?? "",
+                    salespersonCode = u.SalespersonCode ?? "",
+                    email = u.Email ?? "",
+                    role = u.Role ?? "",
+                    profile = u.Profile ?? "",
+                    phone = u.Phone ?? "",
+                    mobile = u.Mobile ?? "",
+                    city = u.City ?? "",
+                    state = u.State ?? "",
+                    country = u.Country ?? "",
+                    source = u.Source ?? "",
+                    type = u.Type ?? "",
+                    userStatus = u.UserStatus ?? "",
+                    confirmationStatus = u.ConfirmationStatus == true,
+                    addedTime = u.AddedTime,
+                    addedById = u.AddedById ?? ""
+                })
+            ));
+
+            const root = document.getElementById('cmPage');
+            const shell = document.getElementById('cmShell');
+            const results = document.getElementById('cmResults');
+            const actionPopover = document.getElementById('cmActionPopover');
+            const $table = $('#cmTable');
+
+            const state = {
+                rows: [],
+                tab: 'All',
+                table: null,
+                selected: new Set(),
+                filter: { status: [], role: [], profile: [], source: [], hasCode: [], start: '', end: '' },
+                currentMode: 'auto'
+            };
+
+            let searchTimer;
+            let toastTimer;
+            let menuAnchor = null;
+
+            function s(v) { return v == null ? '' : String(v); }
+            function esc(v) { return s(v).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x])); }
+            function attr(v) { return esc(v); }
+            function emptyVal(v) { return s(v).trim() === '' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
+            function editUrl(row) { return E.edit.replace(/\/$/, '') + '/' + encodeURIComponent(row.recordId); }
+
+            function toDate(v) {
+                if (!v) return null;
+                const d = new Date(v);
+                return Number.isFinite(d.getTime()) ? d : null;
+            }
+            function toDateYmd(v) {
+                const d = toDate(v);
+                return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+            }
+            function dateLabel(v) {
+                const d = toDate(v);
+                return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(d) : '—';
+            }
+
+            function canonUserStatus(v) {
+                const val = s(v).trim().toLowerCase();
+                if (val === 'active') return 'Active';
+                if (val === 'inactive' || val === 'in-active' || val === 'disabled') return 'Inactive';
+                return val ? s(v).trim() : 'Inactive';
+            }
+
+            function normalizeRow(raw) {
+                const fullName = s(raw.fullName).trim() || `${s(raw.firstName).trim()} ${s(raw.lastName).trim()}`.trim() || 'Unnamed User';
+                const spCode = s(raw.salespersonCode).trim();
+                const location = [s(raw.city).trim(), s(raw.country).trim()].filter(Boolean).join(', ');
+                return {
+                    recordId: s(raw.recordId).trim(),
+                    fullName,
+                    firstName: s(raw.firstName).trim(),
+                    lastName: s(raw.lastName).trim(),
+                    salespersonCode: spCode,
+                    hasCode: spCode !== '' ? 'Yes' : 'No',
+                    email: s(raw.email).trim(),
+                    role: s(raw.role).trim() || '—',
+                    profile: s(raw.profile).trim() || '—',
+                    phone: s(raw.phone).trim(),
+                    mobile: s(raw.mobile).trim(),
+                    contactNumber: s(raw.mobile).trim() || s(raw.phone).trim() || '—',
+                    location: location || '—',
+                    source: s(raw.source).trim() || (s(raw.addedById) === 'BC_SYNC' ? 'Business Central' : '—'),
+                    type: s(raw.type).trim() || '—',
+                    userStatus: canonUserStatus(raw.userStatus),
+                    confirmationStatus: Boolean(raw.confirmationStatus),
+                    addedTime: raw.addedTime || null,
+                    addedById: s(raw.addedById).trim()
+                };
+            }
+
+            function statusPill(status) {
+                const cls = status === 'Active' ? 'cm-pill-approved' : 'cm-pill-hold';
+                return `<div class="cm-status-cell"><span class="cm-pill ${cls}">${esc(status)}</span></div>`;
+            }
+
+            function profilePill(profile) {
+                if (!profile || profile === '—') return '<span class="cm-ellipsis">—</span>';
+                const cls = profile.toLowerCase() === 'administrator' ? 'cm-pill-dormant' : 'cm-pill-pending';
+                return `<span class="cm-pill ${cls}">${esc(profile)}</span>`;
+            }
+
+            function confirmedPill(val) {
+                return val
+                    ? '<span class="cm-pill cm-pill-approved">Yes</span>'
+                    : '<span class="cm-pill cm-pill-closed">No</span>';
+            }
+
+            function nameDisplay(r) {
+                return `<a class="cm-name" href="${attr(editUrl(r))}" title="Edit ${attr(r.fullName)}">${esc(r.fullName)}</a>`;
+            }
+
+            function emailDisplay(r) {
+                if (!r.email) return '<span class="cm-ellipsis">—</span>';
+                return `<a class="cm-name" href="mailto:${attr(r.email)}" title="Email ${attr(r.email)}">${esc(r.email)}</a>`;
+            }
+
+            function actions(r) {
+                return `<button type="button" class="cm-more" data-menu-id="${attr(r.recordId)}"
+                            aria-label="Actions for ${attr(r.fullName)}" aria-haspopup="menu"
+                            aria-controls="cmActionPopover" aria-expanded="false" title="User actions">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </button>`;
+            }
+
+            function menuContents(r) {
+                const mailAction = r.email
+                    ? `<a class="cm-action" href="mailto:${attr(r.email)}"><i class="bi bi-envelope"></i><span class="cm-action-label">Send Email</span></a>`
+                    : '';
+                return `<div class="cm-menu-heading">${esc(r.fullName)}</div>
+                        <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit User</span></a>
+                        ${mailAction}
+                        <div class="cm-menu-divider"></div>
+                        <button type="button" class="cm-action" data-copy-id="${attr(r.recordId)}">
+                            <i class="bi bi-clipboard"></i><span class="cm-action-label">Copy Record ID</span>
+                        </button>`;
+            }
+
+            function findUser(id) { return state.rows.find(r => r.recordId === s(id)); }
+
+            function closeActionPopover(restoreFocus = false) {
+                if (actionPopover.hidden) return;
+                actionPopover.hidden = true;
+                if (menuAnchor) {
+                    menuAnchor.setAttribute('aria-expanded', 'false');
+                    if (restoreFocus && menuAnchor.isConnected) menuAnchor.focus();
+                }
+                menuAnchor = null;
+            }
+
+            function toggleActionPopover(button) {
+                const alreadyOpen = !actionPopover.hidden && menuAnchor === button;
+                closeActionPopover();
+                if (alreadyOpen) return;
+                const row = findUser(button.dataset.menuId);
+                if (!row) return;
+
+                actionPopover.innerHTML = menuContents(row);
+                actionPopover.hidden = false;
+                menuAnchor = button;
+                button.setAttribute('aria-expanded', 'true');
+
+                const rect = button.getBoundingClientRect();
+                const width = actionPopover.getBoundingClientRect().width || 224;
+                const height = actionPopover.getBoundingClientRect().height || 180;
+                const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+                const top = rect.bottom + height + 8 > window.innerHeight ? Math.max(8, rect.top - height - 7) : rect.bottom + 7;
+                actionPopover.style.left = `${left}px`;
+                actionPopover.style.top = `${top}px`;
+
+                const focusable = actionPopover.querySelector('a,button');
+                if (focusable) focusable.focus({ preventScroll: true });
+            }
+
+            function viewRows() {
+                if (state.tab === 'Active') return state.rows.filter(r => r.userStatus === 'Active');
+                if (state.tab === 'Inactive') return state.rows.filter(r => r.userStatus !== 'Active');
+                if (state.tab === 'BcSynced') return state.rows.filter(r => r.salespersonCode !== '' || r.addedById === 'BC_SYNC');
+                return state.rows;
+            }
+
+            function matchFilters(row) {
+                const f = state.filter;
+                if (f.status.length && !f.status.includes(row.userStatus)) return false;
+                if (f.role.length && !f.role.includes(row.role)) return false;
+                if (f.profile.length && !f.profile.includes(row.profile)) return false;
+                if (f.source.length && !f.source.includes(row.source)) return false;
+                if (f.hasCode.length && !f.hasCode.includes(row.hasCode)) return false;
+                if (f.start || f.end) {
+                    const day = toDateYmd(row.addedTime);
+                    if (!day || (f.start && day < f.start) || (f.end && day > f.end)) return false;
+                }
+                return true;
+            }
+
+            $.fn.dataTable.ext.search.push(function (settings, search, idx, rowData) {
+                return settings.nTable.id !== 'cmTable' || matchFilters(rowData || state.table?.row(idx).data() || {});
             });
 
-            // Sidebar Advanced Filter Logic
-            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
-                if (settings.nTable.id !== 'usersTable') return true;
-                let isMatch = true;
-                $('.filter-checkbox:checked').each(function() {
-                    if (!isMatch) return;
-                    let index = $(this).data('col-index');
-                    let operator = $(`#op_${index}`).val();
-                    let selectedVals = $(`#sel_${index}`).val() || [];
-                    let cellRawValue = data[index] || "";
-                    let cellValue = String(cellRawValue).replace(/(<([^>]+)>)/ig, "").replace(/\s+/g, ' ').trim();
-
-                    if (operator === 'is_empty') { if (cellValue !== '') isMatch = false; }
-                    else if (operator === 'is_not_empty') { if (cellValue === '') isMatch = false; }
-                    else {
-                        if (selectedVals.length === 0) return;
-                        let valMatch = false;
-                        let lowerCell = cellValue.toLowerCase();
-                        if (operator === 'is') valMatch = selectedVals.some(v => lowerCell === v.toLowerCase());
-                        else if (operator === 'is_not') valMatch = selectedVals.every(v => lowerCell !== v.toLowerCase());
-                        else if (operator === 'contains') valMatch = selectedVals.some(v => lowerCell.includes(v.toLowerCase()));
-                        else if (operator === 'not_contains') valMatch = selectedVals.every(v => !lowerCell.includes(v.toLowerCase()));
-                        else if (operator === 'starts_with') valMatch = selectedVals.some(v => lowerCell.startsWith(v.toLowerCase()));
-                        else if (operator === 'ends_with') valMatch = selectedVals.some(v => lowerCell.endsWith(v.toLowerCase()));
-                        if (!valMatch) isMatch = false;
+            function fieldColumn(title, key, options = {}) {
+                return {
+                    title,
+                    data: key,
+                    defaultContent: '',
+                    className: options.className || '',
+                    width: options.width,
+                    render: function (data, type, row) {
+                        if (type !== 'display') {
+                            if (options.sortValue) return options.sortValue(row);
+                            return data == null ? '' : data;
+                        }
+                        if (options.display) return options.display(row);
+                        return emptyVal(data);
                     }
-                });
-                return isMatch;
-            });
+                };
+            }
 
-            // Initialize DataTables
-            var table = $('#usersTable').DataTable({
-                autoWidth: false,
-                orderCellsTop: true,
-                scrollX: true,
-                scrollY: "550px",
-                scrollCollapse: true,
-                pageLength: 10,
-                deferRender: true,
-                stateSave: true,
-                stateDuration: 0,
-                dom: "<'row mb-4 align-items-center'<'col-sm-12 col-md-6 d-flex align-items-center'l><'col-sm-12 col-md-6 d-flex justify-content-end'B>>" +
-                     "<'row'<'col-sm-12'tr>>" +
-                     "<'row mt-4'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
-                lengthMenu: [[10, 25, 50, 100, 500], [10, 25, 50, 100, "500"]],
-                buttons: [
-                    { extend: 'colvis', text: '<i class="bi bi-layout-three-columns me-1"></i> Columns', className: 'btn btn-outline-secondary btn-sm' }
-                ],
-                columnDefs: [
-                    { targets: [0, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31], visible: false }
-                ],
-                initComplete: function () {
-                    var api = this.api();
-                    var state = api.state.loaded();
-                    if (state) {
-                        api.columns().eq(0).each(function (colIdx) {
-                            var colSearch = state.columns[colIdx].search;
-                            if (colSearch.search) {
-                                $('input.column-search-input[data-column-index="' + colIdx + '"]').val(colSearch.search);
-                            }
-                        });
+            function buildColumns() {
+                return [
+                    {
+                        title: '<input id="cmSelectPage" type="checkbox" aria-label="Select all users on this page" />',
+                        data: null,
+                        orderable: false,
+                        searchable: false,
+                        width: '42px',
+                        className: 'cm-col-check',
+                        render: (d, type, r) => type === 'display'
+                            ? `<input type="checkbox" class="cm-row-checkbox" data-id="${attr(r.recordId)}" aria-label="Select ${attr(r.fullName)}" ${state.selected.has(r.recordId) ? 'checked' : ''} />`
+                            : ''
+                    },
+                    fieldColumn('Status', 'userStatus', { className: 'cm-col-status', width: '142px', display: r => statusPill(r.userStatus) }),
+                    fieldColumn('Full Name', 'fullName', { className: 'cm-col-name', width: '240px', display: nameDisplay }),
+                    fieldColumn('Salesperson Code', 'salespersonCode', { width: '140px' }),
+                    fieldColumn('Email', 'email', { width: '210px', display: emailDisplay }),
+                    fieldColumn('Role', 'role', { width: '140px' }),
+                    fieldColumn('Profile', 'profile', { width: '125px', display: r => profilePill(r.profile) }),
+                    fieldColumn('Phone / Mobile', 'contactNumber', { width: '135px' }),
+                    fieldColumn('Location', 'location', { width: '140px' }),
+                    fieldColumn('Source', 'source', { width: '130px' }),
+                    fieldColumn('Confirmed', 'confirmationStatus', { width: '95px', display: r => confirmedPill(r.confirmationStatus), sortValue: r => r.confirmationStatus ? 'Yes' : 'No' }),
+                    fieldColumn('Added Date', 'addedTime', { width: '115px', display: r => dateLabel(r.addedTime), sortValue: r => s(r.addedTime) }),
+                    {
+                        title: 'Actions',
+                        data: null,
+                        orderable: false,
+                        searchable: false,
+                        className: 'cm-col-actions',
+                        width: '72px',
+                        render: (d, type, r) => type === 'display' ? actions(r) : ''
                     }
-                    setTimeout(() => { api.columns.adjust().draw(false); }, 200);
+                ];
+            }
+
+            function tableRowsOnPage() {
+                return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : [];
+            }
+
+            function card(r) {
+                return `<article class="cm-card" data-record-id="${attr(r.recordId)}">
+                            <div class="cm-card-header-row">
+                                <span class="cm-card-id-text">${r.salespersonCode ? 'Code: ' + esc(r.salespersonCode) : 'No BC Code'}</span>
+                                <div class="cm-card-actions-right">
+                                    <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.recordId)}" aria-label="Select ${attr(r.fullName)}" ${state.selected.has(r.recordId) ? 'checked' : ''} />
+                                    ${actions(r)}
+                                </div>
+                            </div>
+                            <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.fullName)}</a></h3>
+                            <div class="cm-card-status-row">${statusPill(r.userStatus)}</div>
+                            <div class="cm-mobile-grid">
+                                <div class="cm-mobile-cell border-right border-bottom">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-shield-check"></i> Profile</div>
+                                        <div class="cm-mobile-cell-value">${profilePill(r.profile)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-bottom ps-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-person-badge"></i> Role</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.role)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-right border-bottom pt-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-envelope"></i> Email</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.email)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-bottom pt-2 ps-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-telephone"></i> Phone</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.contactNumber)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell border-right pt-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-geo-alt"></i> Location</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.location)}</div>
+                                    </div>
+                                </div>
+                                <div class="cm-mobile-cell pt-2 ps-2">
+                                    <div class="cm-mobile-cell-stacked">
+                                        <div class="cm-mobile-cell-title"><i class="bi bi-diagram-3"></i> Source</div>
+                                        <div class="cm-mobile-cell-value">${emptyVal(r.source)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>`;
+            }
+
+            function renderCards() {
+                const items = tableRowsOnPage();
+                document.getElementById('cmCardList').innerHTML = items.map(card).join('');
+            }
+
+            function renderFooter() {
+                const info = state.table?.page.info();
+                if (!info) return;
+
+                document.getElementById('cmShowing').textContent = info.recordsDisplay
+                    ? `Showing ${info.start + 1}–${info.end} of ${info.recordsDisplay} users`
+                    : 'Showing 0 users';
+                document.getElementById('cmEmptyState').classList.toggle('cm-hidden', info.recordsDisplay !== 0);
+
+                let html = '';
+                const pageCount = info.pages;
+                const curr = info.page;
+                const first = Math.max(0, Math.min(curr - 2, pageCount - 5));
+                const last = Math.min(pageCount, first + 5);
+
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.max(0, curr - 1)}" ${curr === 0 ? 'disabled' : ''} aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>`;
+                for (let p = first; p < last; p++) {
+                    html += `<button type="button" class="cm-page-btn ${p === curr ? 'current' : ''}" data-pg="${p}" ${p === curr ? 'aria-current="page"' : ''}>${p + 1}</button>`;
+                }
+                html += `<button type="button" class="cm-page-btn" data-pg="${Math.min(pageCount - 1, curr + 1)}" ${curr >= pageCount - 1 || pageCount === 0 ? 'disabled' : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>`;
+                document.getElementById('cmPagination').innerHTML = html;
+
+                const ids = tableRowsOnPage().map(r => r.recordId);
+                const selectPage = document.getElementById('cmSelectPage');
+                if (selectPage) {
+                    selectPage.checked = ids.length > 0 && ids.every(id => state.selected.has(id));
+                    selectPage.indeterminate = ids.some(id => state.selected.has(id)) && !selectPage.checked;
+                }
+                renderCards();
+            }
+
+            function updateCounts() {
+                const r = state.rows;
+                document.getElementById('cmCountAll').textContent = r.length;
+                document.getElementById('cmCountActive').textContent = r.filter(x => x.userStatus === 'Active').length;
+                document.getElementById('cmCountInactive').textContent = r.filter(x => x.userStatus !== 'Active').length;
+                document.getElementById('cmCountBcSynced').textContent = r.filter(x => x.salespersonCode !== '' || x.addedById === 'BC_SYNC').length;
+            }
+
+            function renderTable() {
+                closeActionPopover();
+                if (state.table) {
+                    state.table.destroy();
+                    state.table = null;
+                }
+                $table.empty();
+
+                const selectedSearch = document.getElementById('cmLocalSearch').value;
+                state.table = $table.DataTable({
+                    data: viewRows(),
+                    columns: buildColumns(),
+                    autoWidth: false,
+                    ordering: true,
+                    order: [[2, 'asc']],
+                    pageLength: Number(document.getElementById('cmPageSize').value) || 100,
+                    paging: true,
+                    searching: true,
+                    info: false,
+                    lengthChange: false,
+                    dom: 't',
+                    deferRender: true,
+                    language: { emptyTable: 'No users to display', zeroRecords: 'No users match your search' },
+                    drawCallback: renderFooter,
+                    initComplete: renderFooter
+                });
+
+                if (selectedSearch) state.table.search(selectedSearch).draw();
+                renderFooter();
+                updateCounts();
+            }
+
+            function changeTab(tab) {
+                if (!['All', 'Active', 'Inactive', 'BcSynced'].includes(tab)) return;
+                closeActionPopover();
+                state.tab = tab;
+                state.selected.clear();
+                document.querySelectorAll('.cm-tab').forEach(btn => {
+                    const active = btn.dataset.tab === tab;
+                    btn.classList.toggle('active', active);
+                    btn.setAttribute('aria-selected', s(active));
+                });
+                const titles = { All: 'All Users', Active: 'Active Users', Inactive: 'Inactive Users', BcSynced: 'BC Salespersons' };
+                document.getElementById('cmCurrentTitle').textContent = titles[tab];
+                renderTable();
+            }
+
+            function populateDynamicFilters() {
+                const groups = [
+                    ['cmRoleOptions', 'cmRole', 'role'],
+                    ['cmProfileOptions', 'cmProfile', 'profile'],
+                    ['cmSourceOptions', 'cmSource', 'source']
+                ];
+                for (const [container, name, field] of groups) {
+                    const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
+                    document.getElementById(container).innerHTML = options.length
+                        ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('')
+                        : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
+                }
+                reflectFilters();
+            }
+
+            function readFilterUi() {
+                const get = name => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+                return {
+                    status: get('cmUserStatus'),
+                    role: get('cmRole'),
+                    profile: get('cmProfile'),
+                    source: get('cmSource'),
+                    hasCode: get('cmHasCode'),
+                    start: document.getElementById('cmStartDate').value,
+                    end: document.getElementById('cmEndDate').value
+                };
+            }
+
+            function updateFilterCount() {
+                const f = state.filter;
+                const total = f.status.length + f.role.length + f.profile.length + f.source.length + f.hasCode.length + (f.start ? 1 : 0) + (f.end ? 1 : 0);
+                document.getElementById('cmFilterCount').textContent = total;
+            }
+
+            function reflectFilters() {
+                const names = { status: 'cmUserStatus', role: 'cmRole', profile: 'cmProfile', source: 'cmSource', hasCode: 'cmHasCode' };
+                for (const [k, name] of Object.entries(names)) {
+                    document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => {
+                        input.checked = state.filter[k].includes(input.value);
+                    });
+                }
+                document.getElementById('cmStartDate').value = state.filter.start;
+                document.getElementById('cmEndDate').value = state.filter.end;
+                updateFilterCount();
+            }
+
+            function clearFilter() {
+                state.filter = { status: [], role: [], profile: [], source: [], hasCode: [], start: '', end: '' };
+                reflectFilters();
+                state.table?.draw();
+            }
+
+            function openFilters(open, focusSearch = false) {
+                shell.classList.add('filters-ready');
+                shell.classList.toggle('filters-open', open);
+                document.getElementById('cmFilterPanel').hidden = !open;
+                document.getElementById('cmFilterBtn').setAttribute('aria-expanded', s(open));
+                if (open && focusSearch && window.matchMedia('(max-width:850px)').matches) {
+                    document.getElementById('cmFilterFind').focus();
+                }
+                state.table?.columns.adjust();
+            }
+
+            function setMode(mode) {
+                state.currentMode = mode;
+                results.dataset.mode = mode;
+                document.querySelectorAll('.cm-view-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.mode === mode || (mode === 'auto' && b.dataset.mode === (window.matchMedia('(max-width:850px)').matches ? 'grid' : 'table')));
+                });
+                renderCards();
+                state.table?.columns.adjust();
+            }
+
+            function notify(message, error = false) {
+                const el = document.getElementById('cmToast');
+                el.textContent = message;
+                el.classList.toggle('is-error', error);
+                el.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('is-visible'), 4500);
+            }
+
+            function exportCsv() {
+                const filtered = state.table ? state.table.rows({ search: 'applied', order: 'applied' }).data().toArray() : viewRows().filter(matchFilters);
+                const items = state.selected.size ? filtered.filter(r => state.selected.has(r.recordId)) : filtered;
+                if (!items.length) {
+                    notify('No users available to export.', true);
+                    return;
+                }
+
+                const fields = [
+                    ['Record ID', 'recordId'],
+                    ['Full Name', 'fullName'],
+                    ['Salesperson Code', 'salespersonCode'],
+                    ['Email', 'email'],
+                    ['Role', 'role'],
+                    ['Profile', 'profile'],
+                    ['Phone / Mobile', 'contactNumber'],
+                    ['Location', 'location'],
+                    ['Source', 'source'],
+                    ['User Status', 'userStatus']
+                ];
+                const cell = value => {
+                    let v = s(value);
+                    if (/^[=+\x40\-\t\r]/.test(v)) v = "'" + v;
+                    return '"' + v.replace(/"/g, '""') + '"';
+                };
+                const csv = '\uFEFF' + [
+                    fields.map(x => cell(x[0])).join(','),
+                    ...items.map(r => fields.map(([, key]) => cell(r[key])).join(','))
+                ].join('\r\n');
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const href = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = href;
+                a.download = `Users_${state.tab}_${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(href), 1000);
+                notify(`Exported ${items.length} ${items.length === 1 ? 'user' : 'users'}.`);
+            }
+
+            // Events
+            document.getElementById('cmTabs').addEventListener('click', e => {
+                const tab = e.target.closest('[data-tab]');
+                if (tab) changeTab(tab.dataset.tab);
+            });
+
+            document.getElementById('cmFilterBtn').addEventListener('click', () => openFilters(!shell.classList.contains('filters-open'), true));
+            document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
+            document.getElementById('cmFilterScrim').addEventListener('click', () => openFilters(false));
+
+            document.getElementById('cmFilterApply').addEventListener('click', () => {
+                state.filter = readFilterUi();
+                updateFilterCount();
+                state.table?.draw();
+                if (window.matchMedia('(max-width:850px)').matches) openFilters(false);
+                else notify('Filters applied.');
+            });
+
+            document.getElementById('cmFilterReset').addEventListener('click', clearFilter);
+            document.getElementById('cmClearFilters').addEventListener('click', () => {
+                clearFilter();
+                document.getElementById('cmLocalSearch').value = '';
+                state.table?.search('').draw();
+            });
+
+            document.getElementById('cmSaveFilter').addEventListener('click', () => {
+                state.filter = readFilterUi();
+                updateFilterCount();
+                state.table?.draw();
+                try {
+                    localStorage.setItem('salesone.savedUserFilters.v1', JSON.stringify(state.filter));
+                    notify('Filter selections saved in this browser.');
+                } catch (_) {
+                    notify('Browser storage is unavailable.', true);
                 }
             });
 
-            // Re-adjust columns on interactions
-            table.on('column-visibility.dt', function () { table.columns.adjust().draw(false); });
-            $(window).on('resize', function () { table.columns.adjust(); });
+            document.getElementById('cmFilterFind').addEventListener('input', e => {
+                const value = e.target.value.trim().toLowerCase();
+                document.querySelectorAll('.cm-filter-section').forEach(section => {
+                    const titleMatches = section.querySelector('summary')?.textContent.toLowerCase().includes(value) || false;
+                    const choices = [...section.querySelectorAll('.cm-choice')];
+                    let anyMatch = false;
+                    choices.forEach(choice => {
+                        const matched = !value || titleMatches || choice.textContent.toLowerCase().includes(value);
+                        choice.hidden = !matched;
+                        anyMatch ||= matched;
+                    });
+                    section.hidden = !!value && !titleMatches && !anyMatch;
+                    if (value && !section.hidden) section.open = true;
+                });
+            });
 
-            // Fix Top-Row Text Inputs
-            $(document).on('keyup change clear', '.column-search-input', function(e) {
-                e.stopPropagation();
-                let colIdx = $(this).attr('data-column-index');
-                if (table.column(colIdx).search() !== this.value) {
-                    table.column(colIdx).search(this.value).draw();
+            document.getElementById('cmLocalSearch').addEventListener('input', e => {
+                clearTimeout(searchTimer);
+                const q = e.target.value;
+                searchTimer = setTimeout(() => state.table?.search(q).draw(), 180);
+            });
+
+            document.getElementById('cmTableMode').addEventListener('click', () => setMode('table'));
+            document.getElementById('cmCardMode').addEventListener('click', () => setMode('grid'));
+            document.getElementById('cmViewListMenu').addEventListener('click', () => setMode('table'));
+            document.getElementById('cmViewGridMenu').addEventListener('click', () => setMode('grid'));
+            document.getElementById('cmViewSearchMenu').addEventListener('click', () => document.getElementById('cmSearchToggle').click());
+            document.getElementById('cmViewReloadMenu').addEventListener('click', () => window.location.reload());
+            document.getElementById('cmReload').addEventListener('click', () => window.location.reload());
+
+            // Top Sync BC button & View dropdown Sync BC trigger
+            const syncForm = document.getElementById('cmSyncBcForm');
+            const syncBtn = document.getElementById('btnSyncBc');
+            syncForm.addEventListener('submit', function () {
+                syncBtn.disabled = true;
+                syncBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...';
+            });
+            document.getElementById('cmViewSyncBcMenu').addEventListener('click', () => {
+                syncBtn.click();
+            });
+
+            const cmInlineSearch = document.getElementById('cmInlineSearch');
+            const cmSearchToggle = document.getElementById('cmSearchToggle');
+            cmSearchToggle.addEventListener('click', () => {
+                const open = !cmInlineSearch.classList.contains('is-open');
+                cmInlineSearch.classList.toggle('is-open', open);
+                cmSearchToggle.setAttribute('aria-expanded', String(open));
+                if (open) document.getElementById('cmLocalSearch').focus();
+            });
+            document.addEventListener('pointerdown', event => {
+                if (cmInlineSearch.classList.contains('is-open') && !cmInlineSearch.contains(event.target)) {
+                    cmInlineSearch.classList.remove('is-open');
+                    cmSearchToggle.setAttribute('aria-expanded', 'false');
                 }
             });
-            $(document).on('click', '.column-search-input', function(e) { e.stopPropagation(); });
 
-            // Build Sidebar UI dynamically based on active columns
-            let headerCells = table.columns().header();
-            table.columns().every(function (index) {
-                let title = $(headerCells[index]).text().trim();
-                if (!title || title === "Search...") return;
+            document.getElementById('cmPageSize').addEventListener('change', e => state.table?.page.len(Number(e.target.value)).draw());
+            document.getElementById('cmPagination').addEventListener('click', e => {
+                const btn = e.target.closest('[data-pg]');
+                if (btn && !btn.disabled) state.table?.page(Number(btn.dataset.pg)).draw('page');
+            });
+            document.getElementById('cmExportBtn').addEventListener('click', exportCsv);
 
-                let filterHtml = `
-                <div class="filter-item pb-2 mb-2 border-bottom" data-field-name="${title.toLowerCase()}">
-                    <div class="form-check mb-1">
-                        <input class="form-check-input filter-checkbox" type="checkbox" id="chk_${index}" data-col-index="${index}">
-                        <label class="form-check-label fw-bold" for="chk_${index}">${title}</label>
-                    </div>
-                    <div class="filter-input-container" id="filter_container_${index}" style="display: none;">
-                        <select class="form-select form-select-sm fw-bold mb-2" id="op_${index}" data-col-index="${index}">
-                            <option value="is">is</option>
-                            <option value="is_not">isn't</option>
-                            <option value="contains">contains</option>
-                            <option value="not_contains">doesn't contain</option>
-                            <option value="starts_with">starts with</option>
-                            <option value="ends_with">ends with</option>
-                            <option value="is_empty">is empty</option>
-                            <option value="is_not_empty">is not empty</option>
-                        </select>
-                        <div id="val_wrapper_${index}">
-                            <select class="form-control select2-multi" id="sel_${index}" multiple="multiple" data-placeholder="Select options..."></select>
-                        </div>
-                    </div>
-                </div>`;
+            root.addEventListener('change', e => {
+                const input = e.target.closest('.cm-row-checkbox');
+                if (input) {
+                    const id = s(input.dataset.id);
+                    if (input.checked) state.selected.add(id);
+                    else state.selected.delete(id);
+                    document.querySelectorAll('.cm-row-checkbox').forEach(cb => {
+                        if (cb.dataset.id === id) cb.checked = input.checked;
+                    });
+                    renderFooter();
+                }
+            });
 
-                $('#filterFieldsContainer').append(filterHtml);
-                let select = $(`#sel_${index}`);
-                let uniqueValues = [];
+            $table.on('change', '#cmSelectPage', function () {
+                for (const row of tableRowsOnPage()) {
+                    if (this.checked) state.selected.add(row.recordId);
+                    else state.selected.delete(row.recordId);
+                }
+                renderFooter();
+            });
 
-                this.nodes().to$().each(function () {
-                    let cellData = $(this).text().replace(/\s+/g, ' ').trim();
-                    if (cellData !== "" && uniqueValues.indexOf(cellData) === -1) {
-                        uniqueValues.push(cellData);
+            // Click row or card to Edit
+            $table.on('click', 'tbody tr', function (e) {
+                if ($(e.target).closest('a,button,input,label,select,textarea').length) return;
+                const record = state.table?.row(this).data();
+                if (record) window.location.assign(editUrl(record));
+            });
+
+            document.getElementById('cmCardList').addEventListener('click', e => {
+                if (e.target.closest('a,button,input,label,select,textarea')) return;
+                const cardEl = e.target.closest('[data-record-id]');
+                const record = cardEl && findUser(cardEl.dataset.recordId);
+                if (record) window.location.assign(editUrl(record));
+            });
+
+            root.addEventListener('click', e => {
+                const more = e.target.closest('[data-menu-id]');
+                if (more) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleActionPopover(more);
+                    return;
+                }
+                const copyBtn = e.target.closest('[data-copy-id]');
+                if (copyBtn) {
+                    e.preventDefault();
+                    navigator.clipboard?.writeText(copyBtn.dataset.copyId);
+                    closeActionPopover();
+                    notify('Record ID copied.');
+                }
+            });
+
+            document.addEventListener('pointerdown', e => {
+                if (!actionPopover.hidden && !actionPopover.contains(e.target) && !e.target.closest('[data-menu-id]')) {
+                    closeActionPopover();
+                }
+            });
+            window.addEventListener('scroll', () => closeActionPopover(), true);
+            window.addEventListener('resize', () => closeActionPopover());
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    if (!actionPopover.hidden) { closeActionPopover(true); return; }
+                    if (window.matchMedia('(max-width:850px)').matches && shell.classList.contains('filters-open')) openFilters(false);
+                }
+            });
+
+            // Restore saved filters
+            try {
+                const stored = JSON.parse(localStorage.getItem('salesone.savedUserFilters.v1') || 'null');
+                if (stored && typeof stored === 'object') {
+                    for (const key of ['status', 'role', 'profile', 'source', 'hasCode']) {
+                        if (!Array.isArray(stored[key])) stored[key] = [];
                     }
-                });
-                uniqueValues.sort().forEach(val => select.append(new Option(val, val)));
-            });
-
-            $('.select2-multi').select2({ width: '100%', allowClear: true, tags: true, dropdownParent: $('.filter-sidebar') });
-
-            // Sidebar Toggles
-            $(document).on('change', '.filter-checkbox', function() {
-                let idx = $(this).data('col-index');
-                if ($(this).is(':checked')) {
-                    $('#filter_container_' + idx).slideDown(150);
-                } else {
-                    $('#filter_container_' + idx).slideUp(150);
-                    $('#sel_' + idx).val(null).trigger('change');
+                    state.filter = {
+                        status: stored.status,
+                        role: stored.role,
+                        profile: stored.profile,
+                        source: stored.source,
+                        hasCode: stored.hasCode,
+                        start: stored.start || '',
+                        end: stored.end || ''
+                    };
                 }
+            } catch (_) { }
+
+            // Initialize from @Model
+            state.rows = (Array.isArray(rawUsers) ? rawUsers : []).map(normalizeRow);
+            populateDynamicFilters();
+
+            const mobileQuery = window.matchMedia('(max-width:850px)');
+            openFilters(!mobileQuery.matches);
+            mobileQuery.addEventListener('change', event => {
+                closeActionPopover();
+                openFilters(!event.matches);
+                if (state.currentMode === 'auto') setMode('auto');
             });
 
-            $(document).on('change', '.form-select[id^="op_"]', function() {
-                let idx = $(this).data('col-index');
-                let op = $(this).val();
-                if (op === 'is_empty' || op === 'is_not_empty') {
-                    $('#val_wrapper_' + idx).hide();
-                } else {
-                    $('#val_wrapper_' + idx).show();
-                }
-            });
-
-            $('#searchFilterFields').on('input', function () {
-                let term = $(this).val().toLowerCase();
-                $('.filter-item').each(function () {
-                    let fieldName = $(this).data('field-name');
-                    if (fieldName.includes(term)) $(this).show(); else $(this).hide();
-                });
-            });
-
-            $('#applyFiltersBtn').on('click', function () { table.draw(); });
-            $('#clearFiltersBtn').on('click', function () {
-                $('.filter-checkbox').prop('checked', false).trigger('change');
-                $('.column-search-input').val('');
-                table.columns().search('').draw();
-            });
-
-            // Click Row to Edit
-            $('table.dataTable tbody').on('click', 'tr', function (e) {
-                if ($(e.target).closest('a, button, input').length) return;
-                var rowData = table.row(this).data();
-                if (rowData) {
-                    var recordId = $('<div>').html(rowData[0]).text().trim();
-                    if (recordId) window.location.href = '@Url.Action("Edit", "User")' + '/' + recordId;
-                }
-            });
-        });
+            setMode('auto');
+            changeTab('All');
+        })();
     </script>
 }

@@ -1,517 +1,1428 @@
 ﻿@model Publisher_CRM.Models.Account
 
 @{
-    ViewData["Title"] = "Create Account";
+    string mode = (ViewBag.Mode as string ?? (Model?.AccountId > 0 ? "edit" : "create")).ToLower();
+    bool isCreate = mode == "create";
+    bool isActivation = mode == "activation";
+    bool isBusiness = mode == "business";
+    bool isEdit = mode == "edit";
+
+    string pageTitle = mode switch
+    {
+        "activation" => "Send For Activation",
+        "business" => "Business Profile",
+        "edit" => "Edit Customer",
+        _ => "Create Account"
+    };
+
+    string pageSubtitle = mode switch
+    {
+        "activation" => "Complete address, tax, and freight details to submit for activation approval",
+        "business" => "Configure commercial channel, profile activities, and attach partner agreement",
+        "edit" => $"Manage complete profile and records for {(string.IsNullOrWhiteSpace(Model?.AccountName) ? "customer" : Model.AccountName)}",
+        _ => "Register a new customer account (Account Name + Phone or Email required)"
+    };
+
+    string headerIcon = mode switch
+    {
+        "activation" => "bi-send-check-fill",
+        "business" => "bi-briefcase-fill",
+        "edit" => "bi-pencil-square",
+        _ => "bi-building-add"
+    };
+
+    string submitLabel = mode switch
+    {
+        "activation" => "Send for Activation",
+        "business" => "Save Business Profile",
+        "edit" => "Update Customer",
+        _ => "Create Account"
+    };
+
+    ViewData["Title"] = pageTitle;
+
+    // Safely read CurrencyCode if present on the Account model
+    var currencyValue = Model?.GetType().GetProperty("CurrencyCode")?.GetValue(Model)?.ToString() ?? "";
+
+    var activityOptions = new List<string>
+    {
+        "Baby Shop",
+        "Bookshop",
+        "Supermarkets",
+        "Art & Craft Shop",
+        "Libraries",
+        "School Book Fairs",
+        "Stationary Shop",
+        "Toy Shop"
+    };
 }
 
 <style>
-    body {
-        background-color: #f8fafc;
-        font-family: 'Segoe UI', sans-serif;
-        color: #334155;
+    .acc-shell {
+        --acc-primary: #1a56f0;
+        --acc-primary-dark: #1446cc;
+        --acc-ink: #0f172a;
+        --acc-sub: #475569;
+        --acc-muted: #64748b;
+        --acc-border: #e2e8f0;
+        --acc-bg: #eef3fc;
+        background-color: var(--acc-bg);
+        min-height: calc(100dvh - 64px);
+        padding: 20px 16px 40px;
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+        color: var(--acc-ink);
     }
 
-    .crm-card {
-        background-color: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-        margin: 0 auto 2rem auto;
-        overflow: hidden;
-        max-width: 1300px;
-        border: 1px solid #e2e8f0;
+    .acc-container {
+        max-width: 1180px;
+        margin: 0 auto;
     }
 
-    .crm-header {
+    .acc-card {
         background: #ffffff;
-        padding: 20px 30px;
+        border-radius: 16px;
+        border: 1px solid #dfe7f6;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        overflow: visible;
+    }
+
+    .acc-header {
+        padding: 20px 28px;
+        background: linear-gradient(135deg, #ffffff 0%, #f6f9ff 100%);
+        border-bottom: 1px solid #e5ecfa;
+        border-radius: 16px 16px 0 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid #e2e8f0;
+        flex-wrap: wrap;
+        gap: 16px;
     }
 
-        .crm-header h2 {
-            margin: 0;
-            font-weight: 800;
-            font-size: 1.5rem;
-            color: #0f172a;
+    .acc-header-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        background: #eaf1ff;
+        color: var(--acc-primary);
+        border: 1px solid #d3e2ff;
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .acc-mode-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        background: #eaf1ff;
+        color: var(--acc-primary);
+        border: 1px solid #cfe0ff;
+    }
+
+    .acc-mode-switcher {
+        display: inline-flex;
+        background: #f1f5fe;
+        border: 1px solid #dfe8fb;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 4px;
+    }
+
+        .acc-mode-switcher a {
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #475569;
+            text-decoration: none;
+            transition: all 0.15s ease;
         }
 
-    .section-title {
-        color: #4f46e5;
+            .acc-mode-switcher a:hover {
+                color: var(--acc-primary);
+                background: #ffffff;
+            }
+
+            .acc-mode-switcher a.active {
+                background: var(--acc-primary);
+                color: #ffffff;
+                box-shadow: 0 2px 6px rgba(26, 86, 240, 0.25);
+            }
+
+    .acc-body {
+        padding: 26px 28px;
+    }
+
+    .acc-section {
+        background: #ffffff;
+        border: 1px solid #e6ecf8;
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 22px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+    }
+
+    .acc-section-tinted {
+        background: #f8faff;
+        border: 1px solid #e2eafb;
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 22px;
+    }
+
+    .acc-section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid #edf2fc;
+    }
+
+    .acc-section-title {
+        margin: 0;
+        font-size: 0.86rem;
         font-weight: 800;
-        font-size: 0.9rem;
-        margin-bottom: 1rem;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: 0.7px;
+        color: var(--acc-primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
-    .form-section {
-        background-color: #ffffff;
-        padding: 25px;
-        border-radius: 12px;
-        margin-bottom: 20px;
-        border: 1px solid #e2e8f0;
-    }
-
-    /* Light tinted background for distinct sections (like Address & Internal Info) */
-    .form-section-tinted {
-        background-color: #f8fafc;
-        padding: 25px;
-        border-radius: 12px;
-        margin-bottom: 20px;
-        border: 1px solid #e2e8f0;
-    }
-
-    .form-label {
-        font-weight: 800;
-        color: #64748b;
+    .acc-label {
         font-size: 0.75rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.5rem;
+        letter-spacing: 0.4px;
+        color: #475569;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
     }
 
-    .form-control, .form-select {
-        border-radius: 8px;
+    .acc-input, .acc-select {
+        border-radius: 9px;
         border: 1px solid #cbd5e1;
-        padding: 10px 14px;
-        font-weight: 600;
+        padding: 9px 13px;
         font-size: 0.9rem;
-        transition: all 0.2s;
+        font-weight: 600;
+        color: #0f172a;
+        background-color: #ffffff;
+        transition: border-color 0.16s, box-shadow 0.16s;
     }
 
-        .form-control:focus, .form-select:focus {
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        .acc-input:focus, .acc-select:focus {
+            border-color: var(--acc-primary);
+            box-shadow: 0 0 0 3.5px rgba(26, 86, 240, 0.12);
+            outline: none;
         }
-   
-        .form-control[readonly] {
+
+        .acc-input[readonly], .acc-input:disabled, .acc-select:disabled {
             background-color: #f1f5f9;
-            color: #94a3b8;
+            color: #64748b;
             border-color: #e2e8f0;
             cursor: not-allowed;
         }
-   
-    /* Clean button overrides */
-    .btn-primary {
-        background-color: #4f46e5;
-        border-color: #4f46e5;
-        border-radius: 8px;
+
+    /* Contact Requirement Callout (Create & Edit Mode) */
+    .acc-contact-box {
+        background: #f5f8ff;
+        border: 1.5px dashed #b6ceff;
+        border-radius: 12px;
+        padding: 16px 18px;
+        transition: border-color 0.2s, background-color 0.2s;
     }
-   
-        .btn-primary:hover {
-            background-color: #4338ca;
-            border-color: #4338ca;
+
+        .acc-contact-box.is-satisfied {
+            background: #f2fbf6;
+            border-color: #86efac;
+            border-style: solid;
         }
 
-    .bg-indigo-50 {
-        background-color: #eef2ff !important;
+        .acc-contact-box.is-error {
+            background: #fff5f5;
+            border-color: #fca5a5;
+            border-style: solid;
+        }
+
+    .acc-contact-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #e0ebff;
+        color: #1d4ed8;
     }
 
-    .text-indigo-600 {
-        color: #4f46e5 !important;
+    .acc-contact-box.is-satisfied .acc-contact-badge {
+        background: #dcfce7;
+        color: #15803d;
     }
 
-    .border-indigo-100 {
-        border-color: #e0e7ff !important;
+    .acc-contact-box.is-error .acc-contact-badge {
+        background: #fee2e2;
+        color: #b91c1c;
     }
+
+    /* Multi-Select Checkbox Dropdown for Customer Profile Activity */
+    .acc-multiselect {
+        position: relative;
+    }
+
+    .acc-ms-trigger {
+        width: 100%;
+        min-height: 42px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: #ffffff;
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.16s, box-shadow 0.16s;
+    }
+
+        .acc-ms-trigger:hover, .acc-ms-trigger[aria-expanded="true"] {
+            border-color: var(--acc-primary);
+            box-shadow: 0 0 0 3.5px rgba(26, 86, 240, 0.12);
+        }
+
+    .acc-ms-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+        flex: 1;
+    }
+
+    .acc-ms-placeholder {
+        color: #64748b;
+        font-size: 0.88rem;
+        font-weight: 600;
+    }
+
+    .acc-ms-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: #eaf1ff;
+        color: #1d4ed8;
+        border: 1px solid #cfe0ff;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+
+        .acc-ms-tag button {
+            border: 0;
+            background: transparent;
+            color: #1d4ed8;
+            padding: 0;
+            line-height: 1;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+    .acc-ms-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        z-index: 1050;
+        background: #ffffff;
+        border: 1px solid #d5e1f7;
+        border-radius: 12px;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+        padding: 8px;
+        display: none;
+    }
+
+        .acc-ms-menu.is-open {
+            display: block;
+        }
+
+    .acc-ms-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 8px 8px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid #edf2fc;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+        .acc-ms-actions button {
+            border: 0;
+            background: transparent;
+            color: var(--acc-primary);
+            font-weight: 700;
+            padding: 2px 4px;
+            cursor: pointer;
+        }
+
+    .acc-ms-list {
+        max-height: 230px;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 4px;
+    }
+
+    .acc-ms-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0;
+        transition: background-color 0.12s;
+        user-select: none;
+    }
+
+        .acc-ms-item:hover {
+            background: #f1f5ff;
+        }
+
+        .acc-ms-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--acc-primary);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .acc-ms-item.is-checked {
+            background: #eef4ff;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+
+    /* Attach Agreement Box */
+    .acc-upload-box {
+        border: 1.5px dashed #cbd5e1;
+        border-radius: 12px;
+        background: #f8faff;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        transition: border-color 0.18s, background-color 0.18s;
+    }
+
+        .acc-upload-box:hover {
+            border-color: var(--acc-primary);
+            background: #f2f6ff;
+        }
+
+    .acc-btn-attach {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 16px;
+        border-radius: 9px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+        transition: all 0.15s;
+    }
+
+        .acc-btn-attach:hover {
+            border-color: var(--acc-primary);
+            color: var(--acc-primary);
+            background: #f5f8ff;
+        }
+
+    /* Footer Buttons */
+    .acc-footer {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        padding-top: 20px;
+        border-top: 1px solid #e6ecf8;
+        margin-top: 8px;
+    }
+
+    .acc-btn-cancel {
+        padding: 10px 20px;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background 0.15s;
+    }
+
+        .acc-btn-cancel:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+    .acc-btn-submit {
+        padding: 10px 24px;
+        border-radius: 9px;
+        border: 1px solid var(--acc-primary);
+        background: var(--acc-primary);
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(26, 86, 240, 0.25);
+        transition: background 0.15s, transform 0.1s;
+    }
+
+        .acc-btn-submit:hover {
+            background: var(--acc-primary-dark);
+            border-color: var(--acc-primary-dark);
+            color: #ffffff;
+        }
 </style>
 
-<div class="container my-4">
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-            <strong>Error!</strong> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
+<div class="acc-shell">
+    <div class="acc-container">
 
-    <div class="crm-card">
-        <!-- CLEAN COMPACT HEADER -->
-        <div class="crm-header flex-column flex-md-row gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded d-flex align-items-center justify-content-center bg-indigo-50 text-indigo-600 border border-indigo-100 shadow-sm flex-shrink-0" style="width: 42px; height: 42px;">
-                    <i class="bi bi-briefcase-fill fs-5"></i>
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Error!</strong> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="acc-card">
+            <!-- HEADER -->
+            <div class="acc-header">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="acc-header-icon">
+                        <i class="bi @headerIcon"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h2 class="m-0 fs-5 fw-bolder text-dark">@pageTitle</h2>
+                            <span class="acc-mode-pill">
+                                <i class="bi bi-layers"></i> @pageTitle
+                            </span>
+                            @if (Model?.AccountId > 0)
+                            {
+                                <span class="badge bg-light text-secondary border">ID #@Model.AccountId</span>
+                            }
+                        </div>
+                        <small class="text-muted fw-semibold d-block mt-1" style="font-size: 0.78rem;">@pageSubtitle</small>
+                    </div>
                 </div>
-                <div>
-                    <h2 class="m-0 fs-5 fw-bolder text-dark">Create New Account</h2>
-                    <small class="text-muted fw-bold" style="font-size: 0.75rem;">Register a new business partner</small>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    @if (Model?.AccountId > 0)
+                    {
+                        <div class="acc-mode-switcher" role="navigation" aria-label="Switch form mode">
+                            <a href="@Url.Action("Create", "Account", new { id = Model.AccountId, mode = "activation" })"
+                               class="@(isActivation ? "active" : "")">Activation</a>
+                            <a href="@Url.Action("Create", "Account", new { id = Model.AccountId, mode = "business" })"
+                               class="@(isBusiness ? "active" : "")">Business Profile</a>
+                            <a href="@Url.Action("Create", "Account", new { id = Model.AccountId })"
+                               class="@(isEdit ? "active" : "")">Full Edit</a>
+                        </div>
+                    }
+
+                    <a asp-action="Index" class="btn btn-light fw-bold rounded-3 px-3 text-dark border shadow-sm" style="font-size: 0.85rem;">
+                        <i class="bi bi-arrow-left me-1"></i> Back
+                    </a>
                 </div>
             </div>
 
-            <a asp-action="Index" class="btn btn-light fw-bold rounded px-4 shadow-sm text-dark border d-block d-md-inline-block text-center">
-                <i class="bi bi-arrow-left me-2"></i>Back
-            </a>
-        </div>
+            <!-- FORM BODY -->
+            <div class="acc-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" id="accountUnifiedForm" novalidate>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="AccountId" />
+                    <input type="hidden" name="mode" value="@mode" />
 
-        <div class="p-4">
-            <form asp-action="Create" method="post">
-               
-                <!-- SECTION 1: CORE INFORMATION -->
-                <div class="form-section shadow-sm">
-                    <h4 class="section-title"><i class="bi bi-info-square me-2"></i>Core Information</h4>
-                    <div class="row g-4">
-                        <div class="col-md-6">
-                            <label asp-for="AccountName" class="form-label">Account Name <span class="text-danger">*</span></label>
-                            <input asp-for="AccountName" class="form-control" placeholder="e.g. Wonderland Bookshop" required />
-                            <span asp-validation-for="AccountName" class="text-danger"></span>
+                    @* =====================================================================
+                       MODE 1: CREATE ACCOUNT & MODE 4: EDIT CUSTOMER (CORE INFORMATION)
+                       ===================================================================== *@
+                    @if (isCreate || isEdit)
+                    {
+                        <div class="acc-section">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-person-vcard-fill"></i> Core Information
+                                </h4>
+                                <span class="text-muted small fw-semibold"><span class="text-danger">*</span> Mandatory fields</span>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="AccountName" class="acc-label">
+                                        <span>Account Name <span class="text-danger">*</span></span>
+                                    </label>
+                                    <input asp-for="AccountName" id="accountNameInput" class="form-control acc-input" placeholder="e.g. Wonderland Bookshop" required />
+                                    <span asp-validation-for="AccountName" class="text-danger small fw-semibold"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="AccountOwner" class="acc-label">
+                                        <span>Account Owner</span>
+                                        <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 0.65rem;">Auto-assigned</span>
+                                    </label>
+                                    <select asp-for="AccountOwner" asp-items="ViewBag.OwnerList" id="accountOwnerDropdown" class="form-select acc-select">
+                                        <option value="">-- Select Account Owner --</option>
+                                    </select>
+                                </div>
+
+                                <!-- Phone & Email (Either One Mandatory) -->
+                                <div class="col-12">
+                                    <div class="acc-contact-box" id="contactRequirementBox">
+                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                            <span class="fw-bold text-dark" style="font-size: 0.82rem;">
+                                                <i class="bi bi-telephone-outbound-fill text-primary me-1"></i> Primary Contact Details
+                                            </span>
+                                            <span class="acc-contact-badge" id="contactStatusBadge">
+                                                <i class="bi bi-info-circle-fill"></i> Either Phone or Email is mandatory
+                                            </span>
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label asp-for="Phone" class="acc-label">Phone Number</label>
+                                                <input asp-for="Phone" id="phoneInput" type="tel" class="form-control acc-input" placeholder="e.g. +91 98765 43210" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label asp-for="Email" class="acc-label">Email Address</label>
+                                                <input asp-for="Email" id="emailInput" type="email" class="form-control acc-input" placeholder="contact@example.com" />
+                                            </div>
+                                        </div>
+                                        <div id="contactClientError" class="text-danger small fw-bold mt-2 d-none">
+                                            <i class="bi bi-exclamation-circle-fill me-1"></i> Please enter at least a Phone Number or an Email Address before saving.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (isEdit)
+                                {
+                                    <div class="col-md-6">
+                                        <label asp-for="CustomerRelationship" class="acc-label">Customer Relationship</label>
+                                        <select asp-for="CustomerRelationship" class="form-select acc-select">
+                                            <option value="">-None-</option>
+                                            <option value="Primary">Primary</option>
+                                            <option value="Secondary">Secondary</option>
+                                            <option value="Potential">Potential</option>
+                                        </select>
+                                    </div>
+                                }
+
+                                <div class="col-12">
+                                    <label asp-for="Description" class="acc-label">Description</label>
+                                    <textarea asp-for="Description" class="form-control acc-input" rows="3" placeholder="Add background notes about this customer or prospect..."></textarea>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="AccountOwner" class="form-label">Account Owner</label>
-                            <!-- Added asp-items="ViewBag.OwnerList" here -->
-                            <select asp-for="AccountOwner" asp-items="ViewBag.OwnerList" id="accountOwnerDropdown" class="form-select">
-                                <option value="">-- Select Account Owner --</option>
-                            </select>
+                    }
+
+                    @* =====================================================================
+                       MODE 2: SEND FOR ACTIVATION & MODE 4: EDIT CUSTOMER (ADDRESS & TERMS)
+                       ===================================================================== *@
+                    @if (isActivation || isEdit)
+                    {
+                        <div class="acc-section-tinted">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-geo-alt-fill"></i> @(isActivation ? "Activation Address & Regional Codes" : "Address Details")
+                                </h4>
+                                <span class="badge bg-light text-dark border fw-semibold">India (IN) auto-applies State &amp; Postcode rules</span>
+                            </div>
+
+                            <div class="row g-3">
+                                @if (isActivation)
+                                {
+                                    <div class="col-md-6">
+                                        <label asp-for="AccountName" class="acc-label">
+                                            <span>Account Name <span class="text-danger">*</span></span>
+                                        </label>
+                                        <input asp-for="AccountName" id="accountNameInput" class="form-control acc-input" placeholder="e.g. Wonderland Bookshop" required />
+                                        <span asp-validation-for="AccountName" class="text-danger small fw-semibold"></span>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label asp-for="AccountOwner" class="acc-label">
+                                            <span>Account Owner</span>
+                                            <span class="badge bg-primary-subtle text-primary fw-bold" style="font-size: 0.65rem;">Auto-assigned</span>
+                                        </label>
+                                        <select asp-for="AccountOwner" asp-items="ViewBag.OwnerList" id="accountOwnerDropdown" class="form-select acc-select">
+                                            <option value="">-- Select Account Owner --</option>
+                                        </select>
+                                    </div>
+                                }
+
+                                <div class="col-md-6">
+                                    <label asp-for="Address" class="acc-label">Address 1</label>
+                                    <input asp-for="Address" class="form-control acc-input" placeholder="Building, Street, Area" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="Address2" class="acc-label">Address 2</label>
+                                    <input asp-for="Address2" class="form-control acc-input" placeholder="Landmark, Sector, Locality" />
+                                </div>
+
+                                <input type="hidden" asp-for="StateCode" id="stateCodeInput" />
+
+                                <div class="col-md-4">
+                                    <label asp-for="Country" class="acc-label">Country / Country Code</label>
+                                    <select asp-for="Country" id="countryDropdown" class="form-select acc-select">
+                                        <option value="">-- Select Country --</option>
+                                        <option value="India">India (IN)</option>
+                                        <option value="USA">United States (USA)</option>
+                                        <option value="UK">United Kingdom (UK)</option>
+                                        <option value="AUS">Australia (AUS)</option>
+                                        <option value="CAN">Canada (CAN)</option>
+                                        <option value="NZ">New Zealand (NZ)</option>
+                                        <option value="UAE">United Arab Emirates (UAE)</option>
+                                        <option value="Algeria">Algeria</option>
+                                        <option value="Armenia">Armenia</option>
+                                        <option value="Azerbaijan">Azerbaijan</option>
+                                        <option value="Belgium">Belgium</option>
+                                        <option value="Bulgaria">Bulgaria</option>
+                                        <option value="Czech Republic">Czech Republic</option>
+                                        <option value="Denmark">Denmark</option>
+                                        <option value="Estonia">Estonia</option>
+                                        <option value="France">France</option>
+                                        <option value="Georgia">Georgia</option>
+                                        <option value="Germany">Germany</option>
+                                        <option value="Greece">Greece</option>
+                                        <option value="Hong Kong">Hong Kong</option>
+                                        <option value="Hungary">Hungary</option>
+                                        <option value="Iceland">Iceland</option>
+                                        <option value="Ireland">Ireland</option>
+                                        <option value="Italy">Italy</option>
+                                        <option value="Kazakhstan">Kazakhstan</option>
+                                        <option value="Kosovo">Kosovo</option>
+                                        <option value="Lithuania">Lithuania</option>
+                                        <option value="Malta">Malta</option>
+                                        <option value="Moldova">Moldova</option>
+                                        <option value="Montenegro">Montenegro</option>
+                                        <option value="Netherlands">Netherlands</option>
+                                        <option value="North Macedonia">North Macedonia</option>
+                                        <option value="Norway">Norway</option>
+                                        <option value="Poland">Poland</option>
+                                        <option value="Portugal">Portugal</option>
+                                        <option value="Romania">Romania</option>
+                                        <option value="Russia">Russia</option>
+                                        <option value="Serbia">Serbia</option>
+                                        <option value="Slovakia">Slovakia</option>
+                                        <option value="Slovenia">Slovenia</option>
+                                        <option value="Spain">Spain</option>
+                                        <option value="Sweden">Sweden</option>
+                                        <option value="Switzerland">Switzerland</option>
+                                        <option value="Turkey">Turkey</option>
+                                        <option value="Tunisia">Tunisia</option>
+                                        <option value="Ukraine">Ukraine</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="State" class="acc-label">State</label>
+                                    <select asp-for="State" id="stateDropdown" class="form-select acc-select">
+                                        <option value="">Select State</option>
+                                    </select>
+                                </div>
+
+                                <input type="hidden" asp-for="StateCode" id="stateCodeInput" />
+
+                                
+
+                                <div class="col-md-6" id="postcodeWrapper">
+                                    <label asp-for="Postcode" class="acc-label">
+                                        <span>Post Code <span class="text-primary">(If Country is IN)</span></span>
+                                    </label>
+                                    <select asp-for="Postcode" id="postcodeDropdown" class="form-select acc-select">
+                                        <option value="">Select Postcode</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="City" class="acc-label">City</label>
+                                    <input asp-for="City" id="cityInput" class="form-control acc-input" readonly placeholder="Auto-fills from postcode" />
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="Phone" class="form-label">Phone</label>
-                            <input asp-for="Phone" type="tel" class="form-control" />
+
+                        <!-- COMMERCIAL, FREIGHT & TAX COMPLIANCE (ACTIVATION & EDIT) -->
+                        <div class="acc-section">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-receipt-cutoff"></i> Commercial, Freight &amp; Tax Information
+                                </h4>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label asp-for="PaymentTerm" class="acc-label">Payment Terms</label>
+                                    <select asp-for="PaymentTerm" class="form-select acc-select">
+                                        <option value="">-None-</option>
+                                        <option value="COD">COD</option>
+                                        <option value="ON B/L">ON B/L</option>
+                                        <option value="0 Days">0 Days</option>
+                                        <option value="15 Days">15 Days</option>
+                                        <option value="30 Days">30 Days</option>
+                                        <option value="45 Days">45 Days</option>
+                                        <option value="60 Days">60 Days</option>
+                                        <option value="75 Days">75 Days</option>
+                                        <option value="90 Days">90 Days</option>
+                                        <option value="120 Days">120 Days</option>
+                                        <option value="150 Days">150 Days</option>
+                                        <option value="180 Days">180 Days</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Structure" class="acc-label">Freight Terms</label>
+                                    <select asp-for="Structure" class="form-select acc-select">
+                                        <option value="">-- Select Freight Terms --</option>
+                                        <option value="COMPLIMENT">Free / Complimentary (COMPLIMENT)</option>
+                                        <option value="FR100%CUSG">Freight 100% by Customer (FR100%CUSG)</option>
+                                        <option value="FR100%PAID">Freight 100% by Customer -Paid (FR100%PAID)</option>
+                                        <option value="FR100COGST">Freight 100% by Company (FR100COGST)</option>
+                                        <option value="FR50%PAID">Freight 50-50 Paid (FR50%PAID)</option>
+                                        <option value="FR50%TOPAY">Freight 50-50 To-Pay (FR50%TOPAY)</option>
+                                        <option value="GST">GST</option>
+                                        <option value="GSTPIT">GSTPIT</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="currencyCodeInput" class="acc-label">
+                                        <span>Currency</span>
+                                        <span id="currencyHint" class="text-muted" style="font-size: 0.68rem;">Blank for IN</span>
+                                    </label>
+                                    <select id="currencyCodeInput" name="CurrencyCode" class="form-select acc-select">
+                                        <option value="">-- Select Currency --</option>
+                                        <option value="CAD" selected="@(currencyValue == "CAD")">CAD</option>
+                                        <option value="EUR" selected="@(currencyValue == "EUR")">EUR</option>
+                                        <option value="PESO" selected="@(currencyValue == "PESO")">Mexican Peso</option>
+                                        <option value="POUND" selected="@(currencyValue == "POUND")">POUND</option>
+                                        <option value="USD" selected="@(currencyValue == "USD")">USD</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="PanNo" class="acc-label">PAN No.</label>
+                                    <input asp-for="PanNo" class="form-control acc-input text-uppercase" maxlength="10" placeholder="e.g. ABCDE1234F" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="GSTRegistrationNo" class="acc-label">GST Registration No.</label>
+                                    <input asp-for="GSTRegistrationNo" class="form-control acc-input text-uppercase" maxlength="15" placeholder="e.g. 09ABCDE1234F1Z5" />
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="Email" class="form-label">Email</label>
-                            <input asp-for="Email" type="email" class="form-control" placeholder="contact@example.com" />
+                    }
+
+                    @* =====================================================================
+                       MODE 3: BUSINESS PROFILE & MODE 4: EDIT CUSTOMER
+                       ===================================================================== *@
+                    @if (isBusiness || isEdit)
+                    {
+                        <div class="acc-section">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-briefcase-fill"></i> Business Profile
+                                </h4>
+                                @if (!string.IsNullOrWhiteSpace(Model?.AccountName))
+                                {
+                                    <span class="badge bg-primary-subtle text-primary fw-bold px-3 py-2">@Model.AccountName</span>
+                                }
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label asp-for="CustomerChannel" class="acc-label">Customer Channel</label>
+                                    <select asp-for="CustomerChannel" class="form-select acc-select">
+                                        <option value="">-- Select Channel --</option>
+                                        <option value="Distribution">Distribution</option>
+                                        <option value="Wholesale">Wholesale</option>
+                                        <option value="Modern Trade">Modern Trade</option>
+                                        <option value="Online">Online</option>
+                                        <option value="D2C">D2C</option>
+                                        <option value="Special Sales">Special Sales</option>
+                                    </select>
+                                </div>
+
+                                <!-- MULTI-SELECT CHECKBOX DROPDOWN: CUSTOMER PROFILE ACTIVITY -->
+                                <div class="col-md-8">
+                                    <label class="acc-label">
+                                        <span>Customer Profile Activity <span class="text-primary">(Multi-Select)</span></span>
+                                        <span id="activityCountBadge" class="badge bg-primary-subtle text-primary">0 selected</span>
+                                    </label>
+                                    <input type="hidden" asp-for="CustomerActivity" id="customerActivityHidden" />
+
+                                    <div class="acc-multiselect" id="activityMultiselect">
+                                        <button type="button" class="acc-ms-trigger" id="activityDropdownBtn" aria-expanded="false">
+                                            <div class="acc-ms-tags" id="activityTagsContainer">
+                                                <span class="acc-ms-placeholder">-- Select Customer Profile Activity --</span>
+                                            </div>
+                                            <i class="bi bi-chevron-down text-muted"></i>
+                                        </button>
+
+                                        <div class="acc-ms-menu" id="activityDropdownMenu">
+                                            <div class="acc-ms-actions">
+                                                <span class="text-muted">Choose one or more activities</span>
+                                                <div>
+                                                    <button type="button" id="activitySelectAll">Select All</button>
+                                                    <span class="text-muted mx-1">|</span>
+                                                    <button type="button" id="activityClearAll">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div class="acc-ms-list" id="activityCheckboxList">
+                                                @foreach (var item in activityOptions)
+                                                {
+                                                    <label class="acc-ms-item">
+                                                        <input type="checkbox" class="activity-cb" value="@item" />
+                                                        <span>@item</span>
+                                                    </label>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="CustomerGeography" class="acc-label">Customer Geography</label>
+                                    <select asp-for="CustomerGeography" class="form-select acc-select">
+                                        <option value="">-- Select Geography --</option>
+                                        <option value="India North">India North</option>
+                                        <option value="India South">India South</option>
+                                        <option value="India East">India East</option>
+                                        <option value="India West">India West</option>
+                                        <option value="India Pan India">India Pan India</option>
+                                        <option value="South Asia">South Asia</option>
+                                        <option value="South East Asia">South East Asia</option>
+                                        <option value="Middle East">Middle East</option>
+                                        <option value="East Africa">East Africa</option>
+                                        <option value="West Africa">West Africa</option>
+                                        <option value="South Africa">South Africa</option>
+                                        <option value="Eastern Europe">Eastern Europe</option>
+                                        <option value="Western Europe">Western Europe</option>
+                                        <option value="North America">North America</option>
+                                        <option value="Latin America">Latin America</option>
+                                        <option value="Australia">Australia</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="CustomerProductProfile" class="acc-label">Product Profile</label>
+                                    <select asp-for="CustomerProductProfile" class="form-select acc-select">
+                                        <option value="">-- Select Profile --</option>
+                                        <option value="Baby">Baby</option>
+                                        <option value="Books">Books</option>
+                                        <option value="Games">Games</option>
+                                        <option value="Puzzles">Puzzles</option>
+                                        <option value="Craft">Craft</option>
+                                        <option value="Club">Club</option>
+                                        <option value="Adult Books">Adult Books</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Website" class="acc-label">Website</label>
+                                    <input asp-for="Website" class="form-control acc-input" placeholder="https://..." />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="NoBranchesOutlets" class="acc-label">No. Branches / Outlets</label>
+                                    <input asp-for="NoBranchesOutlets" type="number" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="CompanyRegNoCIN" class="acc-label">Company Reg No (CIN)</label>
+                                    <input asp-for="CompanyRegNoCIN" class="form-control acc-input text-uppercase" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="YearlyBusinessExpected" class="acc-label">Yearly Business Expected</label>
+                                    <input asp-for="YearlyBusinessExpected" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="YearsInOperation" class="acc-label">Years in Operation</label>
+                                    <input asp-for="YearsInOperation" type="number" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="FrequencyOfOrder" class="acc-label">Frequency of Order</label>
+                                    <input asp-for="FrequencyOfOrder" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="InitialOrderValue" class="acc-label">Initial Order Value</label>
+                                    <input asp-for="InitialOrderValue" type="number" step="0.01" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="Balance" class="acc-label">Balance</label>
+                                    <input asp-for="Balance" type="number" step="0.01" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="DivisionCode" class="acc-label">Division Code</label>
+                                    <input asp-for="DivisionCode" class="form-control acc-input" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="CustomerZone" class="acc-label">Customer Zone</label>
+                                    <input asp-for="CustomerZone" class="form-control acc-input" />
+                                </div>
+
+                                @if (isBusiness)
+                                {
+                                    <div class="col-md-4">
+                                        <label asp-for="PanNo" class="acc-label">PAN No.</label>
+                                        <input asp-for="PanNo" class="form-control acc-input text-uppercase" />
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label asp-for="GSTRegistrationNo" class="acc-label">GST Registration No.</label>
+                                        <input asp-for="GSTRegistrationNo" class="form-control acc-input text-uppercase" />
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label asp-for="StateCode" class="acc-label">State Code</label>
+                                        <input asp-for="StateCode" class="form-control acc-input" />
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label asp-for="PaymentTerm" class="acc-label">Payment Term</label>
+                                        <select asp-for="PaymentTerm" class="form-select acc-select">
+                                            <option value="">-None-</option>
+                                            <option value="COD">COD</option>
+                                            <option value="ON B/L">ON B/L</option>
+                                            <option value="0 Days">0 Days</option>
+                                            <option value="15 Days">15 Days</option>
+                                            <option value="30 Days">30 Days</option>
+                                            <option value="45 Days">45 Days</option>
+                                            <option value="60 Days">60 Days</option>
+                                            <option value="75 Days">75 Days</option>
+                                            <option value="90 Days">90 Days</option>
+                                            <option value="120 Days">120 Days</option>
+                                            <option value="150 Days">150 Days</option>
+                                            <option value="180 Days">180 Days</option>
+                                        </select>
+                                    </div>
+                                }
+
+                                <!-- ATTACH AGREEMENT BUTTON -->
+                                <div class="col-12 mt-3">
+                                    <label class="acc-label">Partner Agreement Document</label>
+                                    <div class="acc-upload-box">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="rounded-3 bg-primary-subtle text-primary d-grid place-items-center" style="width: 42px; height: 42px;">
+                                                <i class="bi bi-file-earmark-check-fill fs-5"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.88rem;" id="agreementFileNameDisplay">
+                                                    @(!string.IsNullOrWhiteSpace(Model?.AttachmentFileName)
+                                                        ? $"Current Agreement: {Model.AttachmentFileName}"
+                                                        : "No agreement file attached yet")
+                                                </div>
+                                                <small class="text-muted">Upload signed PDF, DOC, DOCX, or scanned image agreement</small>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="file" name="attachmentFile" id="attachmentFileInput" class="d-none" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" />
+                                            <label for="attachmentFileInput" class="acc-btn-attach mb-0">
+                                                <i class="bi bi-paperclip text-primary fs-6"></i> Attach Agreement
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label asp-for="CustomerRelationship" class="form-label">Customer Relationship</label>
-                            <select asp-for="CustomerRelationship" class="form-select">
-                                <option value="">-None-</option>
-                                <option value="Primary">Primary</option>
-                                <option value="Secondary">Secondary</option>
-                                <option value="Potential">Potential</option>
-                            </select>
+                    }
+
+                    @* =====================================================================
+                       MODE 4: EDIT CUSTOMER (INTERNAL INFORMATION)
+                       ===================================================================== *@
+                    @if (isEdit)
+                    {
+                        <div class="acc-section-tinted">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-shield-lock-fill"></i> Internal Information
+                                </h4>
+                                <span class="text-muted small fw-semibold">Read-only system fields</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label asp-for="Location" class="acc-label">Location</label>
+                                    <input asp-for="Location" class="form-control acc-input" readonly />
+                                </div>
+                                <div class="col-md-4">
+                                    <label asp-for="SalespersonCode" class="acc-label">Salesperson Code</label>
+                                    <input asp-for="SalespersonCode" class="form-control acc-input" readonly />
+                                </div>
+                            </div>
                         </div>
-                       
-                        <div class="col-12">
-                            <label asp-for="Description" class="form-label">Description</label>
-                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Add notes about this account..."></textarea>
-                        </div>
+                    }
+
+                    <!-- FORM FOOTER -->
+                    <div class="acc-footer">
+                        <a asp-action="Index" class="acc-btn-cancel">Cancel</a>
+                        <button type="submit" class="acc-btn-submit">
+                            <i class="bi @(isActivation ? "bi-send-fill" : "bi-check2-circle")"></i>
+                            @submitLabel
+                        </button>
                     </div>
-                </div>
-
-                <div class="form-section-alt">
-                    <h4 class="section-title">Address Details</h4>
-                    <div class="row g-3">
-                        <div class="col-12">
-                            <label asp-for="Address" class="form-label">Address 1</label>
-                            <input asp-for="Address" class="form-control" />
-                        </div>
-                        <div class="col-12">
-                            <label asp-for="Address2" class="form-label">Address 2</label>
-                            <input asp-for="Address2" class="form-control" />
-                        </div>
-
-                     
-
-                        <div class="col-md-12">
-                            <label asp-for="Country" class="form-label">Country</label>
-                            <select asp-for="Country" id="countryDropdown" class="form-select">
-                                <option value="">-- Select Country --</option>
-
-                                <option value="India">India</option>
-                                <option value="USA">United States</option>
-                                <option value="UK">United Kingdom</option>
-                                <option value="AUS">Australia</option>
-                                <option value="CAN">Canada</option>
-                                <option value="NZ">New Zealand</option>
-                                <option value="UAE">United Arab Emirates</option>
-
-                                <option value="Algeria">Algeria</option>
-                                <option value="Armenia">Armenia</option>
-                                <option value="Azerbaijan">Azerbaijan</option>
-                                <option value="Belgium">Belgium</option>
-                                <option value="Bulgaria">Bulgaria</option>
-                                <option value="Czech Republic">Czech Republic</option>
-                                <option value="Denmark">Denmark</option>
-                                <option value="Estonia">Estonia</option>
-                                <option value="France">France</option>
-                                <option value="Georgia">Georgia</option>
-                                <option value="Germany">Germany</option>
-                                <option value="Greece">Greece</option>
-                                <option value="Hong Kong">Hong Kong</option>
-                                <option value="Hungary">Hungary</option>
-                                <option value="Iceland">Iceland</option>
-                                <option value="Ireland">Ireland</option>
-                                <option value="Italy">Italy</option>
-                                <option value="Kazakhstan">Kazakhstan</option>
-                                <option value="Kosovo">Kosovo</option>
-                                <option value="Lithuania">Lithuania</option>
-                                <option value="Malta">Malta</option>
-                                <option value="Moldova">Moldova</option>
-                                <option value="Montenegro">Montenegro</option>
-                                <option value="Netherlands">Netherlands</option>
-                                <option value="North Macedonia">North Macedonia</option>
-                                <option value="Norway">Norway</option>
-                                <option value="Poland">Poland</option>
-                                <option value="Portugal">Portugal</option>
-                                <option value="Romania">Romania</option>
-                                <option value="Russia">Russia</option>
-                                <option value="Serbia">Serbia</option>
-                                <option value="Slovakia">Slovakia</option>
-                                <option value="Slovenia">Slovenia</option>
-                                <option value="Spain">Spain</option>
-                                <option value="Sweden">Sweden</option>
-                                <option value="Switzerland">Switzerland</option>
-                                <option value="Turkey">Turkey</option>
-                                <option value="Tunisia">Tunisia</option>
-                                <option value="Ukraine">Ukraine</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="State" class="form-label">State</label>
-                            <select asp-for="State" id="stateDropdown" class="form-select">
-                                <option value="">Select State</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Postcode" class="form-label">Postcode</label>
-                            <select asp-for="Postcode" id="postcodeDropdown" class="form-select">
-                                <option value="">Select Postcode</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="City" class="form-label">City</label>
-                            <input asp-for="City" id="cityInput" class="form-control" readonly placeholder="Auto-fills from postcode" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-section">
-                    <h4 class="section-title">Business Profile</h4>
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <label asp-for="CustomerChannel" class="form-label">Customer Channel</label>
-                            <select asp-for="CustomerChannel" class="form-select">
-                                <option value="">-- Select Channel --</option>
-                                <option value="Distribution">Distribution</option>
-                                <option value="Wholesale">Wholesale</option>
-                                <option value="Modern Trade">Modern Trade</option>
-                                <option value="Online">Online</option>
-                                <option value="D2C">D2C</option>
-                                <option value="Special Sales">Special Sales</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="CustomerActivity" class="form-label">Customer Activity</label>
-                            <select asp-for="CustomerActivity" class="form-select">
-                                <option value="">-- Select Activity --</option>
-                                <option value="Bookshop">Bookshop</option>
-                                <option value="Toy Shop">Toy Shop</option>
-                                <option value="Baby Shop">Baby Shop</option>
-                                <option value="Multi Department Store">Multi Department Store</option>
-                                <option value="Library Supplier">Library Supplier</option>
-                                <option value="Reseller">Reseller</option>
-                                <option value="Exporter">Exporter</option>
-                                <option value="School">School</option>
-                                <option value="Institution">Institution</option>
-                                <option value="Online Store">Online Store</option>
-                                <option value="Quick Commerce">Quick Commerce</option>
-                                <option value="Pegasus4Kids">Pegasus4Kids</option>
-                                <option value="Publisher / Brand">Publisher / Brand</option>
-                                <option value="Play Area">Play Area</option>
-                                <option value="Book Fair Exhibitor">Book Fair Exhibitor</option>
-                                <option value="School Fair Exhibitor">School Fair Exhibitor</option>
-                                <option value="Non-Profit">Non-Profit</option>
-                                <option value="Influencer">Influencer</option>
-                                <option value="Direct Marketing Company">Direct Marketing Company</option>
-                                <option value="Gift Shop">Gift Shop</option>
-                                <option value="School Supplier">School Supplier</option>
-                                <option value="Online Marketplace">Online Marketplace</option>
-                                <option value="Agent">Agent</option>
-                                <option value="Supermarket">Supermarket</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="CustomerGeography" class="form-label">Customer Geography</label>
-                            <select asp-for="CustomerGeography" class="form-select">
-                                <option value="">-- Select Geography --</option>
-                                <option value="India North">India North</option>
-                                <option value="India South">India South</option>
-                                <option value="India East">India East</option>
-                                <option value="India West">India West</option>
-                                <option value="India Pan India">India Pan India</option>
-                                <option value="South Asia">South Asia</option>
-                                <option value="South East Asia">South East Asia</option>
-                                <option value="Middle East">Middle East</option>
-                                <option value="East Africa">East Africa</option>
-                                <option value="West Africa">West Africa</option>
-                                <option value="South Africa">South Africa</option>
-                                <option value="Eastern Europe">Eastern Europe</option>
-                                <option value="Western Europe">Western Europe</option>
-                                <option value="North America">North America</option>
-                                <option value="Latin America">Latin America</option>
-                                <option value="Australia">Australia</option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label asp-for="CustomerProductProfile" class="form-label">Product Profile</label>
-                            <select asp-for="CustomerProductProfile" class="form-select">
-                                <option value="">-- Select Profile --</option>
-                                <option value="Baby">Baby</option>
-                                <option value="Books">Books</option>
-                                <option value="Games">Games</option>
-                                <option value="Puzzles">Puzzles</option>
-                                <option value="Craft">Craft</option>
-                                <option value="Club">Club</option>
-                                <option value="Adult Books">Adult Books</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Website" class="form-label">Website</label>
-                            <input asp-for="Website" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="NoBranchesOutlets" class="form-label">No. Branches / Outlets</label>
-                            <input asp-for="NoBranchesOutlets" type="number" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="PanNo" class="form-label">PAN No.</label>
-                            <input asp-for="PanNo" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="CompanyRegNoCIN" class="form-label">Company Reg No (CIN)</label>
-                            <input asp-for="CompanyRegNoCIN" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="GSTRegistrationNo" class="form-label">GST Registration No.</label>
-                            <input asp-for="GSTRegistrationNo" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="YearlyBusinessExpected" class="form-label">Yearly Business Expected</label>
-                            <input asp-for="YearlyBusinessExpected" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="YearsInOperation" class="form-label">Years in Operation</label>
-                            <input asp-for="YearsInOperation" type="number" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="StateCode" class="form-label">State Code</label>
-                            <input asp-for="StateCode" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="FrequencyOfOrder" class="form-label">Frequency of Order</label>
-                            <input asp-for="FrequencyOfOrder" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="InitialOrderValue" class="form-label">Initial Order Value</label>
-                            <input asp-for="InitialOrderValue" type="number" step="0.01" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="PaymentTerm" class="form-label">Payment Term</label>
-                            <select asp-for="PaymentTerm" class="form-select">
-                                <option value="">-None-</option>
-                                <option value="COD">COD</option>
-                                <option value="ON B/L">ON B/L</option>
-                                <option value="0 Days">0 Days</option>
-                                <option value="15 Days">15 Days</option>
-                                <option value="30 Days">30 Days</option>
-                                <option value="45 Days">45 Days</option>
-                                <option value="60 Days">60 Days</option>
-                                <option value="75 Days">75 Days</option>
-                                <option value="90 Days">90 Days</option>
-                                <option value="120 Days">120 Days</option>
-                                <option value="150 Days">150 Days</option>
-                                <option value="180 Days">180 Days</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="Balance" class="form-label">Balance</label>
-                            <input asp-for="Balance" type="number" step="0.01" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="DivisionCode" class="form-label">Division Code</label>
-                            <input asp-for="DivisionCode" class="form-control" />
-                        </div>
-                        <div class="col-md-4">
-                            <label asp-for="CustomerZone" class="form-label">Customer Zone</label>
-                            <input asp-for="CustomerZone" class="form-control" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-section-alt">
-                    <h4 class="section-title">Internal Information</h4>
-                    <p class="text-muted small mb-3 fw-bold">These fields are populated internally and cannot be manually edited.</p>
-                    <div class="row g-3">
-                       
-                        <div class="col-md-3">
-                            <label asp-for="Location" class="form-label">Location</label>
-                            <input asp-for="Location" class="form-control" readonly />
-                        </div>
-                     
-                        <div class="col-md-3">
-                            <label asp-for="SalespersonCode" class="form-label">Salesperson Code</label>
-                            <input asp-for="SalespersonCode" class="form-control" readonly />
-                        </div>
-                    </div>
-                </div>
-
-             
-
-                <div class="d-flex justify-content-end gap-3 mt-4 pt-3 border-top">
-                    <a asp-action="Index" class="btn btn-cancel text-decoration-none">Cancel</a>
-                    <button type="submit" class="btn btn-save d-flex align-items-center gap-2">
-                        <img src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Sparkles/3D/sparkles_3d.png" alt="Sparkles" style="width: 20px; height: 20px;" />
-                        Save Account
-                    </button>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script>
         $(document).ready(function () {
-            $.getJSON('@Url.Action("GetUsers", "Account")', function (data) {
-                $.each(data, function (index, item) {
-                    $('#accountOwnerDropdown').append('<option value="' + item.fullName + '">' + item.fullName + '</option>');
-                });
-            });
+            const currentMode = '@mode';
 
-            $('#countryDropdown').change(function () {
-                var country = $(this).val();
-                $('#stateDropdown').empty().append('<option value="">Select State</option>');
-                $('#postcodeDropdown').empty().append('<option value="">Select Postcode</option>');
-                $('#cityInput').val('');
+            // =========================================================================
+            // 1. PHONE OR EMAIL MANDATORY VALIDATION (CREATE & EDIT MODES)
+            // =========================================================================
+            const $phone = $('#phoneInput');
+            const $email = $('#emailInput');
+            const $contactBox = $('#contactRequirementBox');
+            const $contactBadge = $('#contactStatusBadge');
+            const $contactErr = $('#contactClientError');
 
-                if (country) {
-                    $.getJSON('@Url.Action("GetStates", "Account")', { country: country }, function (data) {
-                        $.each(data, function (index, item) {
-                            $('#stateDropdown').append('<option value="' + item + '">' + item + '</option>');
-                        });
-                    });
-                }
-            });
+            function evaluateContactRequirement(showErrorIfMissing = false) {
+                if (!$contactBox.length) return true;
 
-            $('#stateDropdown').change(function () {
-                var state = $(this).val();
-                $('#postcodeDropdown').empty().append('<option value="">Select Postcode</option>');
-                $('#cityInput').val('');
+                const hasPhone = ($phone.val() || '').trim().length > 0;
+                const hasEmail = ($email.val() || '').trim().length > 0;
+                const satisfied = hasPhone || hasEmail;
 
-                if (state) {
-                    $.getJSON('@Url.Action("GetPostcodes", "Account")', { state: state }, function (data) {
-                        $.each(data, function (index, item) {
-                            $('#postcodeDropdown').append('<option value="' + item + '">' + item + '</option>');
-                        });
-                    });
-                }
-            });
-
-            $('#postcodeDropdown').change(function () {
-                var postcode = $(this).val();
-                if (postcode) {
-                    $.getJSON('@Url.Action("GetCity", "Account")', { postcode: postcode }, function (data) {
-                        $('#cityInput').val(data);
-                    });
+                $contactBox.toggleClass('is-satisfied', satisfied);
+                if (satisfied) {
+                    $contactBox.removeClass('is-error');
+                    $contactErr.addClass('d-none');
+                    $contactBadge.html('<i class="bi bi-check-circle-fill"></i> Contact requirement met');
                 } else {
-                    $('#cityInput').val('');
+                    $contactBadge.html('<i class="bi bi-info-circle-fill"></i> Either Phone or Email is mandatory');
+                    if (showErrorIfMissing) {
+                        $contactBox.addClass('is-error');
+                        $contactErr.removeClass('d-none');
+                    }
+                }
+                return satisfied;
+            }
+
+            if ($contactBox.length) {
+                evaluateContactRequirement(false);
+                $phone.on('input change', () => evaluateContactRequirement(false));
+                $email.on('input change', () => evaluateContactRequirement(false));
+            }
+
+            // =========================================================================
+            // 2. COUNTRY (IN) -> STATE -> STATE CODE -> POSTCODE -> CITY CASCADING
+            // =========================================================================
+            const initialCountry = '@Html.Raw((Model?.Country ?? "").Replace("'", "\\'"))';
+            const initialState = '@Html.Raw((Model?.State ?? "").Replace("'", "\\'"))';
+            const initialPostcode = '@Html.Raw((Model?.Postcode ?? "").Replace("'", "\\'"))';
+            const initialCity = '@Html.Raw((Model?.City ?? "").Replace("'", "\\'"))';
+
+            const indianGstStateCodes = {
+                "jammu and kashmir": "01", "himachal pradesh": "02", "punjab": "03",
+                "chandigarh": "04", "uttarakhand": "05", "haryana": "06",
+                "delhi": "07", "rajasthan": "08", "uttar pradesh": "09",
+                "bihar": "10", "sikkim": "11", "arunachal pradesh": "12",
+                "nagaland": "13", "manipur": "14", "mizoram": "15",
+                "tripura": "16", "meghalaya": "17", "assam": "18",
+                "west bengal": "19", "jharkhand": "20", "odisha": "21",
+                "chhattisgarh": "22", "madhya pradesh": "23", "gujarat": "24",
+                "dadra and nagar haveli and daman and diu": "26", "maharashtra": "27",
+                "andhra pradesh": "37", "karnataka": "29", "goa": "30",
+                "lakshadweep": "31", "kerala": "32", "tamil nadu": "33",
+                "puducherry": "34", "andaman and nicobar islands": "35",
+                "telangana": "36", "ladakh": "38"
+            };
+
+            function isCountryIndia(val) {
+                if (!val) return false;
+                const v = val.trim().toLowerCase();
+                return v === 'india' || v === 'in';
+            }
+
+                         function applyCountryRules(countryVal) {
+            const isIN = isCountryIndia(countryVal);
+            const $currency = $('#currencyCodeInput');
+            const $currencyHint = $('#currencyHint');
+            const $postcodeWrapper = $('#postcodeWrapper');
+            const $city = $('#cityInput');
+
+            // Keep Currency dropdown visible even when Country is IN / India
+            $currency.closest('.col-md-4').show();
+
+            if (isIN) {
+                // BC requires Currency_Code to be blank for IN (remove .prop('disabled', true) if you want it selectable)
+                $currency.val('').prop('disabled', true);
+                $currencyHint.text('Blank for India (IN)');
+                $postcodeWrapper.show();
+                $city.prop('readonly', true).attr('placeholder', 'Auto-fills from postcode');
+            } else {
+                $currency.prop('disabled', false);
+                $currencyHint.text(countryVal ? 'Select currency' : 'Blank for IN');
+                if (currentMode === 'activation') {
+                    $postcodeWrapper.toggle(!countryVal);
+                }
+                $city.prop('readonly', false).attr('placeholder', 'Enter city');
+            }
+        }
+
+            if ($('#countryDropdown').length) {
+                // Default to India in Activation mode if Country isn't set yet
+                if (!initialCountry && currentMode === 'activation') {
+                    $('#countryDropdown').val('India');
+                }
+
+                let isInitialLoad = true;
+
+                $('#countryDropdown').on('change', function () {
+                    const country = $(this).val();
+                    applyCountryRules(country);
+
+                    $('#stateDropdown').empty().append('<option value="">Select State</option>');
+                    $('#postcodeDropdown').empty().append('<option value="">Select Postcode</option>');
+                    if (!isInitialLoad) {
+                        $('#cityInput').val('');
+                        $('#stateCodeInput').val('');
+                    }
+
+                    if (country) {
+                        $.getJSON('@Url.Action("GetStates", "Account")', { country: country }, function (data) {
+                            $.each(data || [], function (index, item) {
+                                $('#stateDropdown').append($('<option>', { value: item, text: item }));
+                            });
+
+                            if (isInitialLoad && initialState) {
+                                $('#stateDropdown').val(initialState).trigger('change');
+                            } else {
+                                isInitialLoad = false;
+                            }
+                        });
+                    } else {
+                        isInitialLoad = false;
+                    }
+                });
+
+                       $('#stateDropdown').on('change', function () {
+            const state = $(this).val();
+            const country = $('#countryDropdown').val();
+
+            // Auto-populate 2-letter State_Code (AP, UP, etc.) from Postcodes table
+            if (isCountryIndia(country) && state) {
+                $.getJSON('@Url.Action("GetStateCode", "Account")', { state: state }, function (code) {
+                    $('#stateCodeInput').val(code || '');
+                });
+            } else {
+                $('#stateCodeInput').val('');
+            }
+
+            $('#postcodeDropdown').empty().append('<option value="">Select Postcode</option>');
+            if (!isInitialLoad) {
+                $('#cityInput').val('');
+            }
+
+            if (state) {
+                $.getJSON('@Url.Action("GetPostcodes", "Account")', { state: state }, function (data) {
+                    $.each(data || [], function (index, item) {
+                        $('#postcodeDropdown').append($('<option>', { value: item, text: item }));
+                    });
+
+                    if (isInitialLoad && initialPostcode) {
+                        $('#postcodeDropdown').val(initialPostcode).trigger('change');
+                    } else {
+                        isInitialLoad = false;
+                    }
+                });
+            } else {
+                isInitialLoad = false;
+            }
+        });
+
+                $('#postcodeDropdown').on('change', function () {
+                    const postcode = $(this).val();
+                    if (postcode) {
+                        $.getJSON('@Url.Action("GetCity", "Account")', { postcode: postcode }, function (data) {
+                            $('#cityInput').val(data || (isInitialLoad ? initialCity : ''));
+                            isInitialLoad = false;
+                        });
+                    } else {
+                        if (!isInitialLoad) $('#cityInput').val('');
+                        isInitialLoad = false;
+                    }
+                });
+
+                // Trigger initial cascade
+                $('#countryDropdown').trigger('change');
+            }
+
+            // =========================================================================
+            // 3. MULTI-SELECT CHECKBOX DROPDOWN (CUSTOMER PROFILE ACTIVITY)
+            // =========================================================================
+            const $msRoot = $('#activityMultiselect');
+            if ($msRoot.length) {
+                const $btn = $('#activityDropdownBtn');
+                const $menu = $('#activityDropdownMenu');
+                const $hidden = $('#customerActivityHidden');
+                const $tags = $('#activityTagsContainer');
+                const $badge = $('#activityCountBadge');
+                const $list = $('#activityCheckboxList');
+
+                function syncActivityUI() {
+                    const selected = [];
+                    $list.find('.activity-cb').each(function () {
+                        const checked = $(this).is(':checked');
+                        $(this).closest('.acc-ms-item').toggleClass('is-checked', checked);
+                        if (checked) selected.push($(this).val());
+                    });
+
+                    $hidden.val(selected.join(', '));
+                    $badge.text(selected.length + ' selected');
+
+                    if (selected.length === 0) {
+                        $tags.html('<span class="acc-ms-placeholder">-- Select Customer Profile Activity --</span>');
+                    } else {
+                        const chips = selected.map(val =>
+                            `<span class="acc-ms-tag">${$('<div>').text(val).html()}
+                                <button type="button" class="remove-activity-tag" data-val="${$('<div>').text(val).html()}" aria-label="Remove ${val}">&times;</button>
+                            </span>`
+                        ).join('');
+                        $tags.html(chips);
+                    }
+                }
+
+                // Hydrate saved comma-separated values from Model.CustomerActivity
+                const existingRaw = ($hidden.val() || '').trim();
+                if (existingRaw) {
+                    const existingItems = existingRaw.split(',').map(x => x.trim()).filter(Boolean);
+                    existingItems.forEach(val => {
+                        let $match = $list.find('.activity-cb').filter(function () {
+                            return $(this).val().toLowerCase() === val.toLowerCase();
+                        });
+                        if ($match.length) {
+                            $match.prop('checked', true);
+                        } else {
+                            // Preserve any custom legacy activity value
+                            const safeVal = $('<div>').text(val).html();
+                            $list.append(`<label class="acc-ms-item is-checked"><input type="checkbox" class="activity-cb" value="${safeVal}" checked /><span>${safeVal}</span></label>`);
+                        }
+                    });
+                }
+                syncActivityUI();
+
+                $btn.on('click', function (e) {
+                    if ($(e.target).closest('.remove-activity-tag').length) return;
+                    const open = !$menu.hasClass('is-open');
+                    $menu.toggleClass('is-open', open);
+                    $btn.attr('aria-expanded', String(open));
+                });
+
+                $tags.on('click', '.remove-activity-tag', function (e) {
+                    e.stopPropagation();
+                    const val = $(this).data('val');
+                    $list.find('.activity-cb').filter(function () { return $(this).val() === val; }).prop('checked', false);
+                    syncActivityUI();
+                });
+
+                $list.on('change', '.activity-cb', syncActivityUI);
+
+                $('#activitySelectAll').on('click', function () {
+                    $list.find('.activity-cb').prop('checked', true);
+                    syncActivityUI();
+                });
+
+                $('#activityClearAll').on('click', function () {
+                    $list.find('.activity-cb').prop('checked', false);
+                    syncActivityUI();
+                });
+
+                $(document).on('pointerdown', function (e) {
+                    if (!$msRoot[0].contains(e.target)) {
+                        $menu.removeClass('is-open');
+                        $btn.attr('aria-expanded', 'false');
+                    }
+                });
+            }
+
+            // =========================================================================
+            // 4. ATTACH AGREEMENT FILE PREVIEW
+            // =========================================================================
+            $('#attachmentFileInput').on('change', function () {
+                const file = this.files && this.files[0];
+                if (file) {
+                    const sizeKb = Math.max(1, Math.round(file.size / 1024));
+                    $('#agreementFileNameDisplay').html(
+                        `<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Selected: ${$('<div>').text(file.name).html()} (${sizeKb} KB)</span>`
+                    );
                 }
             });
 
-            $('#countryDropdown').trigger('change');
+            // =========================================================================
+            // 5. FORM SUBMIT GUARD
+            // =========================================================================
+            $('#accountUnifiedForm').on('submit', function (e) {
+                let valid = true;
+
+                const $accName = $('#accountNameInput');
+                if ($accName.length && !($accName.val() || '').trim()) {
+                    $accName.addClass('is-invalid').focus();
+                    valid = false;
+                } else {
+                    $accName.removeClass('is-invalid');
+                }
+
+                if ($contactBox.length && !evaluateContactRequirement(true)) {
+                    valid = false;
+                }
+
+                // Ensure CurrencyCode is strictly blank if Country is India/IN
+                if (isCountryIndia($('#countryDropdown').val())) {
+                    $('#currencyCodeInput').val('');
+                }
+
+                if (!valid) {
+                    e.preventDefault();
+                }
+            });
         });
     </script>
 }

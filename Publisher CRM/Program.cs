@@ -5,6 +5,7 @@ using Publisher_CRM.Controllers;
 using Publisher_CRM.Data;
 using Publisher_CRM.Models;
 using Microsoft.AspNetCore.DataProtection;
+using Publisher_CRM.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +44,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 // Your custom Hierarchy Service MUST be here
 builder.Services.AddScoped<IHierarchyService, HierarchyService>();
+
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<BcSalespersonSyncService>();
+builder.Services.AddHostedService<BcSalespersonBackgroundWorker>();
+builder.Services.AddScoped<IBusinessCentralSyncService, BusinessCentralSyncService>();
+
+
 
 // =================================================================
 // THE LOCK: DO NOT PUT ANY "builder.Services" BELOW THIS LINE
