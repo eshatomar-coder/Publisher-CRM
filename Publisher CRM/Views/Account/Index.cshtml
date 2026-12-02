@@ -375,6 +375,11 @@
     color: #0369a1 !important;
 }
 
+.cm-pill-pending-agreement {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+}
+
     .cm-filter-head {
         display: none;
         align-items: center;
@@ -2169,15 +2174,19 @@
             <label class="cm-filter-search"><i class="bi bi-search"></i><input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" /></label>
             <div class="cm-filter-body" id="cmFilterBody">
                 <details class="cm-filter-section" data-filter-section="type" id="cmCustomerTypeSection" open>
-                    <summary>Customer Type <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options">
-                        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Customer" />Customer</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Prospect" />Prospect</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Partner" />Partner</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Other" />Other</label>
-                        <div class="cm-filter-note" id="cmCustomerTypeHelp" hidden>Customer Type requires the customerType field in GetAccountsList.</div>
-                    </div>
-                </details>
+    <summary>Customer Type <i class="bi bi-chevron-up"></i></summary>
+    <div class="cm-filter-options">
+        <label class="cm-choice">
+            <input type="checkbox" name="cmCustomerType" value="Customer" id="cmCustomerCheck" />Customer
+        </label>
+        <input type="search" id="cmCustomerNameFilter" class="cm-date cm-hidden" placeholder="Search customer name..." autocomplete="off" />
+
+        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Prospect" />Prospect</label>
+        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Partner" />Partner</label>
+        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Other" />Other</label>
+        <div class="cm-filter-note" id="cmCustomerTypeHelp" hidden>Customer Type requires the customerType field in GetAccountsList.</div>
+    </div>
+</details>
                 <details class="cm-filter-section" data-filter-section="status" open>
                     <summary> Status <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options">
@@ -2199,22 +2208,16 @@
                     <label class="cm-choice mt-2" for="cmEndDate">To</label><input id="cmEndDate" type="date" class="cm-date" />
                     <div class="cm-filter-note mt-2" id="cmCreatedDateHelp" hidden>Created Date requires a createdAt field in GetAccountsList.</div>
                 </details>
-                <details class="cm-filter-section" data-filter-section="accountstatus" open>
-
-                    <div class="cm-filter-options">
-    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
-    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Open" /><span class="cm-dot" style="background:#0284c7"></span>Open</label>
-    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Hold" /><span class="cm-dot" style="background:#f03c54"></span>Hold</label>
-    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending" /><span class="cm-dot" style="background:#0754f8"></span>Pending</label>
-    <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
-</div>
-                    <summary>Account Status <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options">
-                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Hold" /><span class="cm-dot" style="background:#f03c54"></span>Hold</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending" /><span class="cm-dot" style="background:#0754f8"></span>Pending</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
-                    </div>
-                </details>
+              <details class="cm-filter-section" data-filter-section="accountstatus" open>
+    <summary>Account Status <i class="bi bi-chevron-up"></i></summary>
+    <div class="cm-filter-options">
+        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Open" /><span class="cm-dot" style="background:#0284c7"></span>Open</label>
+        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
+        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Approval" /><span class="cm-dot" style="background:#0754f8"></span>Pending Approval</label>
+        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Agreement" /><span class="cm-dot" style="background:#d97706"></span>Pending Agreement</label>
+        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
+    </div>
+</details>
                 <details class="cm-filter-section" data-filter-section="source">
                     <summary>Source <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="cmSourceOptions"><span class="cm-ellipsis" style="font-size:11px">Loading sources...</span></div>
@@ -2310,7 +2313,11 @@
             const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
             const numberFmt = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const allStatuses = ['Potential', 'Active', 'In-Active', 'Dormant', 'New', 'Closed'];
-            const state = { rows: [], tab: 'All', table: null, selected: new Set(), panelAccountId: null, filter: { status: [], accountStatus: [], owner: [], source: [], type: [], start: '', end: '' }, currentMode: 'auto', busy: false };
+         const state = {
+    rows: [], tab: 'All', table: null, selected: new Set(), panelAccountId: null,
+    filter: { status: [], accountStatus: [], owner: [], source: [], type: [], customerName: '', start: '', end: '' },
+    currentMode: 'auto', busy: false
+};
             const $table = $('#cmTable');
             let searchTimer;
             let toastTimer;
@@ -2324,66 +2331,88 @@
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
             function truthy(v) { return v === true || v === 1 || ['1', 'true', 'yes'].includes(s(v).toLowerCase()); }
             function canonStatus(v) { const val = s(v).toLowerCase().replace(/[\s_-]/g, ''); const options = { potential: 'Potential', active: 'Active', inactive: 'In-Active', dormant: 'Dormant', new: 'New', closed: 'Closed' }; return options[val] || 'Potential'; }
-          function canonAccountStatus(v) {
-    const val = s(v).trim().toLowerCase();
-    if (val === 'potential') return 'Potential';
+         function canonAccountStatus(v) {
+    const raw = s(v).trim();
+    const val = raw.toLowerCase();
     if (val === 'open') return 'Open';
-    if (val === 'hold') return 'Hold';
     if (val === 'approved') return 'Approved';
-    return 'Pending';
+    if (val === 'pending approval' || val === 'pending approved' || val === 'pending') return 'Pending Approval';
+    if (val === 'pending agreement') return 'Pending Agreement';
+    if (val === 'potential') return 'Potential';
+    return raw || 'Potential';
 }
             function toDate(v) { if (!v) return null; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !v.endsWith('Z') && !/[+-]\d\d:\d\d$/.test(v)) { v += 'Z'; } const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; }
             function dateLabel(v) { const d = toDate(v); return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d) : '—'; }
             function toDateYmd(v) { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
             function urlWithId(url, id, parameter = 'accountId') { const joiner = url.includes('?') ? '&' : '?'; return url + joiner + encodeURIComponent(parameter) + '=' + encodeURIComponent(s(id)); }
             function editUrl(row) { return E.edit.replace(/\/$/, '') + '/' + encodeURIComponent(row.accountId); }
-            function normalizeRow(raw) {
-                const accountId = first(raw, ['accountId', 'AccountId', 'id', 'Id']);
-                const source = txt(raw, ['source', 'Source']);
-                const status = canonStatus(first(raw, ['status', 'Status'], 'Potential'));
-                const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Pending');
-                const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
-              const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
-    || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
-    || ['open', 'pending approval'].includes(accountStatusRaw.toLowerCase())
-    || ['submitted', 'sent', 'open', 'pending approval'].includes(activationRaw.toLowerCase());
-                // Draft per business rule: any additional business/address detail was filled.
-                // Prefer server-calculated ActivationStatus or HasExtendedDetails when available.
-                const extendedKeys = ['address', 'addressLine1', 'address1', 'address2', 'city', 'state', 'pinCode', 'postalCode', 'gstNumber', 'gstNo', 'panNumber', 'creditLimit', 'paymentTerms', 'businessType', 'companyType', 'country', 'website', 'taxRegistrationNumber'];
-                const extended = extendedKeys.some(key => raw[key] !== undefined && raw[key] !== null && s(raw[key]).trim() !== '' && s(raw[key]).trim() !== '0');
-                const hasDetails = truthy(first(raw, ['hasExtendedDetails', 'HasExtendedDetails'], false)) || extended;
-                const readiness = hasDetails || activationRaw.toLowerCase() === 'draft' ? 'Draft' : 'Pending';
-                return {
-                    accountId, accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'), status,
-                    accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'), accountStatus: canonAccountStatus(accountStatusRaw),
-                    accountStatusRaw, source: source || '—', twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
-                    contactName: txt(raw, ['contactName', 'ContactName'], '—'),
-                    mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
-                    email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
-                    customerType: txt(raw, ['customerType', 'CustomerType']), createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
-                    updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
-                    activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
-                  sent, readiness, remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
-                    issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
-                    salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
-                    enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
-                    orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0))
-                };
-            }
+           function normalizeRow(raw) {
+    const accountId = first(raw, ['accountId', 'AccountId', 'id', 'Id']);
+    const source = txt(raw, ['source', 'Source', 'leadSource', 'LeadSource', 'accountSource', 'AccountSource', 'customerSource', 'CustomerSource']);
+    const status = canonStatus(first(raw, ['status', 'Status'], 'Potential'));
+    const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Potential');
+    const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
+
+    const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
+        || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
+        || ['open', 'pending approval', 'pending approved'].includes(accountStatusRaw.toLowerCase())
+        || ['submitted', 'sent', 'open', 'pending approval'].includes(activationRaw.toLowerCase());
+
+    // When sent to BC, Account Status becomes Open
+    let accountStatus = canonAccountStatus(accountStatusRaw);
+    if (sent && accountStatus === 'Potential') {
+        accountStatus = 'Open';
+    }
+
+    const extendedKeys = ['address', 'addressLine1', 'address1', 'address2', 'city', 'state', 'pinCode', 'postalCode', 'gstNumber', 'gstNo', 'panNumber', 'creditLimit', 'paymentTerms', 'businessType', 'companyType', 'country', 'website', 'taxRegistrationNumber'];
+    const extended = extendedKeys.some(key => raw[key] !== undefined && raw[key] !== null && s(raw[key]).trim() !== '' && s(raw[key]).trim() !== '0');
+    const hasDetails = truthy(first(raw, ['hasExtendedDetails', 'HasExtendedDetails'], false)) || extended;
+    const readiness = hasDetails || activationRaw.toLowerCase() === 'draft' ? 'Draft' : 'Pending';
+
+    return {
+        accountId,
+        accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'),
+        status,
+        accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'),
+        accountStatus,
+        accountStatusRaw,
+        source: source || '—',
+        twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
+        contactName: txt(raw, ['contactName', 'ContactName'], '—'),
+        mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
+        email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
+        customerType: txt(raw, ['customerType', 'CustomerType']),
+        createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
+        updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
+        activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
+        sent, readiness,
+        remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
+        issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
+        salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
+        enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
+        orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0))
+    };
+}
 
             function isNewOrPotential(r) {
     return r.status === 'New' || r.status === 'Potential' || r.accountStatus === 'Potential';
 }
-         function viewRows() {
-    if (state.tab === 'Activation') return state.rows.filter(r => isNewOrPotential(r) && !r.sent);
-    if (state.tab === 'Approval') return state.rows.filter(r => r.sent);
+    function isPendingApproval(r) {
+    return r.accountStatus !== 'Approved' && r.accountStatus !== 'Potential';
+}
+
+function viewRows() {
+    // Send for Activation: only records whose Account Status is Potential
+    if (state.tab === 'Activation') return state.rows.filter(r => r.accountStatus === 'Potential' && !r.sent);
+    // Pending Approval: all Account Statuses other than Approved and Potential
+    if (state.tab === 'Approval') return state.rows.filter(isPendingApproval);
     return state.rows;
 }
            function pills(name, type) {
     const key = type === 'status'
         ? ({ 'Potential': 'potential', 'Active': 'active', 'In-Active': 'inactive', 'Dormant': 'dormant', 'New': 'new', 'Closed': 'closed' }[name] || 'new')
         : type === 'account'
-            ? ({ 'Potential': 'potential', 'Open': 'open', 'Hold': 'hold', 'Pending': 'pending', 'Approved': 'approved' }[name] || 'potential')
+            ? ({ 'Potential': 'potential', 'Open': 'open', 'Pending Approval': 'pending', 'Pending Agreement': 'pending-agreement', 'Approved': 'approved' }[name] || 'potential')
             : (name === 'Draft' ? 'draft' : 'pending');
     return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
 }
@@ -2478,21 +2507,37 @@
             const sourceCol = () => fieldColumn('Source', 'source');
             const contactCol = () => fieldColumn('Contact Name', 'contactName');
             const actionsCol = () => ({ title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions', width: '78px', render: (d, type, r) => type === 'display' ? actions(r) : '' });
-            function columnsForTab() {
-                if (state.tab === 'Activation') return [checkboxCol(), statusCol(), nameCol(), idCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
-                if (state.tab === 'Approval') return [checkboxCol(), statusCol(), nameCol(), idCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), fieldColumn('Approval Status', 'accountStatusRaw', { display: r => '<span class="cm-pill cm-pill-review">Pending Approval</span>' }), actionsCol()];
-                return [checkboxCol(), statusCol(), nameCol(), idCol(), ownerCol(), fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') }), sourceCol(), fieldColumn('12 Month Business', 'twelveMonthBusiness', { className: 'text-end', display: r => currency(r.twelveMonthBusiness) }), contactCol(), actionsCol()];
-            }
-            function matchFilters(row) {
-                const f = state.filter;
-                if (f.status.length && !f.status.includes(row.status)) return false;
-                if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
-                if (f.owner.length && !f.owner.includes(row.accountOwner)) return false;
-                if (f.source.length && !f.source.includes(row.source)) return false;
-                if (f.type.length && !f.type.includes(row.customerType)) return false;
-                if (f.start || f.end) { const day = toDateYmd(row.createdAt); if (!day || f.start && day < f.start || f.end && day > f.end) return false; }
-                return true;
-            }
+           function columnsForTab() {
+    const accountStatusCol = () => fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') });
+
+    if (state.tab === 'Activation') {
+        return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
+    }
+    if (state.tab === 'Approval') {
+        return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), actionsCol()];
+    }
+    return [checkboxCol(), statusCol(), nameCol(), idCol(), ownerCol(), accountStatusCol(), sourceCol(), fieldColumn('12 Month Business', 'twelveMonthBusiness', { className: 'text-end', display: r => currency(r.twelveMonthBusiness) }), contactCol(), actionsCol()];
+}
+          function matchFilters(row) {
+    const f = state.filter;
+    if (f.status.length && !f.status.includes(row.status)) return false;
+    if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
+    if (f.owner.length && !f.owner.includes(row.accountOwner)) return false;
+    if (f.source.length && !f.source.some(x => x.toLowerCase() === row.source.toLowerCase())) return false;
+
+    // Customer Name search when "Customer" is checked
+    if (f.customerName && !row.accountName.toLowerCase().includes(f.customerName.toLowerCase())) return false;
+
+    // Only filter by customerType if the row actually has a customerType value
+    const nonCustomerTypes = f.type.filter(t => t !== 'Customer');
+    if (nonCustomerTypes.length && !nonCustomerTypes.includes(row.customerType)) return false;
+
+    if (f.start || f.end) {
+        const day = toDateYmd(row.createdAt);
+        if (!day || (f.start && day < f.start) || (f.end && day > f.end)) return false;
+    }
+    return true;
+}
             // Register only one scoped filter; it leaves any other DataTables on the page untouched.
             $.fn.dataTable.ext.search.push(function (settings, search, idx, rowData) {
                 return settings.nTable.id !== 'cmTable' || matchFilters(rowData || state.table?.row(idx).data() || {});
@@ -2605,12 +2650,12 @@
                 renderFooter();
                 updateCounts();
             }
-          function updateCounts() {
+         function updateCounts() {
     const r = state.rows;
     const values = {
         All: r.length,
-        Activation: r.filter(x => isNewOrPotential(x) && !x.sent).length,
-        Approval: r.filter(x => x.sent).length
+        Activation: r.filter(x => x.accountStatus === 'Potential' && !x.sent).length,
+        Approval: r.filter(isPendingApproval).length
     };
     for (const k in values) document.getElementById('cmCount' + k).textContent = values[k];
 }
@@ -2658,27 +2703,76 @@
                 }
                 reflectFilters();
             }
-            function updateAvailableFilterFields() {
-                const typeAvailable = state.rows.some(r => !!r.customerType);
-                const datesAvailable = state.rows.some(r => !!r.createdAt);
-                const typeSection = document.getElementById('cmCustomerTypeSection');
-                const dateSection = document.getElementById('cmCreatedDateSection');
-                typeSection.classList.toggle('is-disabled', !typeAvailable);
-                typeSection.title = typeAvailable ? '' : 'Customer Type requires the customerType field from GetAccountsList.';
-                dateSection.classList.toggle('is-disabled', !datesAvailable);
-                dateSection.title = datesAvailable ? '' : 'Created Date requires the createdAt field from GetAccountsList.';
-                typeSection.querySelectorAll('input[name="cmCustomerType"]').forEach(x => { x.disabled = !typeAvailable; if (!typeAvailable) x.checked = false; });
-                for (const id of ['cmStartDate', 'cmEndDate']) { const input = document.getElementById(id); input.disabled = !datesAvailable; input.classList.toggle('cm-disabled-date', !datesAvailable); if (!datesAvailable) input.value = ''; }
-                document.getElementById('cmCustomerTypeHelp').hidden = true;
-                document.getElementById('cmCreatedDateHelp').hidden = true;
-                if (!typeAvailable) state.filter.type = [];
-                if (!datesAvailable) { state.filter.start = ''; state.filter.end = ''; }
-                updateFilterCount();
-            }
-            function readFilterUi() { const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value); return { status: get('cmStatus'), accountStatus: get('cmAccountStatus'), owner: get('cmOwner'), source: get('cmSource'), type: get('cmCustomerType'), start: document.getElementById('cmStartDate').value, end: document.getElementById('cmEndDate').value }; }
-            function reflectFilters() { const names = { status: 'cmStatus', accountStatus: 'cmAccountStatus', owner: 'cmOwner', source: 'cmSource', type: 'cmCustomerType' }; for (const [k, name] of Object.entries(names)) { document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value)); } document.getElementById('cmStartDate').value = state.filter.start; document.getElementById('cmEndDate').value = state.filter.end; updateFilterCount(); }
-            function updateFilterCount() { const f = state.filter; const total = f.status.length + f.accountStatus.length + f.owner.length + f.source.length + f.type.length + (f.start ? 1 : 0) + (f.end ? 1 : 0); document.getElementById('cmFilterCount').textContent = total; }
-            function clearFilter() { state.filter = { status: [], accountStatus: [], owner: [], source: [], type: [], start: '', end: '' }; reflectFilters(); state.table?.draw(); }
+           function updateAvailableFilterFields() {
+    const typeAvailable = state.rows.some(r => !!r.customerType);
+    const datesAvailable = state.rows.some(r => !!r.createdAt);
+    const typeSection = document.getElementById('cmCustomerTypeSection');
+    const dateSection = document.getElementById('cmCreatedDateSection');
+
+    // Keep "Customer" checkbox always enabled so customer name search works
+    typeSection.classList.remove('is-disabled');
+    typeSection.querySelectorAll('input[name="cmCustomerType"]').forEach(x => {
+        if (x.value === 'Customer') {
+            x.disabled = false;
+        } else {
+            x.disabled = !typeAvailable;
+            if (!typeAvailable) x.checked = false;
+        }
+    });
+
+    dateSection.classList.toggle('is-disabled', !datesAvailable);
+    for (const id of ['cmStartDate', 'cmEndDate']) {
+        const input = document.getElementById(id);
+        input.disabled = !datesAvailable;
+        input.classList.toggle('cm-disabled-date', !datesAvailable);
+        if (!datesAvailable) input.value = '';
+    }
+
+    if (!datesAvailable) { state.filter.start = ''; state.filter.end = ''; }
+    updateFilterCount();
+}
+          function readFilterUi() {
+    const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+    const isCustomerChecked = document.getElementById('cmCustomerCheck')?.checked;
+    return {
+        status: get('cmStatus'),
+        accountStatus: get('cmAccountStatus'),
+        owner: get('cmOwner'),
+        source: get('cmSource'),
+        type: get('cmCustomerType'),
+        customerName: isCustomerChecked ? (document.getElementById('cmCustomerNameFilter')?.value.trim() || '') : '',
+        start: document.getElementById('cmStartDate').value,
+        end: document.getElementById('cmEndDate').value
+    };
+}
+
+function reflectFilters() {
+    const names = { status: 'cmStatus', accountStatus: 'cmAccountStatus', owner: 'cmOwner', source: 'cmSource', type: 'cmCustomerType' };
+    for (const [k, name] of Object.entries(names)) {
+        document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value));
+    }
+    const custInput = document.getElementById('cmCustomerNameFilter');
+    const custCheck = document.getElementById('cmCustomerCheck');
+    if (custInput && custCheck) {
+        custInput.value = state.filter.customerName || '';
+        custInput.classList.toggle('cm-hidden', !custCheck.checked);
+    }
+    document.getElementById('cmStartDate').value = state.filter.start;
+    document.getElementById('cmEndDate').value = state.filter.end;
+    updateFilterCount();
+}
+
+function updateFilterCount() {
+    const f = state.filter;
+    const total = f.status.length + f.accountStatus.length + f.owner.length + f.source.length + f.type.length + (f.customerName ? 1 : 0) + (f.start ? 1 : 0) + (f.end ? 1 : 0);
+    document.getElementById('cmFilterCount').textContent = total;
+}
+
+function clearFilter() {
+    state.filter = { status: [], accountStatus: [], owner: [], source: [], type: [], customerName: '', start: '', end: '' };
+    reflectFilters();
+    state.table?.draw();
+}
             function openFilters(open, focusSearch = false) {
                 shell.classList.add('filters-ready');
                 shell.classList.toggle('filters-open', open);
@@ -2891,6 +2985,16 @@
     } catch (err) {
         notify(s(err?.responseJSON?.message || err?.message || 'Failed to save solution.'), true);
         btn.disabled = false;
+    }
+});
+
+document.getElementById('cmCustomerCheck')?.addEventListener('change', function () {
+    const input = document.getElementById('cmCustomerNameFilter');
+    input.classList.toggle('cm-hidden', !this.checked);
+    if (this.checked) {
+        input.focus();
+    } else {
+        input.value = '';
     }
 });
             document.getElementById('btnSyncBc').addEventListener('click', async function () { this.disabled = true; const original = this.innerHTML; this.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...'; try { const data = antiforgery ? { __RequestVerificationToken: antiforgery } : {}; const res = await request(E.sync, { type: 'POST', data, dataType: 'json' }); if (res?.success === false) throw new Error(res?.error || res?.message || 'Sync did not complete.'); notify('Business Central sync completed.'); await loadRows(true); } catch (e) { notify('BC sync failed: ' + s(e?.responseJSON?.error || e?.responseJSON?.message || e?.message || 'Server error'), true); } finally { this.disabled = false; this.innerHTML = original; } });

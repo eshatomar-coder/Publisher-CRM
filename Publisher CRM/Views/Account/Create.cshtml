@@ -43,6 +43,8 @@
 
     // Safely read CurrencyCode if present on the Account model
     var currencyValue = Model?.GetType().GetProperty("CurrencyCode")?.GetValue(Model)?.ToString() ?? "";
+    var linkedContact = ViewBag.LinkedContact as Publisher_CRM.Models.Contact
+    ?? Model?.Contacts?.FirstOrDefault();
 
     var activityOptions = new List<string>
     {
@@ -516,9 +518,29 @@
 
         @if (TempData["ErrorMessage"] != null)
         {
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-3" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Error!</strong> @TempData["ErrorMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <!-- Clean Error Popup Modal -->
+            <div class="modal fade" id="accErrorModal" tabindex="-1" aria-labelledby="accErrorModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                        <div class="modal-header border-0 pb-2" style="background: #fff5f5;">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle d-grid place-items-center" style="width: 38px; height: 38px; background: #fee2e2; color: #dc2626;">
+                                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                                </div>
+                                <div>
+                                    <h5 class="modal-title fw-bolder text-danger mb-0" id="accErrorModalLabel" style="font-size: 1rem;">Validation Error</h5>
+                                    <small class="text-muted fw-semibold">Please fix the following before continuing</small>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body pt-3 pb-2" id="accErrorModalBody" style="font-size: 0.9rem; color: #1e293b; font-weight: 600;">
+                        </div>
+                        <div class="modal-footer border-0 pt-2">
+                            <button type="button" class="btn btn-danger fw-bold px-4 rounded-3" data-bs-dismiss="modal">OK, Got It</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         }
 
@@ -686,13 +708,21 @@
                                 }
 
                                 <div class="col-md-6">
-                                    <label asp-for="Address" class="acc-label">Address 1</label>
-                                    <input asp-for="Address" class="form-control acc-input" placeholder="Building, Street, Area" />
+                                    <label asp-for="Address" class="acc-label">
+                                        <span>Address 1</span>
+                                        <span id="address1Counter" class="text-muted" style="font-size: 0.68rem;">0 / 100</span>
+                                    </label>
+                                    <input asp-for="Address" id="address1Input" class="form-control acc-input" placeholder="Building, Street, Area (max 100 chars)" />
+                                    <div id="address1Error" class="text-danger small fw-semibold mt-1 d-none">Address 1 cannot exceed 100 characters.</div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label asp-for="Address2" class="acc-label">Address 2</label>
-                                    <input asp-for="Address2" class="form-control acc-input" placeholder="Landmark, Sector, Locality" />
+                                    <label asp-for="Address2" class="acc-label">
+                                        <span>Address 2</span>
+                                        <span id="address2Counter" class="text-muted" style="font-size: 0.68rem;">0 / 50</span>
+                                    </label>
+                                    <input asp-for="Address2" id="address2Input" class="form-control acc-input" placeholder="Landmark, Sector, Locality (max 50 chars)" />
+                                    <div id="address2Error" class="text-danger small fw-semibold mt-1 d-none">Address 2 cannot exceed 50 characters.</div>
                                 </div>
 
                                 <input type="hidden" asp-for="StateCode" id="stateCodeInput" />
@@ -837,16 +867,107 @@
 
                                 <div class="col-md-6">
                                     <label asp-for="PanNo" class="acc-label">PAN No.</label>
-                                    <input asp-for="PanNo" class="form-control acc-input text-uppercase" maxlength="10" placeholder="e.g. ABCDE1234F" />
+                                    <input asp-for="PanNo" id="panNoInput" class="form-control acc-input text-uppercase" maxlength="10" placeholder="e.g. ABCDE1234F" />
+                                    <div id="panNoError" class="text-danger small fw-semibold mt-1 d-none"></div>
                                 </div>
 
                                 <div class="col-md-6">
                                     <label asp-for="GSTRegistrationNo" class="acc-label">GST Registration No.</label>
-                                    <input asp-for="GSTRegistrationNo" class="form-control acc-input text-uppercase" maxlength="15" placeholder="e.g. 09ABCDE1234F1Z5" />
+                                    <input asp-for="GSTRegistrationNo" id="gstNoInput" class="form-control acc-input text-uppercase" maxlength="15" placeholder="e.g. 09ABCDE1234F1Z5" />
+                                    <div id="gstNoError" class="text-danger small fw-semibold mt-1 d-none"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CUSTOMER CONTACT DETAILS (ACTIVATION & EDIT) -->
+                        <div class="acc-section">
+                            <div class="acc-section-head">
+                                <h4 class="acc-section-title">
+                                    <i class="bi bi-people-fill"></i> Customer Contact Details
+                                </h4>
+                                <span class="text-muted small fw-semibold">Primary, Secondary &amp; Third Contact</span>
+                            </div>
+
+                            <input type="hidden" name="Contact.ContactId" value="@(linkedContact?.ContactId ?? 0)" />
+
+                            <!-- Primary Contact -->
+                            <div class="p-3 rounded-3 mb-3" style="background: #f8faff; border: 1px solid #e2eafb;">
+                                <div class="fw-bold text-primary mb-2" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                    <i class="bi bi-person-fill me-1"></i> Primary Contact
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Primary Contact</label>
+                                        <input type="text" name="Contact.PrimaryContact" value="@(linkedContact?.PrimaryContact ?? linkedContact?.ContactName)" class="form-control acc-input" placeholder="Full name" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Position</label>
+                                        <input type="text" name="Contact.Position" value="@linkedContact?.Position" class="form-control acc-input" placeholder="e.g. Owner / Manager" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Mobile</label>
+                                        <input type="tel" name="Contact.Mobile" value="@(linkedContact?.Mobile ?? Model?.Phone)" class="form-control acc-input" placeholder="Mobile number" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Email</label>
+                                        <input type="email" name="Contact.Email" value="@(linkedContact?.Email ?? Model?.Email)" class="form-control acc-input" placeholder="email@example.com" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Secondary Contact -->
+                            <div class="p-3 rounded-3 mb-3" style="background: #ffffff; border: 1px solid #e6ecf8;">
+                                <div class="fw-bold text-secondary mb-2" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                    <i class="bi bi-person-plus-fill me-1"></i> Secondary Contact
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Secondary Contact</label>
+                                        <input type="text" name="Contact.SecondaryContact" value="@linkedContact?.SecondaryContact" class="form-control acc-input" placeholder="Full name" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Position 2</label>
+                                        <input type="text" name="Contact.Position2" value="@linkedContact?.Position2" class="form-control acc-input" placeholder="Designation" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Mobile 2</label>
+                                        <input type="tel" name="Contact.Mobile2" value="@linkedContact?.Mobile2" class="form-control acc-input" placeholder="Mobile number" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Email 2</label>
+                                        <input type="email" name="Contact.Email2" value="@linkedContact?.Email2" class="form-control acc-input" placeholder="email@example.com" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Third Contact -->
+                            <div class="p-3 rounded-3" style="background: #ffffff; border: 1px solid #e6ecf8;">
+                                <div class="fw-bold text-secondary mb-2" style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                                    <i class="bi bi-person-plus me-1"></i> Third Contact
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Third Contact</label>
+                                        <input type="text" name="Contact.ThirdContact" value="@linkedContact?.ThirdContact" class="form-control acc-input" placeholder="Full name" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Position 3</label>
+                                        <input type="text" name="Contact.Position3" value="@linkedContact?.Position3" class="form-control acc-input" placeholder="Designation" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Mobile 3</label>
+                                        <input type="tel" name="Contact.Mobile3" value="@linkedContact?.Mobile3" class="form-control acc-input" placeholder="Mobile number" />
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="acc-label">Email 3</label>
+                                        <input type="email" name="Contact.Email3" value="@linkedContact?.Email3" class="form-control acc-input" placeholder="email@example.com" />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     }
+
+
 
                     @* =====================================================================
                        MODE 3: BUSINESS PROFILE & MODE 4: EDIT CUSTOMER
@@ -1181,25 +1302,27 @@
                 return v === 'india' || v === 'in';
             }
 
-                         function applyCountryRules(countryVal) {
+                               function applyCountryRules(countryVal) {
             const isIN = isCountryIndia(countryVal);
             const $currency = $('#currencyCodeInput');
+            const $currencyWrapper = $currency.closest('.col-md-4');
             const $currencyHint = $('#currencyHint');
             const $postcodeWrapper = $('#postcodeWrapper');
             const $city = $('#cityInput');
 
-            // Keep Currency dropdown visible even when Country is IN / India
-            $currency.closest('.col-md-4').show();
-
             if (isIN) {
-                // BC requires Currency_Code to be blank for IN (remove .prop('disabled', true) if you want it selectable)
+                // Hide Currency field completely and clear value for India (IN)
                 $currency.val('').prop('disabled', true);
-                $currencyHint.text('Blank for India (IN)');
+                $currencyWrapper.hide();
+
                 $postcodeWrapper.show();
                 $city.prop('readonly', true).attr('placeholder', 'Auto-fills from postcode');
             } else {
+                // Show Currency field for non-India countries
                 $currency.prop('disabled', false);
+                $currencyWrapper.show();
                 $currencyHint.text(countryVal ? 'Select currency' : 'Blank for IN');
+
                 if (currentMode === 'activation') {
                     $postcodeWrapper.toggle(!countryVal);
                 }
@@ -1396,33 +1519,188 @@
                 }
             });
 
-            // =========================================================================
-            // 5. FORM SUBMIT GUARD
-            // =========================================================================
-            $('#accountUnifiedForm').on('submit', function (e) {
-                let valid = true;
+                    // =========================================================================
+        // 5. POPUP ERROR HELPER & SERVER ERROR AUTO-DISPLAY
+        // =========================================================================
+        function showErrorPopup(title, messages) {
+            $('#accErrorModalLabel').text(title || 'Error');
+            const list = Array.isArray(messages) ? messages : [messages];
 
-                const $accName = $('#accountNameInput');
-                if ($accName.length && !($accName.val() || '').trim()) {
-                    $accName.addClass('is-invalid').focus();
-                    valid = false;
-                } else {
-                    $accName.removeClass('is-invalid');
-                }
+            if (list.length === 1) {
+                $('#accErrorModalBody').html(`<p class="mb-0">${$('<div>').text(list[0]).html()}</p>`);
+            } else {
+                const items = list.map(m => `<li class="mb-1">${$('<div>').text(m).html()}</li>`).join('');
+                $('#accErrorModalBody').html(`<ul class="mb-0 ps-3">${items}</ul>`);
+            }
 
-                if ($contactBox.length && !evaluateContactRequirement(true)) {
-                    valid = false;
-                }
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('accErrorModal')).show();
+        }
 
-                // Ensure CurrencyCode is strictly blank if Country is India/IN
-                if (isCountryIndia($('#countryDropdown').val())) {
-                    $('#currencyCodeInput').val('');
-                }
+        // Auto-show server/BC errors in the popup (cleans raw JSON + CorrelationId)
+        const serverErrorRaw = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString() ?? ""));
+        if (serverErrorRaw) {
+            let cleanMsg = serverErrorRaw;
+            const jsonStart = serverErrorRaw.indexOf('{');
+            if (jsonStart !== -1) {
+                try {
+                    const parsed = JSON.parse(serverErrorRaw.substring(jsonStart));
+                    if (parsed?.error?.message) {
+                        cleanMsg = parsed.error.message.replace(/\s*CorrelationId:\s*[\w-]+\.?/i, '').trim();
+                    }
+                } catch { /* fallback to raw text */ }
+            }
+            showErrorPopup('Business Central Error', cleanMsg);
+        }
 
-                if (!valid) {
-                    e.preventDefault();
+        // =========================================================================
+        // 6. ADDRESS LENGTH + GST / PAN / STATE CODE VALIDATION
+        // =========================================================================
+        const stateCodeToGstPrefix = {
+            "JK": "01", "HP": "02", "PB": "03", "CH": "04", "UK": "05", "UT": "05",
+            "HR": "06", "DL": "07", "RJ": "08", "UP": "09", "BR": "10", "SK": "11",
+            "AR": "12", "NL": "13", "MN": "14", "MZ": "15", "TR": "16", "ML": "17",
+            "AS": "18", "WB": "19", "JH": "20", "OR": "21", "OD": "21", "CT": "22",
+            "CG": "22", "MP": "23", "GJ": "24", "DN": "26", "DD": "26", "MH": "27",
+            "KA": "29", "GA": "30", "LD": "31", "KL": "32", "TN": "33", "PY": "34",
+            "AN": "35", "TS": "36", "TG": "36", "AP": "37", "LA": "38"
+        };
+
+        function getExpectedGstPrefix() {
+            const sc = ($('#stateCodeInput').val() || '').trim().toUpperCase();
+            if (sc && stateCodeToGstPrefix[sc]) {
+                return { stateCode: sc, prefix: stateCodeToGstPrefix[sc] };
+            }
+            const stateName = ($('#stateDropdown').val() || '').split('(')[0].trim().toLowerCase();
+            if (stateName && indianGstStateCodes[stateName]) {
+                return { stateCode: sc || stateName.toUpperCase(), prefix: indianGstStateCodes[stateName] };
+            }
+            return null;
+        }
+
+        function validateAddressField($input, $counter, $errorEl, maxLen, label) {
+            if (!$input.length) return null;
+            const len = ($input.val() || '').length;
+            $counter.text(`${len} / ${maxLen}`).toggleClass('text-danger fw-bold', len > maxLen);
+
+            if (len > maxLen) {
+                $input.addClass('is-invalid');
+                $errorEl.text(`${label} cannot exceed ${maxLen} characters (currently ${len}).`).removeClass('d-none');
+                return `${label} cannot exceed ${maxLen} characters (currently ${len}).`;
+            }
+            $input.removeClass('is-invalid');
+            $errorEl.addClass('d-none');
+            return null;
+        }
+
+        function validateGstAndPan() {
+            const errors = [];
+            const $gst = $('#gstNoInput');
+            const $pan = $('#panNoInput');
+            const $gstErr = $('#gstNoError');
+            const $panErr = $('#panNoError');
+
+            if (!$gst.length) return errors;
+
+            const gst = ($gst.val() || '').trim().toUpperCase();
+            const pan = ($pan.val() || '').trim().toUpperCase();
+            const isIN = isCountryIndia($('#countryDropdown').val());
+
+            $gst.removeClass('is-invalid');
+            $pan.removeClass('is-invalid');
+            $gstErr.addClass('d-none');
+            $panErr.addClass('d-none');
+
+            if (!gst) return errors;
+
+            // 1. Standard 15-character GSTIN check
+            if (gst.length !== 15) {
+                const msg = 'GST Registration No. must be exactly 15 characters (e.g., 22ABCDE1234F1Z5).';
+                $gst.addClass('is-invalid');
+                $gstErr.text(msg).removeClass('d-none');
+                errors.push(msg);
+            }
+
+            // 2. First 2 digits must match the selected state's GST code
+            if (isIN) {
+                const expected = getExpectedGstPrefix();
+                if (expected && gst.substring(0, 2) !== expected.prefix) {
+                    const msg = `The GST Registration No. for state ${expected.stateCode} must start with ${expected.prefix}.`;
+                    $gst.addClass('is-invalid');
+                    $gstErr.text(msg).removeClass('d-none');
+                    errors.push(msg);
                 }
-            });
+            }
+
+            // 3. PAN must be filled and match characters 3–12 of GST (immediately after the 2-digit state code)
+            const gstPanPart = gst.substring(2, 12);
+            const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+
+            if (!pan) {
+                const msg = 'Please enter PAN No. matching characters 3 to 12 of the GST Registration No.';
+                $pan.addClass('is-invalid');
+                $panErr.text(msg).removeClass('d-none');
+                errors.push(msg);
+            } else if (!panRegex.test(pan)) {
+                const msg = 'PAN No. format is invalid (expected 10 characters like ABCDE1234F).';
+                $pan.addClass('is-invalid');
+                $panErr.text(msg).removeClass('d-none');
+                errors.push(msg);
+            } else if (gst.length >= 12 && gstPanPart !== pan) {
+                const msg = `Characters 3 to 12 of GST Registration No. (${gstPanPart}) must match PAN No. (${pan}).`;
+                $gst.addClass('is-invalid');
+                $gstErr.text(msg).removeClass('d-none');
+                errors.push(msg);
+            }
+
+            return errors;
+        }
+
+        // Live listeners
+        $('#address1Input').on('input change', () => validateAddressField($('#address1Input'), $('#address1Counter'), $('#address1Error'), 100, 'Address 1'));
+        $('#address2Input').on('input change', () => validateAddressField($('#address2Input'), $('#address2Counter'), $('#address2Error'), 50, 'Address 2'));
+        $('#gstNoInput, #panNoInput').on('input change blur', validateGstAndPan);
+        $('#stateDropdown').on('change', () => { setTimeout(validateGstAndPan, 350); });
+
+        // Initialize counters on page load
+        validateAddressField($('#address1Input'), $('#address1Counter'), $('#address1Error'), 100, 'Address 1');
+        validateAddressField($('#address2Input'), $('#address2Counter'), $('#address2Error'), 50, 'Address 2');
+
+                   // =========================================================================
+        // 7. FORM SUBMIT GUARD
+        // =========================================================================
+        $('#accountUnifiedForm').on('submit', function (e) {
+            const validationErrors = [];
+
+            const $accName = $('#accountNameInput');
+            if ($accName.length && !($accName.val() || '').trim()) {
+                $accName.addClass('is-invalid');
+                validationErrors.push('Account Name is mandatory.');
+            } else {
+                $accName.removeClass('is-invalid');
+            }
+
+            if ($contactBox.length && !evaluateContactRequirement(true)) {
+                validationErrors.push('Please enter at least a Phone Number or an Email Address.');
+            }
+
+            const addr1Err = validateAddressField($('#address1Input'), $('#address1Counter'), $('#address1Error'), 100, 'Address 1');
+            if (addr1Err) validationErrors.push(addr1Err);
+
+            const addr2Err = validateAddressField($('#address2Input'), $('#address2Counter'), $('#address2Error'), 50, 'Address 2');
+            if (addr2Err) validationErrors.push(addr2Err);
+
+            validationErrors.push(...validateGstAndPan());
+
+            // Ensure CurrencyCode is strictly blank if Country is India/IN
+            if (isCountryIndia($('#countryDropdown').val())) {
+                $('#currencyCodeInput').val('');
+            }
+
+            if (validationErrors.length > 0) {
+                e.preventDefault();
+                showErrorPopup('Please Fix These Errors', validationErrors);
+            }
+        });
         });
     </script>
 }

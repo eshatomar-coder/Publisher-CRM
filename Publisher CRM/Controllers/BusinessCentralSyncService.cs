@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Publisher_CRM.Data;
 using Publisher_CRM.Models;
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -10,6 +11,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+
 
 namespace Publisher_CRM.Services
 {
@@ -204,6 +207,8 @@ namespace Publisher_CRM.Services
                     }
                 }
 
+                Account? targetAccount = null; // <-- Initialize to null
+
                 if (existingAccount != null)
                 {
                     // Update
@@ -244,9 +249,101 @@ namespace Publisher_CRM.Services
                         BCAccountNo = bcCustomer.No,
                         AccountStatus = bcCustomer.Status,
                         CompanyName = targetCompany,
+                        Status=bcCustomer.CustomerStatus,
+                        PanNo = bcCustomer.P_A_N_No,
+                        GSTRegistrationNo = bcCustomer.GST_Registration_No,
                         AccountOwner = "zcrm_876952000000348001"
                     };
                     context.Account.Add(newAccount);
+                    await context.SaveChangesAsync(); // Generates newAccount.AccountId immediately
+                    targetAccount = newAccount;
+                }
+
+                // Save Contact data ONLY in the Contact table linked via AccountId
+                bool hasBcContactData =
+                    !string.IsNullOrWhiteSpace(bcCustomer.Contact) ||
+                    !string.IsNullOrWhiteSpace(bcCustomer.Contact_2) ||
+                    !string.IsNullOrWhiteSpace(bcCustomer.Contact_3) ||
+                    !string.IsNullOrWhiteSpace(bcCustomer.Mobile_No_1) ||
+                    !string.IsNullOrWhiteSpace(bcCustomer.Mobile_Phone_No) ||
+                    !string.IsNullOrWhiteSpace(bcCustomer.E_Mail);
+
+                if (hasBcContactData)
+                {
+                    var existingContact = await context.Contacts.FirstOrDefaultAsync(c =>
+                        c.AccountId == targetAccount.AccountId ||
+                        (!string.IsNullOrEmpty(bcCustomer.No) && c.CustomerErpCode == bcCustomer.No));
+
+                    string primaryMobile = !string.IsNullOrWhiteSpace(bcCustomer.Mobile_No_1)
+                        ? bcCustomer.Mobile_No_1
+                        : (!string.IsNullOrWhiteSpace(bcCustomer.Mobile_Phone_No) ? bcCustomer.Mobile_Phone_No : bcCustomer.Phone_No);
+
+                    string fallbackLastName = !string.IsNullOrWhiteSpace(bcCustomer.Contact)
+                        ? bcCustomer.Contact
+                        : (!string.IsNullOrWhiteSpace(bcCustomer.Name) ? bcCustomer.Name : "Contact");
+
+                    if (existingContact != null)
+                    {
+                        existingContact.AccountId = targetAccount.AccountId;
+                        existingContact.AccountNameId = targetAccount.AccountId.ToString();
+                        existingContact.AccountName = targetAccount.AccountName;
+                        existingContact.CustomerErpCode = bcCustomer.No;
+                        existingContact.BCContactNo = bcCustomer.Primary_Contact_No;
+                        existingContact.SalespersonCode = bcCustomer.Salesperson_Code;
+
+                        existingContact.PrimaryContact = bcCustomer.Contact;
+                        existingContact.ContactName = bcCustomer.Contact;
+                        existingContact.LastName = string.IsNullOrWhiteSpace(existingContact.LastName) ? fallbackLastName : existingContact.LastName;
+                        existingContact.Position = bcCustomer.Position1;
+                        existingContact.Phone = bcCustomer.Phone_No;
+                        existingContact.Mobile = primaryMobile;
+                        existingContact.Email = bcCustomer.E_Mail;
+
+                        existingContact.SecondaryContact = bcCustomer.Contact_2;
+                        existingContact.Position2 = bcCustomer.Position2;
+                        existingContact.Mobile2 = bcCustomer.Mobile_No_2;
+                        existingContact.Email2 = bcCustomer.Email_2;
+
+                        existingContact.ThirdContact = bcCustomer.Contact_3;
+                        existingContact.Position3 = bcCustomer.Position3;
+                        existingContact.Mobile3 = bcCustomer.Mobile_NO_3;
+                        existingContact.Email3 = bcCustomer.Email_3;
+                        existingContact.ModifiedTime = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        var newContact = new Contact
+                        {
+                            AccountId = targetAccount.AccountId,
+                            AccountNameId = targetAccount.AccountId.ToString(),
+                            AccountName = targetAccount.AccountName,
+                            CustomerErpCode = bcCustomer.No,
+                            BCContactNo = bcCustomer.Primary_Contact_No,
+                            SalespersonCode = bcCustomer.Salesperson_Code,
+
+                            PrimaryContact = bcCustomer.Contact,
+                            ContactName = bcCustomer.Contact,
+                            LastName = fallbackLastName,
+                            Position = bcCustomer.Position1,
+                            Phone = bcCustomer.Phone_No,
+                            Mobile = primaryMobile,
+                            Email = bcCustomer.E_Mail,
+
+                            SecondaryContact = bcCustomer.Contact_2,
+                            Position2 = bcCustomer.Position2,
+                            Mobile2 = bcCustomer.Mobile_No_2,
+                            Email2 = bcCustomer.Email_2,
+
+                            ThirdContact = bcCustomer.Contact_3,
+                            Position3 = bcCustomer.Position3,
+                            Mobile3 = bcCustomer.Mobile_NO_3,
+                            Email3 = bcCustomer.Email_3,
+
+                            CreatedTime = DateTime.UtcNow,
+                            ModifiedTime = DateTime.UtcNow
+                        };
+                        context.Contacts.Add(newContact);
+                    }
                 }
             }
         }
@@ -259,25 +356,63 @@ namespace Publisher_CRM.Services
 
     public class BCCustomer
     {
-        // These property names MUST exactly match the JSON keys from your BC API
-        public string No { get; set; }
-        public string Name { get; set; }
-        public string Address { get; set; }
-        public string Address_2 { get; set; }
-        public string Country_Region_Code { get; set; }
-        public string State_Code { get; set; }
-        public string City { get; set; }
-        public string Post_Code { get; set; }
-        public string E_Mail { get; set; }
-        public string Customer_Relationship { get; set; }
+        // Core BC fields
+        public string? No { get; set; }
+        public string? Name { get; set; }
+        public string? Address { get; set; }
+        public string? Address_2 { get; set; }
+        public string? Country_Region_Code { get; set; }
+        public string? State_Code { get; set; }
+        public string? City { get; set; }
+        public string? Post_Code { get; set; }
+        public string? E_Mail { get; set; }
+        public string? Customer_Relationship { get; set; }
         public bool CRM { get; set; }
-        public string CRM_ID { get; set; }
-        public string Phone_No { get; set; }
-        public string Mobile_Phone_No { get; set; }
-        public string Salesperson_Code { get; set; }
-        public string Currency_Code { get; set; }
-        public string Location_Code { get; set; }
-        public string Status { get; set; }
+        public string? CRM_ID { get; set; }
+        public string? Phone_No { get; set; }
+        public string? Mobile_Phone_No { get; set; }
+        public string? Salesperson_Code { get; set; }
+        public string? Currency_Code { get; set; }
+        public string? Location_Code { get; set; }
+        public string? Status { get; set; }
+        public string? Customer_Status { get; set; }
+
+        // Leftover Account fields from BC JSON
+        public string? Payment_Terms_Code { get; set; }
+        public string? Freight_Terms { get; set; }
+        public string? P_A_N_No { get; set; }
+        public string? GST_Registration_No { get; set; }
+        public decimal? Balance { get; set; }
+        public string? Home_Page { get; set; }
+        public string? No_Branches_Outlets { get; set; }
+        public string? Company_Registration_No_CIN { get; set; }
+        public string? Yearly_Business_Expected { get; set; }
+        public string? Years_in_Operation { get; set; }
+        public string? Frequency_of_Order_Expected { get; set; }
+        public string? Initial_Order_Value { get; set; }
+        public string? Sales_Channel { get; set; }
+        public string? Customer_Region { get; set; }
+        public string? Service_Zone_Code { get; set; }
+        public string? Reference_Origin { get; set; }
+        public string? Company_Brief_Information { get; set; }
+
+        // Exact Contact fields from BC JSON
+        public string? Primary_Contact_No { get; set; }
+        public string? Contact { get; set; }
+        public string? Position1 { get; set; }
+        public string? Mobile_No_1 { get; set; }
+
+        public string? Contact_2 { get; set; }
+        public string? Position2 { get; set; }
+        public string? Mobile_No_2 { get; set; }
+        public string? Email_2 { get; set; }
+
+        public string? Contact_3 { get; set; }
+        public string? Position3 { get; set; }
+        public string? Mobile_NO_3 { get; set; }
+        public string? Email_3 { get; set; }
+
+        public string? CustomerStatus { get; set; }
     }
 
     public class BCActivationCustomerPayload
@@ -306,5 +441,22 @@ namespace Publisher_CRM.Services
         public string? GST_Registration_No { get; set; }
         public string? GST_Registration_Type { get; set; }
         public string? GST_Customer_Type { get; set; }
+
+        // --- Primary, Secondary & Third Contact Details ---
+        public string? Primary_Contact { get; set; }
+        public string? Position { get; set; }
+        public string? Phone_No { get; set; }
+        public string? Mobile_Phone_No { get; set; }
+        public string? E_Mail { get; set; }
+
+        public string? Secondary_Contact { get; set; }
+        public string? Position_2 { get; set; }
+        public string? Mobile_2 { get; set; }
+        public string? Email_2 { get; set; }
+
+        public string? Third_Contact { get; set; }
+        public string? Position_3 { get; set; }
+        public string? Mobile_3 { get; set; }
+        public string? Email_3 { get; set; }
     }
 }

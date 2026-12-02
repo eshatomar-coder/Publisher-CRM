@@ -33,15 +33,27 @@ namespace Publisher_CRM.Controllers
         {
             try
             {
-                // Triggers the exact same logic as your background worker
                 await bcSyncService.SyncAccountsFromApiAsync();
-
                 return Json(new { success = true });
             }
             catch (Exception ex)
             {
-                // Log the exception here if you have a logger configured
-                return Json(new { success = false, error = ex.Message });
+                var innermost = ex;
+                while (innermost.InnerException != null)
+                {
+                    innermost = innermost.InnerException;
+                }
+
+                var firstLine = ex.StackTrace?
+                    .Split('\n')
+                    .FirstOrDefault(l => l.Contains("BusinessCentralSyncService"))?
+                    .Trim();
+
+                return Json(new
+                {
+                    success = false,
+                    error = $"{innermost.Message} | {firstLine}"
+                });
             }
         }
 
@@ -77,16 +89,26 @@ namespace Publisher_CRM.Controllers
 
             ViewBag.Mode = resolvedMode;
             ViewBag.OwnerList = await GetOwnerSelectListAsync();
+            ViewBag.LinkedContact = (id.HasValue && id.Value > 0)
+                ? await _context.Contacts.FirstOrDefaultAsync(c => c.AccountId == id.Value)
+                : null;
+
 
             return View(model);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Account account, string? mode, IFormFile? attachmentFile, [FromServices] IBusinessCentralSyncService bcSyncService)
+        public async Task<IActionResult> Create(
+     Account account,
+     [Bind(Prefix = "Contact")] Contact? contactInput,
+     string? mode,
+     IFormFile? attachmentFile,
+     [FromServices] IBusinessCentralSyncService bcSyncService)
         {
             ModelState.Remove("PostCode");
             ModelState.Remove("CsvPostcodeId");
+            ModelState.Remove("Contact.LastName");
 
             bool isNew = account.AccountId == 0;
             string resolvedMode = string.IsNullOrWhiteSpace(mode)
@@ -153,6 +175,24 @@ namespace Publisher_CRM.Controllers
                             existingAccount.AccountOwner = account.AccountOwner;
                         }
 
+                        if (!string.IsNullOrEmpty(account.Address) && account.Address.Length > 100)
+                        {
+                            TempData["ErrorMessage"] = "Address 1 cannot exceed 100 characters.";
+                            ViewBag.Mode = resolvedMode;
+                            ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                            ViewBag.LinkedContact = contactInput;
+                            return View(account);
+                        }
+
+                        if (!string.IsNullOrEmpty(account.Address2) && account.Address2.Length > 50)
+                        {
+                            TempData["ErrorMessage"] = "Address 2 cannot exceed 50 characters.";
+                            ViewBag.Mode = resolvedMode;
+                            ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                            ViewBag.LinkedContact = contactInput;
+                            return View(account);
+                        }
+
                         // Auto-resolve 2-letter State_Code (e.g., UP, AP, AN) from Postcodes table if India
                         if (isIndia)
                         {
@@ -208,6 +248,7 @@ namespace Publisher_CRM.Controllers
                             TempData["ErrorMessage"] = $"Failed to push to Business Central: {bcResult.ErrorMessage}";
                             ViewBag.Mode = resolvedMode;
                             ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                            ViewBag.LinkedContact = contactInput;
                             return View(account);
                         }
 
@@ -221,6 +262,9 @@ namespace Publisher_CRM.Controllers
                         // Update statuses once sent for activation
                         if (string.IsNullOrWhiteSpace(existingAccount.Status)) existingAccount.Status = "New";
                         existingAccount.AccountStatus = "Open";
+
+                        // Save linked Customer Contact Details
+                        await UpsertLinkedContactAsync(existingAccount, contactInput);
 
                         await _context.SaveChangesAsync();
                         TempData["SuccessMessage"] = "Account sent for activation and pushed to Business Central successfully!";
@@ -308,6 +352,9 @@ namespace Publisher_CRM.Controllers
                             await HandleAccountFileUpload(existingAccount, attachmentFile);
                         }
 
+                        // Save linked Customer Contact Details
+                        await UpsertLinkedContactAsync(existingAccount, contactInput);
+
                         await _context.SaveChangesAsync();
                         TempData["SuccessMessage"] = "Customer account updated successfully!";
                         return RedirectToAction(nameof(Index));
@@ -320,9 +367,67 @@ namespace Publisher_CRM.Controllers
 
             ViewBag.Mode = resolvedMode;
             ViewBag.OwnerList = await GetOwnerSelectListAsync();
+            ViewBag.LinkedContact = contactInput;
             return View(account);
         }
 
+        private async Task UpsertLinkedContactAsync(Account existingAccount, Contact? contactInput)
+        {
+            if (contactInput == null) return;
+
+            bool hasContactData =
+                !string.IsNullOrWhiteSpace(contactInput.PrimaryContact) ||
+                !string.IsNullOrWhiteSpace(contactInput.Position) ||
+                !string.IsNullOrWhiteSpace(contactInput.Mobile) ||
+                !string.IsNullOrWhiteSpace(contactInput.Email) ||
+                !string.IsNullOrWhiteSpace(contactInput.SecondaryContact) ||
+                !string.IsNullOrWhiteSpace(contactInput.Position2) ||
+                !string.IsNullOrWhiteSpace(contactInput.Mobile2) ||
+                !string.IsNullOrWhiteSpace(contactInput.Email2) ||
+                !string.IsNullOrWhiteSpace(contactInput.ThirdContact) ||
+                !string.IsNullOrWhiteSpace(contactInput.Position3) ||
+                !string.IsNullOrWhiteSpace(contactInput.Mobile3) ||
+                !string.IsNullOrWhiteSpace(contactInput.Email3);
+
+            if (!hasContactData) return;
+
+            var existingContact = await _context.Contacts
+                .FirstOrDefaultAsync(c => c.AccountId == existingAccount.AccountId);
+
+            if (existingContact == null)
+            {
+                existingContact = new Contact
+                {
+                    AccountId = existingAccount.AccountId,
+                    AccountNameId = existingAccount.AccountId.ToString(),
+                    AccountName = existingAccount.AccountName,
+                    CreatedTime = DateTime.UtcNow
+                };
+                _context.Contacts.Add(existingContact);
+            }
+
+            existingContact.AccountName = existingAccount.AccountName;
+            existingContact.PrimaryContact = contactInput.PrimaryContact?.Trim();
+            existingContact.ContactName = contactInput.PrimaryContact?.Trim();
+            existingContact.LastName = !string.IsNullOrWhiteSpace(contactInput.PrimaryContact)
+                ? contactInput.PrimaryContact.Trim()
+                : (existingContact.LastName ?? existingAccount.AccountName ?? "Contact");
+
+            existingContact.Position = contactInput.Position?.Trim();
+            existingContact.Mobile = contactInput.Mobile?.Trim();
+            existingContact.Email = contactInput.Email?.Trim();
+
+            existingContact.SecondaryContact = contactInput.SecondaryContact?.Trim();
+            existingContact.Position2 = contactInput.Position2?.Trim();
+            existingContact.Mobile2 = contactInput.Mobile2?.Trim();
+            existingContact.Email2 = contactInput.Email2?.Trim();
+
+            existingContact.ThirdContact = contactInput.ThirdContact?.Trim();
+            existingContact.Position3 = contactInput.Position3?.Trim();
+            existingContact.Mobile3 = contactInput.Mobile3?.Trim();
+            existingContact.Email3 = contactInput.Email3?.Trim();
+            existingContact.ModifiedTime = DateTime.UtcNow;
+        }
         // Redirect any legacy /Account/Edit/{id} links to the unified Create view
         [HttpGet]
         public IActionResult Edit(int? id)

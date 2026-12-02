@@ -26,6 +26,9 @@ namespace Publisher_CRM.Models
         [Name("Postcode.id", "Postcodeid", "Postcode Id")]
         public string? CsvPostcodeId { get; set; }
 
+        public virtual ICollection<Contact> Contacts { get; set; } = new List<Contact>();
+
+
         // ==========================================
         // Core Account Details
         // ==========================================

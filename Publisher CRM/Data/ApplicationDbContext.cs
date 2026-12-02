@@ -95,6 +95,12 @@ namespace Publisher_CRM.Data
                 .HasOne(d => d.CreatedBy).WithMany()
                 .HasForeignKey(d => d.CreatedById).OnDelete(DeleteBehavior.NoAction);
 
+            modelBuilder.Entity<Contact>()
+            .HasOne(c => c.Account)
+            .WithMany(a => a.Contacts)
+            .HasForeignKey(c => c.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<Users>()
     .Property(u => u.FullName)
     .HasComputedColumnSql("LTRIM(RTRIM(CONCAT([FirstName], ' ', [LastName])))", stored: true);

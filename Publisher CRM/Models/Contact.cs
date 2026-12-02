@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Publisher_CRM.Models
 {
@@ -38,6 +39,46 @@ namespace Publisher_CRM.Models
 
         public string? Title { get; set; }
         public string? Department { get; set; }
+
+        // --- Account Linkage (Foreign Key) ---
+        [Display(Name = "Account")]
+        public int? AccountId { get; set; }
+
+        [ForeignKey(nameof(AccountId))]
+        public virtual Account? Account { get; set; }
+
+        // --- Primary, Secondary & Third Contact Details ---
+        [Display(Name = "Primary Contact")]
+        public string? PrimaryContact { get; set; }
+
+        [Display(Name = "Position")]
+        public string? Position { get; set; }
+
+        [Display(Name = "Secondary Contact")]
+        public string? SecondaryContact { get; set; }
+
+        [Display(Name = "Position 2")]
+        public string? Position2 { get; set; }
+
+        [Display(Name = "Mobile 2")]
+        public string? Mobile2 { get; set; }
+
+        [EmailAddress]
+        [Display(Name = "Email 2")]
+        public string? Email2 { get; set; }
+
+        [Display(Name = "Third Contact")]
+        public string? ThirdContact { get; set; }
+
+        [Display(Name = "Position 3")]
+        public string? Position3 { get; set; }
+
+        [Display(Name = "Mobile 3")]
+        public string? Mobile3 { get; set; }
+
+        [EmailAddress]
+        [Display(Name = "Email 3")]
+        public string? Email3 { get; set; }
 
         [EmailAddress]
         public string? Email { get; set; }

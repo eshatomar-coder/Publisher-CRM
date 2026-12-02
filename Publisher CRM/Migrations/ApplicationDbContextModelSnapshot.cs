@@ -331,6 +331,9 @@ namespace Publisher_CRM.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ContactId"));
 
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("int");
+
                     b.Property<string>("AccountName")
                         .HasColumnType("nvarchar(max)");
 
@@ -379,6 +382,12 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("Email2")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email3")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
 
@@ -404,6 +413,12 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Mobile")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Mobile2")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Mobile3")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
 
@@ -425,6 +440,18 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Pipeline")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Position")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Position2")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Position3")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryContact")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("RecordId")
                         .HasColumnType("nvarchar(max)");
 
@@ -440,11 +467,17 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Salutation")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SecondaryContact")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SocialLeadId")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("SystemModifiedTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("ThirdContact")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
@@ -459,6 +492,8 @@ namespace Publisher_CRM.Migrations
                         .HasColumnType("float");
 
                     b.HasKey("ContactId");
+
+                    b.HasIndex("AccountId");
 
                     b.HasIndex("Email")
                         .IsUnique()
@@ -1683,6 +1718,16 @@ namespace Publisher_CRM.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("Publisher_CRM.Models.Contact", b =>
+                {
+                    b.HasOne("Publisher_CRM.Models.Account", "Account")
+                        .WithMany("Contacts")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Account");
+                });
+
             modelBuilder.Entity("Publisher_CRM.Models.DailyPlan", b =>
                 {
                     b.HasOne("Publisher_CRM.Models.Users", "CreatedBy")
@@ -1786,6 +1831,11 @@ namespace Publisher_CRM.Migrations
                         .HasForeignKey("RoleId");
 
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Publisher_CRM.Models.Account", b =>
+                {
+                    b.Navigation("Contacts");
                 });
 
             modelBuilder.Entity("Publisher_CRM.Models.BeatPlan", b =>
