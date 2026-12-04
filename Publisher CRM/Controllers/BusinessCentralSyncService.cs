@@ -19,7 +19,7 @@ namespace Publisher_CRM.Services
     public interface IBusinessCentralSyncService
     {
         Task SyncAccountsFromApiAsync();
-        Task<(bool Success, string? BcCustomerNo, string? ErrorMessage)> PushAccountForActivationAsync(Account account, string? currencyCode = null);
+        Task<(bool Success, string? BcCustomerNo, string? ErrorMessage)> PushAccountForActivationAsync(Account account, string? currencyCode = null, Contact? contact = null);
     }
 
     public class BusinessCentralSyncService : IBusinessCentralSyncService
@@ -58,7 +58,7 @@ namespace Publisher_CRM.Services
             }
         }
 
-        public async Task<(bool Success, string? BcCustomerNo, string? ErrorMessage)> PushAccountForActivationAsync(Account account, string? currencyCode = null)
+        public async Task<(bool Success, string? BcCustomerNo, string? ErrorMessage)> PushAccountForActivationAsync(Account account, string? currencyCode = null, Contact? contact = null)
         {
             var username = _config["BusinessCentral:Username"]?.Trim();
             var password = _config["BusinessCentral:Password"]?.Trim();
@@ -85,11 +85,13 @@ namespace Publisher_CRM.Services
                 PreAuthenticate = true
             };
 
-            // 2. Normalize Country, Payment Terms, and GST
-            bool isIndia = string.Equals(account.Country, "India", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(account.Country, "IN", StringComparison.OrdinalIgnoreCase);
+            string? cleanCountry = account.Country?.Trim();
+            bool isIndia = string.IsNullOrWhiteSpace(cleanCountry)
+                        || string.Equals(cleanCountry, "India", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(cleanCountry, "IN", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(cleanCountry, "IND", StringComparison.OrdinalIgnoreCase);
 
-            string? bcCountryCode = isIndia ? "IN" : account.Country?.Trim();
+            string? bcCountryCode = isIndia ? "IN" : cleanCountry;
 
             string? bcPaymentTerm = NullIfBlank(account.PaymentTerm);
             if (!string.IsNullOrEmpty(bcPaymentTerm) && bcPaymentTerm.EndsWith("Days", StringComparison.OrdinalIgnoreCase))
@@ -99,25 +101,59 @@ namespace Publisher_CRM.Services
 
             string? gstNo = NullIfBlank(account.GSTRegistrationNo)?.ToUpperInvariant();
 
+            // Add these 2 lines here:
+            string? primaryMobile = FormatMobile10(contact?.Mobile) ?? FormatMobile10(account.Phone);
+            string? primaryEmail = NullIfBlank(contact?.Email) ?? NullIfBlank(account.Email);
+
+
             // 3. Build payload (null properties are omitted so BC lookup validations don't fail on empty strings)
+            // 3. Build initial POST payload (omit GST fields here so Post_Code validation doesn't wipe State_Code before GST checks)
             var payload = new BCActivationCustomerPayload
             {
                 Name = NullIfBlank(account.AccountName),
                 Address = NullIfBlank(account.Address),
                 Address_2 = NullIfBlank(account.Address2),
                 Country_Region_Code = NullIfBlank(bcCountryCode),
-                State_Code = isIndia ? NullIfBlank(account.StateCode)?.ToUpperInvariant() : null,
+                State_Code = NullIfBlank(account.StateCode)?.ToUpperInvariant(),
                 Post_Code = NullIfBlank(account.Postcode),
                 City = NullIfBlank(account.City),
                 Salesperson_Code = NullIfBlank(account.SalespersonCode),
                 Payment_Terms_Code = bcPaymentTerm,
                 Currency_Code = isIndia ? null : NullIfBlank(currencyCode)?.ToUpperInvariant(),
-                Structure = NullIfBlank(account.Structure),
+                Freight_Terms = NullIfBlank(account.Structure),
                 P_A_N_No = NullIfBlank(account.PanNo)?.ToUpperInvariant(),
-                GST_Registration_No = gstNo,
-                GST_Registration_Type = !string.IsNullOrEmpty(gstNo) ? "GSTIN" : null,
-                GST_Customer_Type = !string.IsNullOrEmpty(gstNo) ? "Registered" : "Unregistered"
+
+                Area = isIndia ? null : NullIfBlank(account.Area),
+
+                // Posting Groups & Export GST Type
+                Gen_Bus_Posting_Group = isIndia ? "DOM" : "FOR",
+                Customer_Posting_Group = isIndia ? "DOM-DEBTORS" : "FOR-DEBTORS",
+                GST_Customer_Type = isIndia ? null : "Export",
+                // Always send Customer Status as "New" on activation
+                //  Customer_Status = "New",
+
+                // Primary Contact
+                Contact = NullIfBlank(contact?.PrimaryContact),
+                Position1 = NullIfBlank(contact?.Position),
+                Phone_No = FormatMobile10(account.Phone) ?? primaryMobile,
+                Mobile_Phone_No = primaryMobile,
+                Mobile_No_1 = primaryMobile,
+                E_Mail = primaryEmail,
+
+                // Secondary Contact
+                Contact_2 = NullIfBlank(contact?.SecondaryContact),
+                Position2 = NullIfBlank(contact?.Position2),
+                Mobile_No_2 = FormatMobile10(contact?.Mobile2),
+                Email_2 = NullIfBlank(contact?.Email2),
+
+                // Third Contact
+                Contact_3 = NullIfBlank(contact?.ThirdContact),
+                Position3 = NullIfBlank(contact?.Position3),
+                Mobile_NO_3 = FormatMobile10(contact?.Mobile3),
+                Email_3 = NullIfBlank(contact?.Email3)
             };
+
+
 
             var jsonOptions = new JsonSerializerOptions
             {
@@ -135,11 +171,12 @@ namespace Publisher_CRM.Services
 
             if (!response.IsSuccessStatusCode)
             {
-                return (false, null, $"BC API Error ({(int)response.StatusCode} {response.StatusCode}): {responseBody}");
+                return (false, null, $"BC API Error ({(int)response.StatusCode} {response.StatusCode}): {responseBody} | Sent Payload: {jsonPayload}");
             }
 
-            // 4. Read auto-generated BC Customer "No" from response
+            // 4. Read auto-generated BC Customer "No" and ETag from POST response
             string? createdBcNo = null;
+            string? etag = null;
             try
             {
                 using var doc = JsonDocument.Parse(responseBody);
@@ -147,18 +184,61 @@ namespace Publisher_CRM.Services
                 {
                     createdBcNo = noProp.GetString();
                 }
+                if (doc.RootElement.TryGetProperty("@odata.etag", out var etagProp))
+                {
+                    etag = etagProp.GetString();
+                }
             }
             catch
             {
                 // Response was 2xx even if body didn't contain "No"
             }
 
+            // 5. PATCH State_Code + GST fields after Post_Code is already saved
+            string? stateCodeToPatch = NullIfBlank(account.StateCode)?.ToUpperInvariant();
+            if (isIndia && !string.IsNullOrWhiteSpace(createdBcNo))
+            {
+                var patchPayload = new
+                {
+                    State_Code = stateCodeToPatch,
+                    GST_Registration_No = isIndia ? gstNo : null,
+                    GST_Registration_Type = (isIndia && !string.IsNullOrEmpty(gstNo)) ? "GSTIN" : null,
+                    GST_Customer_Type = isIndia ? (!string.IsNullOrEmpty(gstNo) ? "Registered" : "Unregistered") : null
+                };
+
+                var patchJson = JsonSerializer.Serialize(patchPayload, jsonOptions);
+                var patchUrl = $"{activationApiUrl.TrimEnd('/')}('{Uri.EscapeDataString(createdBcNo)}')";
+
+                using var patchRequest = new HttpRequestMessage(new HttpMethod("PATCH"), patchUrl)
+                {
+                    Content = new StringContent(patchJson, Encoding.UTF8, "application/json")
+                };
+                patchRequest.Headers.TryAddWithoutValidation("If-Match", "*");
+
+                var patchResponse = await client.SendAsync(patchRequest);
+                var patchResponseBody = await patchResponse.Content.ReadAsStringAsync();
+
+                if (!patchResponse.IsSuccessStatusCode)
+                {
+                    return (false, createdBcNo, $"BC Customer {createdBcNo} created, but GST/State PATCH failed ({(int)patchResponse.StatusCode}): {patchResponseBody} | Patch Payload: {patchJson}");
+                }
+            }
+
             return (true, createdBcNo, null);
         }
 
         private static string? NullIfBlank(string? value) =>
-            string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+             string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+        private static string? FormatMobile10(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+
+            var digits = new string(value.Where(char.IsDigit).ToArray());
+            if (string.IsNullOrEmpty(digits)) return null;
+
+            return digits.Length > 10 ? digits.Substring(digits.Length - 10) : digits;
+        }
         // Helper method to process each API URL so we don't duplicate code
         private async Task FetchAndProcessData(string requestUrl, string targetCompany, string username, string password, ApplicationDbContext context)
         {
@@ -191,6 +271,8 @@ namespace Publisher_CRM.Services
             var jsonString = await response.Content.ReadAsStringAsync();
             var bcData = JsonSerializer.Deserialize<BusinessCentralCustomerResponse>(jsonString);
 
+            if (bcData?.value == null) return;
+
             // Map and Save to Database
             foreach (var bcCustomer in bcData.value)
             {
@@ -207,7 +289,7 @@ namespace Publisher_CRM.Services
                     }
                 }
 
-                Account? targetAccount = null; // <-- Initialize to null
+                Account? targetAccount = null;
 
                 if (existingAccount != null)
                 {
@@ -226,10 +308,11 @@ namespace Publisher_CRM.Services
                     existingAccount.Location = bcCustomer.Location_Code;
                     existingAccount.Postcode = bcCustomer.Post_Code;
                     existingAccount.CompanyName = targetCompany;
+
+                    targetAccount = existingAccount;
                 }
                 else
                 {
-                    // Insert
                     var newAccount = new Account
                     {
                         ERPCustomerCode = bcCustomer.No,
@@ -249,10 +332,21 @@ namespace Publisher_CRM.Services
                         BCAccountNo = bcCustomer.No,
                         AccountStatus = bcCustomer.Status,
                         CompanyName = targetCompany,
-                        Status=bcCustomer.CustomerStatus,
+                        Status = bcCustomer.Customer_Status,
                         PanNo = bcCustomer.P_A_N_No,
                         GSTRegistrationNo = bcCustomer.GST_Registration_No,
-                        AccountOwner = "zcrm_876952000000348001"
+                        AccountOwner = "zcrm_876952000000348001",
+
+                        // Financial / Due & Location fields from BC
+                        Due = bcCustomer.Due,
+                        Not_Due_Amount = bcCustomer.Not_Due_Amount,
+                        Past_Due_Amount = bcCustomer.Past_Due_Amount,
+                        Critical_Due_Amount = bcCustomer.Critical_Due_Amount,
+                        Credit_Limit_LCY = bcCustomer.Credit_Limit_LCY,
+                        Payment_Terms_Code = bcCustomer.Payment_Terms_Code,
+                        Balance_LCY = bcCustomer.Balance_LCY,
+                        Area = bcCustomer.Area,
+                        Location_Code = bcCustomer.Location_Code
                     };
                     context.Account.Add(newAccount);
                     await context.SaveChangesAsync(); // Generates newAccount.AccountId immediately
@@ -377,8 +471,21 @@ namespace Publisher_CRM.Services
         public string? Status { get; set; }
         public string? Customer_Status { get; set; }
 
-        // Leftover Account fields from BC JSON
+        // Financial / Due & Location fields from BC
+        public bool? Due { get; set; }
+        public decimal? Not_Due_Amount { get; set; }
+        public decimal? Past_Due_Amount { get; set; }
+        public decimal? Critical_Due_Amount { get; set; }
+        public decimal? Credit_Limit_LCY { get; set; }
         public string? Payment_Terms_Code { get; set; }
+        public decimal? Balance_LCY { get; set; }
+        public string? Area { get; set; }
+       
+
+
+
+        // Leftover Account fields from BC JSON
+        
         public string? Freight_Terms { get; set; }
         public string? P_A_N_No { get; set; }
         public string? GST_Registration_No { get; set; }
@@ -412,20 +519,23 @@ namespace Publisher_CRM.Services
         public string? Mobile_NO_3 { get; set; }
         public string? Email_3 { get; set; }
 
-        public string? CustomerStatus { get; set; }
+        
     }
 
     public class BCActivationCustomerPayload
     {
         public string? Name { get; set; }
+        public string? Freight_Terms { get; set; }
         public string? Name_2 { get; set; }
         public string? Address { get; set; }
         public string? Address_2 { get; set; }
         public string? Address_3 { get; set; }
-        public string? State_Code { get; set; }
-        public string? Post_Code { get; set; }
-        public string? City { get; set; }
         public string? Country_Region_Code { get; set; }
+
+        public string? State_Code { get; set; }// 1st
+        public string? Post_Code { get; set; }           // 2nd
+        public string? City { get; set; }                // 3rd
+    
         public string? Salesperson_Code { get; set; }
         public string? Payment_Terms_Code { get; set; }
         public string? Reference_Origin { get; set; }
@@ -458,5 +568,31 @@ namespace Publisher_CRM.Services
         public string? Position_3 { get; set; }
         public string? Mobile_3 { get; set; }
         public string? Email_3 { get; set; }
+
+        public string? Area { get; set; }
+        public string? Gen_Bus_Posting_Group { get; set; }
+        public string? Customer_Posting_Group { get; set; }
+
+
+
+        // --- Primary, Secondary & Third Contact Details (Exact BC JSON keys) ---
+        public string? Contact { get; set; }
+        public string? Position1 { get; set; }
+ 
+    
+        public string? Mobile_No_1 { get; set; }
+  
+
+        public string? Contact_2 { get; set; }
+        public string? Position2 { get; set; }
+        public string? Mobile_No_2 { get; set; }
+     
+
+        public string? Contact_3 { get; set; }
+        public string? Position3 { get; set; }
+        public string? Mobile_NO_3 { get; set; }
+
+        public string? Customer_Status { get; set; }
+      
     }
 }

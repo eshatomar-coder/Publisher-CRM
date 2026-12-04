@@ -85,6 +85,30 @@ namespace Publisher_CRM.Models
         public int? EnquiryCount { get; set; }
         public int? OrderCount { get; set; }
 
+        // BUSINESS CENTRAL FINANCIAL / DUE & LOCATION FIELDS
+        public bool? Due { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Not_Due_Amount { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Past_Due_Amount { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Critical_Due_Amount { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Credit_Limit_LCY { get; set; }
+
+        public string? Payment_Terms_Code { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Balance_LCY { get; set; }
+
+        public string? Area { get; set; }
+
+        public string? Location_Code { get; set; }
+
         // PROFILE SECTION
         public string? Website { get; set; }
         public int? NoBranchesOutlets { get; set; }
@@ -114,5 +138,6 @@ namespace Publisher_CRM.Models
 
         [Display(Name = "BC Account No")]
         public string? BCAccountNo { get; set; }
+
     }
 }

@@ -780,7 +780,7 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-md-6" id="stateWrapper">
                                     <label asp-for="State" class="acc-label">State</label>
                                     <select asp-for="State" id="stateDropdown" class="form-select acc-select">
                                         <option value="">Select State</option>
@@ -798,6 +798,22 @@
                                     <select asp-for="Postcode" id="postcodeDropdown" class="form-select acc-select">
                                         <option value="">Select Postcode</option>
                                     </select>
+                                </div>
+
+                                <div class="col-md-6" id="manualPostcodeWrapper" style="display:none;">
+                                    <label for="manualPostcodeInput" class="acc-label">Post Code (Manual)</label>
+                                    <input type="text" name="Postcode" id="manualPostcodeInput" value="@Model?.Postcode" class="form-control acc-input" placeholder="Enter postal / ZIP code" disabled />
+                                </div>
+
+                                <div class="col-md-6" id="areaWrapper" style="display:none;">
+                                    <label asp-for="Area" class="acc-label">Area</label>
+                                    <input asp-for="Area" id="areaInput" class="form-control acc-input" placeholder="Enter area / region" />
+                                </div>
+
+
+                                <div class="col-md-6">
+                                    <label asp-for="City" class="acc-label">City</label>
+                                    <input asp-for="City" id="cityInput" class="form-control acc-input" readonly placeholder="Auto-fills from postcode" />
                                 </div>
 
                                 <div class="col-md-6">
@@ -865,13 +881,13 @@
                                     </select>
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-md-6" id="panWrapper">
                                     <label asp-for="PanNo" class="acc-label">PAN No.</label>
                                     <input asp-for="PanNo" id="panNoInput" class="form-control acc-input text-uppercase" maxlength="10" placeholder="e.g. ABCDE1234F" />
                                     <div id="panNoError" class="text-danger small fw-semibold mt-1 d-none"></div>
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-md-6" id="gstWrapper">
                                     <label asp-for="GSTRegistrationNo" class="acc-label">GST Registration No.</label>
                                     <input asp-for="GSTRegistrationNo" id="gstNoInput" class="form-control acc-input text-uppercase" maxlength="15" placeholder="e.g. 09ABCDE1234F1Z5" />
                                     <div id="gstNoError" class="text-danger small fw-semibold mt-1 d-none"></div>
@@ -1302,39 +1318,47 @@
                 return v === 'india' || v === 'in';
             }
 
-                               function applyCountryRules(countryVal) {
+                                      function applyCountryRules(countryVal) {
             const isIN = isCountryIndia(countryVal);
             const $currency = $('#currencyCodeInput');
             const $currencyWrapper = $currency.closest('.col-md-4');
             const $currencyHint = $('#currencyHint');
-            const $postcodeWrapper = $('#postcodeWrapper');
             const $city = $('#cityInput');
 
             if (isIN) {
-                // Hide Currency field completely and clear value for India (IN)
+                // India: Hide Currency, Area, Manual Postcode; Show State, Postcode dropdown, PAN, GST
                 $currency.val('').prop('disabled', true);
                 $currencyWrapper.hide();
 
-                $postcodeWrapper.show();
+                $('#stateWrapper, #postcodeWrapper, #panWrapper, #gstWrapper').show();
+                $('#stateDropdown, #postcodeDropdown, #panNoInput, #gstNoInput').prop('disabled', false);
+
+                $('#manualPostcodeWrapper, #areaWrapper').hide();
+                $('#manualPostcodeInput, #areaInput').prop('disabled', true);
+
                 $city.prop('readonly', true).attr('placeholder', 'Auto-fills from postcode');
             } else {
-                // Show Currency field for non-India countries
+                // Non-India: Hide State, Postcode dropdown, PAN, GST; Show Currency, Manual Postcode, Area, editable City
                 $currency.prop('disabled', false);
                 $currencyWrapper.show();
                 $currencyHint.text(countryVal ? 'Select currency' : 'Blank for IN');
 
-                if (currentMode === 'activation') {
-                    $postcodeWrapper.toggle(!countryVal);
-                }
+                $('#stateWrapper, #postcodeWrapper, #panWrapper, #gstWrapper').hide();
+                $('#stateDropdown, #postcodeDropdown, #panNoInput, #gstNoInput').val('').prop('disabled', true);
+                $('#stateCodeInput').val('');
+
+                $('#manualPostcodeWrapper, #areaWrapper').show();
+                $('#manualPostcodeInput, #areaInput').prop('disabled', false);
+
                 $city.prop('readonly', false).attr('placeholder', 'Enter city');
             }
         }
 
             if ($('#countryDropdown').length) {
-                // Default to India in Activation mode if Country isn't set yet
-                if (!initialCountry && currentMode === 'activation') {
-                    $('#countryDropdown').val('India');
-                }
+    // Fix: Map "IN" (saved by BC sync) to "India" so dropdown doesn't stay blank
+    if (isCountryIndia(initialCountry) || (!initialCountry && currentMode === 'activation')) {
+        $('#countryDropdown').val('India');
+    }
 
                 let isInitialLoad = true;
 

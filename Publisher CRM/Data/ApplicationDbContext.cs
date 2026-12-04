@@ -58,7 +58,7 @@ namespace Publisher_CRM.Data
 
             modelBuilder.Entity<Contact>()
                 .HasIndex(c => c.Email)
-                .IsUnique()
+                
                 .HasFilter("[Email] IS NOT NULL AND [Email] <> ''");
 
 

@@ -44,6 +44,10 @@ namespace Publisher_CRM.Controllers
                     innermost = innermost.InnerException;
                 }
 
+                var failingDll = (innermost as BadImageFormatException)?.FileName
+                                 ?? (ex as BadImageFormatException)?.FileName
+                                 ?? "Unknown DLL";
+
                 var firstLine = ex.StackTrace?
                     .Split('\n')
                     .FirstOrDefault(l => l.Contains("BusinessCentralSyncService"))?
@@ -52,7 +56,7 @@ namespace Publisher_CRM.Controllers
                 return Json(new
                 {
                     success = false,
-                    error = $"{innermost.Message} | {firstLine}"
+                    error = $"{innermost.Message} | Failing DLL: {failingDll} | {firstLine}"
                 });
             }
         }
@@ -153,22 +157,41 @@ namespace Publisher_CRM.Controllers
                     var existingAccount = await _context.Account.FindAsync(account.AccountId);
                     if (existingAccount == null) return NotFound();
 
-                    bool isIndia = string.Equals(account.Country, "India", StringComparison.OrdinalIgnoreCase)
-                                || string.Equals(account.Country, "IN", StringComparison.OrdinalIgnoreCase);
+                    string? cleanCountry = !string.IsNullOrWhiteSpace(account.Country)
+     ? account.Country.Trim()
+     : existingAccount.Country?.Trim();
+
+                    bool isIndia = string.IsNullOrWhiteSpace(cleanCountry)
+                                || string.Equals(cleanCountry, "India", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(cleanCountry, "IN", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(cleanCountry, "IND", StringComparison.OrdinalIgnoreCase);
 
                     if (resolvedMode == "activation")
                     {
                         existingAccount.AccountName = account.AccountName;
                         existingAccount.Address = account.Address;
                         existingAccount.Address2 = account.Address2;
-                        existingAccount.Country = account.Country;
-                        existingAccount.State = account.State;
+                        existingAccount.Country = cleanCountry;
                         existingAccount.Postcode = account.Postcode;
                         existingAccount.City = account.City;
                         existingAccount.PaymentTerm = account.PaymentTerm;
                         existingAccount.Structure = account.Structure;
-                        existingAccount.PanNo = account.PanNo;
-                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+
+                        if (isIndia)
+                        {
+                            existingAccount.State = account.State;
+                            existingAccount.PanNo = account.PanNo;
+                            existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                            existingAccount.Area = null;
+                        }
+                        else
+                        {
+                            existingAccount.State = null;
+                            existingAccount.StateCode = null;
+                            existingAccount.PanNo = null;
+                            existingAccount.GSTRegistrationNo = null;
+                            existingAccount.Area = account.Area?.Trim();
+                        }
 
                         if (!string.IsNullOrWhiteSpace(account.AccountOwner))
                         {
@@ -193,38 +216,27 @@ namespace Publisher_CRM.Controllers
                             return View(account);
                         }
 
-                        // Auto-resolve 2-letter State_Code (e.g., UP, AP, AN) from Postcodes table if India
+
+
+
+
+                        // 4. Fallback to posted StateCode, existing DB StateCode, or 2-letter State
                         if (isIndia)
                         {
-                            string? resolvedStateCode = null;
+                            string? stateCode = await ResolveStateCodeAsync(account.State, account.Postcode, account.StateCode ?? existingAccount.StateCode);
 
-                            if (!string.IsNullOrWhiteSpace(account.State))
+                            if (!string.IsNullOrWhiteSpace(stateCode))
                             {
-                                string cleanState = account.State.Split('(')[0].Trim();
-                                resolvedStateCode = await _context.Postcodes
-                                    .Where(p => p.State_Name == cleanState || p.State_Code == cleanState)
-                                    .Select(p => p.State_Code)
-                                    .FirstOrDefaultAsync();
+                                existingAccount.StateCode = stateCode;
                             }
-
-                            if (string.IsNullOrWhiteSpace(resolvedStateCode) && !string.IsNullOrWhiteSpace(account.Postcode))
+                            else
                             {
-                                string cleanZip = account.Postcode.Trim();
-                                resolvedStateCode = await _context.Postcodes
-                                    .Where(p => p.ZipCode == cleanZip)
-                                    .Select(p => p.State_Code)
-                                    .FirstOrDefaultAsync();
+                                TempData["ErrorMessage"] = $"State Code could not be resolved for '{account.State}'. Please select a valid State.";
+                                ViewBag.Mode = resolvedMode;
+                                ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                                ViewBag.LinkedContact = contactInput;
+                                return View(account);
                             }
-
-                            // Only fall back to posted StateCode if it is alphabetic (never send numeric codes like "37" to BC)
-                            if (string.IsNullOrWhiteSpace(resolvedStateCode)
-                                && !string.IsNullOrWhiteSpace(account.StateCode)
-                                && account.StateCode.Trim().All(char.IsLetter))
-                            {
-                                resolvedStateCode = account.StateCode;
-                            }
-
-                            existingAccount.StateCode = resolvedStateCode?.Trim().ToUpperInvariant();
                         }
                         else
                         {
@@ -242,7 +254,7 @@ namespace Publisher_CRM.Controllers
                         await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
 
                         // Push activation data to Business Central
-                        var bcResult = await bcSyncService.PushAccountForActivationAsync(existingAccount, submittedCurrency);
+                        var bcResult = await bcSyncService.PushAccountForActivationAsync(existingAccount, submittedCurrency, contactInput);
                         if (!bcResult.Success)
                         {
                             TempData["ErrorMessage"] = $"Failed to push to Business Central: {bcResult.ErrorMessage}";
@@ -270,106 +282,108 @@ namespace Publisher_CRM.Controllers
                         TempData["SuccessMessage"] = "Account sent for activation and pushed to Business Central successfully!";
                         return RedirectToAction(nameof(Index));
                     }
-                    else if (resolvedMode == "business")
-                    {
-                        existingAccount.CustomerChannel = account.CustomerChannel;
-                        existingAccount.CustomerActivity = account.CustomerActivity;
-                        existingAccount.CustomerGeography = account.CustomerGeography;
-                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
-                        existingAccount.Website = account.Website;
-                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
-                        existingAccount.PanNo = account.PanNo;
-                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
-                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
-                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
-                        existingAccount.YearsInOperation = account.YearsInOperation;
-                        existingAccount.StateCode = account.StateCode;
-                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
-                        existingAccount.InitialOrderValue = account.InitialOrderValue;
-                        existingAccount.PaymentTerm = account.PaymentTerm;
-                        existingAccount.Balance = account.Balance;
-                        existingAccount.DivisionCode = account.DivisionCode;
-                        existingAccount.CustomerZone = account.CustomerZone;
-
-                        if (attachmentFile != null && attachmentFile.Length > 0)
+             
+                        else if (resolvedMode == "business")
                         {
-                            await HandleAccountFileUpload(existingAccount, attachmentFile);
-                        }
+                            existingAccount.CustomerChannel = account.CustomerChannel;
+                            existingAccount.CustomerActivity = account.CustomerActivity;
+                            existingAccount.CustomerGeography = account.CustomerGeography;
+                            existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                            existingAccount.Website = account.Website;
+                            existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                            existingAccount.PanNo = account.PanNo;
+                            existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                            existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                            existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                            existingAccount.YearsInOperation = account.YearsInOperation;
+                            existingAccount.StateCode = account.StateCode;
+                            existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                            existingAccount.InitialOrderValue = account.InitialOrderValue;
+                            existingAccount.PaymentTerm = account.PaymentTerm;
+                            existingAccount.Balance = account.Balance;
+                            existingAccount.DivisionCode = account.DivisionCode;
+                            existingAccount.CustomerZone = account.CustomerZone;
 
-                        await _context.SaveChangesAsync();
-                        TempData["SuccessMessage"] = "Business profile updated successfully!";
-                        return RedirectToAction(nameof(Index));
-                    }
-                    else // Full Edit Mode
-                    {
-                        existingAccount.AccountName = account.AccountName;
-                        if (!string.IsNullOrWhiteSpace(account.AccountOwner))
+                            if (attachmentFile != null && attachmentFile.Length > 0)
+                            {
+                                await HandleAccountFileUpload(existingAccount, attachmentFile);
+                            }
+
+                            await _context.SaveChangesAsync();
+                            TempData["SuccessMessage"] = "Business profile updated successfully!";
+                            return RedirectToAction(nameof(Index));
+                        }
+                        else // Full Edit Mode
                         {
-                            existingAccount.AccountOwner = account.AccountOwner;
+                            existingAccount.AccountName = account.AccountName;
+                            if (!string.IsNullOrWhiteSpace(account.AccountOwner))
+                            {
+                                existingAccount.AccountOwner = account.AccountOwner;
+                            }
+                            existingAccount.Phone = account.Phone;
+                            existingAccount.Email = account.Email;
+                            existingAccount.CustomerRelationship = account.CustomerRelationship;
+                            existingAccount.Description = account.Description;
+
+                            existingAccount.Address = account.Address;
+                            existingAccount.Address2 = account.Address2;
+                            existingAccount.Country = account.Country;
+                            existingAccount.State = account.State;
+                            existingAccount.StateCode = account.StateCode;
+                            existingAccount.Postcode = account.Postcode;
+                            existingAccount.City = account.City;
+                            await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
+
+                            existingAccount.CustomerChannel = account.CustomerChannel;
+                            existingAccount.CustomerActivity = account.CustomerActivity;
+                            existingAccount.CustomerGeography = account.CustomerGeography;
+                            existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                            existingAccount.Website = account.Website;
+                            existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                            existingAccount.PanNo = account.PanNo;
+                            existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                            existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                            existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                            existingAccount.YearsInOperation = account.YearsInOperation;
+                            existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                            existingAccount.InitialOrderValue = account.InitialOrderValue;
+                            existingAccount.PaymentTerm = account.PaymentTerm;
+                            existingAccount.Structure = account.Structure;
+                            existingAccount.Balance = account.Balance;
+                            existingAccount.DivisionCode = account.DivisionCode;
+                            existingAccount.CustomerZone = account.CustomerZone;
+
+                            var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
+                            if (currencyProp != null && currencyProp.CanWrite)
+                            {
+                                string? submittedCurrency = Request.Form["CurrencyCode"].FirstOrDefault();
+                                currencyProp.SetValue(existingAccount, isIndia ? null : submittedCurrency);
+                            }
+
+                            if (attachmentFile != null && attachmentFile.Length > 0)
+                            {
+                                await HandleAccountFileUpload(existingAccount, attachmentFile);
+                            }
+
+                            // Save linked Customer Contact Details
+                            await UpsertLinkedContactAsync(existingAccount, contactInput);
+
+                            await _context.SaveChangesAsync();
+                            TempData["SuccessMessage"] = "Customer account updated successfully!";
+                            return RedirectToAction(nameof(Index));
                         }
-                        existingAccount.Phone = account.Phone;
-                        existingAccount.Email = account.Email;
-                        existingAccount.CustomerRelationship = account.CustomerRelationship;
-                        existingAccount.Description = account.Description;
-
-                        existingAccount.Address = account.Address;
-                        existingAccount.Address2 = account.Address2;
-                        existingAccount.Country = account.Country;
-                        existingAccount.State = account.State;
-                        existingAccount.StateCode = account.StateCode;
-                        existingAccount.Postcode = account.Postcode;
-                        existingAccount.City = account.City;
-                        await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
-
-                        existingAccount.CustomerChannel = account.CustomerChannel;
-                        existingAccount.CustomerActivity = account.CustomerActivity;
-                        existingAccount.CustomerGeography = account.CustomerGeography;
-                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
-                        existingAccount.Website = account.Website;
-                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
-                        existingAccount.PanNo = account.PanNo;
-                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
-                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
-                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
-                        existingAccount.YearsInOperation = account.YearsInOperation;
-                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
-                        existingAccount.InitialOrderValue = account.InitialOrderValue;
-                        existingAccount.PaymentTerm = account.PaymentTerm;
-                        existingAccount.Structure = account.Structure;
-                        existingAccount.Balance = account.Balance;
-                        existingAccount.DivisionCode = account.DivisionCode;
-                        existingAccount.CustomerZone = account.CustomerZone;
-
-                        var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
-                        if (currencyProp != null && currencyProp.CanWrite)
-                        {
-                            string? submittedCurrency = Request.Form["CurrencyCode"].FirstOrDefault();
-                            currencyProp.SetValue(existingAccount, isIndia ? null : submittedCurrency);
-                        }
-
-                        if (attachmentFile != null && attachmentFile.Length > 0)
-                        {
-                            await HandleAccountFileUpload(existingAccount, attachmentFile);
-                        }
-
-                        // Save linked Customer Contact Details
-                        await UpsertLinkedContactAsync(existingAccount, contactInput);
-
-                        await _context.SaveChangesAsync();
-                        TempData["SuccessMessage"] = "Customer account updated successfully!";
-                        return RedirectToAction(nameof(Index));
                     }
                 }
+
+                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+                TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
+
+                ViewBag.Mode = resolvedMode;
+                ViewBag.OwnerList = await GetOwnerSelectListAsync();
+                ViewBag.LinkedContact = contactInput;
+                return View(account);
             }
-
-            var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-            TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
-
-            ViewBag.Mode = resolvedMode;
-            ViewBag.OwnerList = await GetOwnerSelectListAsync();
-            ViewBag.LinkedContact = contactInput;
-            return View(account);
-        }
+        
 
         private async Task UpsertLinkedContactAsync(Account existingAccount, Contact? contactInput)
         {
@@ -435,6 +449,113 @@ namespace Publisher_CRM.Controllers
             if (id == null) return NotFound();
             return RedirectToAction(nameof(Create), new { id = id.Value });
         }
+
+
+        private async Task<string?> ResolveStateCodeAsync(string? state, string? postcode, string? fallbackStateCode)
+        {
+            string? resolved = null;
+
+            if (!string.IsNullOrWhiteSpace(state))
+            {
+                string rawState = state.Trim();
+                string cleanState = rawState.Split('(')[0].Trim();
+
+                // 1. Extract 2-letter code if formatted like "Uttar Pradesh (UP)"
+                if (rawState.Contains('(') && rawState.Contains(')'))
+                {
+                    int sIdx = rawState.IndexOf('(') + 1;
+                    int eIdx = rawState.IndexOf(')');
+                    if (eIdx > sIdx)
+                    {
+                        string parenCode = rawState.Substring(sIdx, eIdx - sIdx).Trim();
+                        if (parenCode.Length == 2 && parenCode.All(char.IsLetter))
+                            resolved = parenCode;
+                    }
+                }
+
+                // 2. Lookup in Postcodes table (case-insensitive)
+                if (string.IsNullOrWhiteSpace(resolved))
+                {
+                    string lowerState = cleanState.ToLower();
+                    resolved = await _context.Postcodes
+                        .Where(p => (p.State_Name != null && p.State_Name.Trim().ToLower() == lowerState)
+                                 || (p.State_Code != null && p.State_Code.Trim().ToLower() == lowerState))
+                        .Select(p => p.State_Code)
+                        .FirstOrDefaultAsync();
+                }
+
+                // 3. Built-in Indian State Name -> BC State Code fallback
+                if (string.IsNullOrWhiteSpace(resolved) && IndianStateCodes.TryGetValue(cleanState, out var mappedCode))
+                {
+                    resolved = mappedCode;
+                }
+            }
+
+            // 4. Lookup by Postcode if still empty
+            if (string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(postcode))
+            {
+                string cleanZip = postcode.Trim();
+                resolved = await _context.Postcodes
+                    .Where(p => p.ZipCode != null && p.ZipCode.Trim() == cleanZip)
+                    .Select(p => p.State_Code)
+                    .FirstOrDefaultAsync();
+            }
+
+            // 5. Fallback to existing StateCode or 2-letter State
+            if (string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(fallbackStateCode) && fallbackStateCode.Trim().All(char.IsLetter))
+                resolved = fallbackStateCode;
+
+            if (string.IsNullOrWhiteSpace(resolved) && !string.IsNullOrWhiteSpace(state) && state.Trim().Length == 2 && state.Trim().All(char.IsLetter))
+                resolved = state;
+
+            return string.IsNullOrWhiteSpace(resolved) ? null : resolved.Trim().ToUpperInvariant();
+        }
+
+        private static readonly Dictionary<string, string> IndianStateCodes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Andhra Pradesh"] = "AP",
+            ["Arunachal Pradesh"] = "AR",
+            ["Assam"] = "AS",
+            ["Bihar"] = "BR",
+            ["Chhattisgarh"] = "CG",
+            ["Goa"] = "GA",
+            ["Gujarat"] = "GJ",
+            ["Haryana"] = "HR",
+            ["Himachal Pradesh"] = "HP",
+            ["Jharkhand"] = "JH",
+            ["Karnataka"] = "KA",
+            ["Kerala"] = "KL",
+            ["Madhya Pradesh"] = "MP",
+            ["Maharashtra"] = "MH",
+            ["Manipur"] = "MN",
+            ["Meghalaya"] = "ML",
+            ["Mizoram"] = "MZ",
+            ["Nagaland"] = "NL",
+            ["Odisha"] = "OR",
+            ["Orissa"] = "OR",
+            ["Punjab"] = "PB",
+            ["Rajasthan"] = "RJ",
+            ["Sikkim"] = "SK",
+            ["Tamil Nadu"] = "TN",
+            ["Telangana"] = "TS",
+            ["Tripura"] = "TR",
+            ["Uttar Pradesh"] = "UP",
+            ["Uttarakhand"] = "UK",
+            ["Uttaranchal"] = "UK",
+            ["West Bengal"] = "WB",
+            ["Delhi"] = "DL",
+            ["New Delhi"] = "DL",
+            ["Jammu and Kashmir"] = "JK",
+            ["Jammu & Kashmir"] = "JK",
+            ["Ladakh"] = "LA",
+            ["Chandigarh"] = "CH",
+            ["Puducherry"] = "PY",
+            ["Pondicherry"] = "PY",
+            ["Andaman and Nicobar Islands"] = "AN",
+            ["Dadra and Nagar Haveli"] = "DN",
+            ["Daman and Diu"] = "DD",
+            ["Lakshadweep"] = "LD"
+        };
 
         private async Task<List<SelectListItem>> GetOwnerSelectListAsync()
         {
@@ -504,22 +625,74 @@ namespace Publisher_CRM.Controllers
                 return new
                 {
                     accountId = a.AccountId,
-                    accountName = !string.IsNullOrWhiteSpace(a.AccountName) ? a.AccountName.Trim() : "-",
-                    accountOwner = !string.IsNullOrWhiteSpace(mappedOwnerName) ? mappedOwnerName : "-",
-                    country = !string.IsNullOrWhiteSpace(a.Country) ? a.Country.Trim() : "-",
-                    state = !string.IsNullOrWhiteSpace(a.State) ? a.State.Trim() : "-",
-                    city = !string.IsNullOrWhiteSpace(a.City) ? a.City.Trim() : "-",
-                    customerChannel = !string.IsNullOrWhiteSpace(a.CustomerChannel) ? a.CustomerChannel : "-",
-                    customerActivity = !string.IsNullOrWhiteSpace(a.CustomerActivity) ? a.CustomerActivity : "-",
-                    customerRelationship = !string.IsNullOrWhiteSpace(a.CustomerRelationship) ? a.CustomerRelationship : "-",
+                    recordId = a.RecordId ?? "",
+                    accountName = a.AccountName?.Trim() ?? "",
+                    accountOwner = mappedOwnerName,
+                    contactName = a.ContactName ?? "",
+                    companyName = a.CompanyName ?? "",
+                    phone = a.Phone ?? "",
+                    mobile = a.Mobile ?? "",
+                    email = a.Email ?? "",
+
+                    // Address
+                    address = a.Address ?? "",
+                    address2 = a.Address2 ?? "",
+                    city = a.City ?? "",
+                    state = a.State ?? "",
+                    stateCode = a.StateCode ?? "",
+                    postcode = a.Postcode ?? "",
+                    country = a.Country ?? "",
+                    area = a.Area ?? "",
+
+                    // Status & CRM
+                    status = a.Status ?? "New",
+                    accountStatus = a.AccountStatus ?? "Potential",
+                    
+                    source = a.Source ?? "",
+                    twelveMonthBusiness = a.TwelveMonthBusiness ?? 0,
+                    customerRelationship = a.CustomerRelationship ?? "",
+                    description = a.Description ?? "",
+                    noOutputAccount = a.NoOutputAccount ?? false,
+                    attachmentFileName = a.AttachmentFileName ?? "",
+
+                    // Business / Profile
+                    structure = a.Structure ?? "",
+                    currencyCode = a.CurrencyCode ?? "",
+                    website = a.Website ?? "",
+                    noBranchesOutlets = a.NoBranchesOutlets,
+                    panNo = a.PanNo ?? "",
+                    companyRegNoCIN = a.CompanyRegNoCIN ?? "",
+                    gstRegistrationNo = a.GSTRegistrationNo ?? "",
+                    yearlyBusinessExpected = a.YearlyBusinessExpected ?? "",
+                    yearsInOperation = a.YearsInOperation,
+                    frequencyOfOrder = a.FrequencyOfOrder ?? "",
+                    initialOrderValue = a.InitialOrderValue,
+                    paymentTerm = a.PaymentTerm ?? "",
                     balance = a.Balance,
-                    phone = !string.IsNullOrWhiteSpace(a.Phone) ? a.Phone : "-",
-                    email = !string.IsNullOrWhiteSpace(a.Email) ? a.Email : "-",
-                    customerGeography = !string.IsNullOrWhiteSpace(a.CustomerGeography) ? a.CustomerGeography : "-",
-                    description = !string.IsNullOrWhiteSpace(a.Description) ? a.Description : "-",
-                    website = !string.IsNullOrWhiteSpace(a.Website) ? a.Website : "-",
-                    gstRegistrationNo = !string.IsNullOrWhiteSpace(a.GSTRegistrationNo) ? a.GSTRegistrationNo : "-",
-                    erpCustomerCode = !string.IsNullOrWhiteSpace(a.ERPCustomerCode) ? a.ERPCustomerCode : "-",
+                    divisionCode = a.DivisionCode ?? "",
+                    customerChannel = a.CustomerChannel ?? "",
+                    customerActivity = a.CustomerActivity ?? "",
+                    customerProfileActivity = a.CustomerProfileActivity ?? "",
+                    customerGeography = a.CustomerGeography ?? "",
+                    customerProductProfile = a.CustomerProductProfile ?? "",
+                    customerZone = a.CustomerZone ?? "",
+
+                    // Internal & Business Central Financial / Due
+                    erpCustomerCode = a.ERPCustomerCode ?? "",
+                    bcAccountNo = a.BCAccountNo ?? "",
+                    location = a.Location ?? "",
+                    locationCode = a.Location_Code ?? "",
+                    erpStatus = a.ERPStatus ?? "",
+                    salespersonCode = a.SalespersonCode ?? "",
+                    due = a.Due,
+                    notDueAmount = a.Not_Due_Amount,
+                    pastDueAmount = a.Past_Due_Amount,
+                    criticalDueAmount = a.Critical_Due_Amount,
+                    creditLimitLcy = a.Credit_Limit_LCY,
+                    paymentTermsCode = a.Payment_Terms_Code ?? "",
+                    balanceLcy = a.Balance_LCY,
+
+                  
 
                     // Dynamic Tabs based on Activity Status
                     tab = a.CustomerActivity == "Active" ? "Active" :
@@ -909,17 +1082,71 @@ namespace Publisher_CRM.Controllers
                 return new
                 {
                     accountId = a.AccountId,
+                    recordId = a.RecordId ?? "",
                     accountName = a.AccountName?.Trim() ?? "",
-              
                     accountOwner = mappedOwnerName,
-                  
-                    source = a.Source ?? "-",
-                    twelveMonthBusiness = a.TwelveMonthBusiness ?? 0,
-                    contactName = a.ContactName ?? "-",
-                    activationStatus = activationStatus,
+                    contactName = a.ContactName ?? "",
+                    companyName = a.CompanyName ?? "",
+                    phone = a.Phone ?? "",
+                    mobile = a.Mobile ?? "",
+                    email = a.Email ?? "",
+                    customerRelationship = a.CustomerRelationship ?? "",
+
+                    // Address
+                    address = a.Address ?? "",
+                    address2 = a.Address2 ?? "",
+                    city = a.City ?? "",
+                    state = a.State ?? "",
+                    stateCode = a.StateCode ?? "",
+                    postcode = a.Postcode ?? "",
+                    country = a.Country ?? "",
+                    area = a.Area ?? "",
+
+                    // Status & CRM
                     status = a.Status ?? "New",
                     accountStatus = a.AccountStatus ?? "Potential",
+                    activationStatus = activationStatus,
+                    source = a.Source ?? "",
+                    twelveMonthBusiness = a.TwelveMonthBusiness ?? 0,
+                    description = a.Description ?? "",
 
+                    // BC Financial / Due
+                    erpCustomerCode = a.ERPCustomerCode ?? "",
+                    bcAccountNo = a.BCAccountNo ?? "",
+                    due = a.Due,
+                    notDueAmount = a.Not_Due_Amount,
+                    pastDueAmount = a.Past_Due_Amount,
+                    criticalDueAmount = a.Critical_Due_Amount,
+                    creditLimitLcy = a.Credit_Limit_LCY,
+                    balanceLcy = a.Balance_LCY,
+                    balance = a.Balance,
+                    paymentTermsCode = a.Payment_Terms_Code ?? "",
+                    paymentTerm = a.PaymentTerm ?? "",
+                    locationCode = a.Location_Code ?? "",
+                    location = a.Location ?? "",
+                    salespersonCode = a.SalespersonCode ?? "",
+                    erpStatus = a.ERPStatus ?? "",
+
+                    // Tax & Business Profile
+                    panNo = a.PanNo ?? "",
+                    gstRegistrationNo = a.GSTRegistrationNo ?? "",
+                    companyRegNoCIN = a.CompanyRegNoCIN ?? "",
+                    structure = a.Structure ?? "",
+                    currencyCode = a.CurrencyCode ?? "",
+                    customerChannel = a.CustomerChannel ?? "",
+                    customerActivity = a.CustomerActivity ?? "",
+                    customerGeography = a.CustomerGeography ?? "",
+                    customerProductProfile = a.CustomerProductProfile ?? "",
+                    customerZone = a.CustomerZone ?? "",
+                    divisionCode = a.DivisionCode ?? "",
+                    website = a.Website ?? "",
+                    noBranchesOutlets = a.NoBranchesOutlets,
+                    yearlyBusinessExpected = a.YearlyBusinessExpected ?? "",
+                    yearsInOperation = a.YearsInOperation,
+                    frequencyOfOrder = a.FrequencyOfOrder ?? "",
+                    initialOrderValue = a.InitialOrderValue,
+
+                    // Activity Counts
                     remarkCount = totalRemarks,
                     issueCount = openIssues,
                     salesCallCount = a.SalesCallCount ?? 0,

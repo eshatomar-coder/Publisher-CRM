@@ -46,6 +46,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Address2")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Area")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("AttachmentFileName")
                         .HasColumnType("nvarchar(max)");
 
@@ -56,6 +59,9 @@ namespace Publisher_CRM.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal?>("Balance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Balance_LCY")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("City")
@@ -72,6 +78,12 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("Credit_Limit_LCY")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Critical_Due_Amount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("CurrencyCode")
                         .HasColumnType("nvarchar(max)");
@@ -103,6 +115,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("DivisionCode")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool?>("Due")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ERPCustomerCode")
                         .HasColumnType("nvarchar(max)");
 
@@ -130,6 +145,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Location")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Location_Code")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Mobile")
                         .HasColumnType("nvarchar(max)");
 
@@ -139,13 +157,22 @@ namespace Publisher_CRM.Migrations
                     b.Property<bool?>("NoOutputAccount")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("Not_Due_Amount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int?>("OrderCount")
                         .HasColumnType("int");
 
                     b.Property<string>("PanNo")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("Past_Due_Amount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("PaymentTerm")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Payment_Terms_Code")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Phone")
@@ -496,7 +523,6 @@ namespace Publisher_CRM.Migrations
                     b.HasIndex("AccountId");
 
                     b.HasIndex("Email")
-                        .IsUnique()
                         .HasFilter("[Email] IS NOT NULL AND [Email] <> ''");
 
                     b.ToTable("Contacts");

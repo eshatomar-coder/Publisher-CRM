@@ -60,6 +60,38 @@
         border: 0 !important;
     }
 
+    .cm-cols-dropdown {
+        width: 260px !important;
+        padding: 8px !important;
+    }
+
+    .cm-cols-list {
+        max-height: 290px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 4px 2px;
+    }
+
+    .cm-cols-actions {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid #edf1fa;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+        .cm-cols-actions button {
+            border: 0;
+            background: transparent;
+            color: #1a56f0;
+            padding: 0;
+            font-weight: 700;
+        }
+
     /* ================= SINGLE UNIFIED TOP BAR ================= */
     .cm-toolbar {
         flex: 0 0 auto;
@@ -2094,6 +2126,19 @@
         </div>
 
         <!-- 2. Scrollable Tabs Row (Center) -->
+
+        <div class="dropdown cm-hero-dropdown">
+            <button class="cm-btn" type="button" id="cmColumnsBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                <i class="bi bi-layout-three-columns"></i> Columns <i class="bi bi-chevron-down cm-caret"></i>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end cm-view-dropdown cm-cols-dropdown" aria-labelledby="cmColumnsBtn">
+                <div class="cm-cols-actions">
+                    <button type="button" id="cmColsSelectAll">Show All</button>
+                    <button type="button" id="cmColsReset">Default</button>
+                </div>
+                <div class="cm-cols-list" id="cmColumnsList"></div>
+            </div>
+        </div>
         <div class="cm-toolbar-tabs-wrapper">
             <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Customer account views">
                 <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
@@ -2188,14 +2233,9 @@
     </div>
 </details>
                 <details class="cm-filter-section" data-filter-section="status" open>
-                    <summary> Status <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options">
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="Active" /><span class="cm-dot" style="background:#ff9500"></span>Active</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="In-Active" /><span class="cm-dot" style="background:#0764fa"></span>In-Active</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="Dormant" /><span class="cm-dot" style="background:#7247e9"></span>Dormant</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="New" /><span class="cm-dot" style="background:#ff3953"></span>New</label>
-                        <label class="cm-choice"><input type="checkbox" name="cmStatus" value="Closed" /><span class="cm-dot" style="background:#9aa9c9"></span>Closed</label>
+                    <summary>Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmStatusOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading statuses...</span>
                     </div>
                 </details>
                 <details class="cm-filter-section" data-filter-section="owner">
@@ -2221,6 +2261,30 @@
                 <details class="cm-filter-section" data-filter-section="source">
                     <summary>Source <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="cmSourceOptions"><span class="cm-ellipsis" style="font-size:11px">Loading sources...</span></div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="country">
+                    <summary>Country <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmCountryOptions"></div>
+                </details>
+                <details class="cm-filter-section" data-filter-section="state">
+                    <summary>State <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmStateOptions"></div>
+                </details>
+                <details class="cm-filter-section" data-filter-section="city">
+                    <summary>City <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmCityOptions"></div>
+                </details>
+                <details class="cm-filter-section" data-filter-section="channel">
+                    <summary>Channel <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmChannelOptions"></div>
+                </details>
+                <details class="cm-filter-section" data-filter-section="due">
+                    <summary>Due Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice"><input type="checkbox" name="cmDue" value="Yes" />Due (Yes)</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmDue" value="No" />Not Due (No)</label>
+                    </div>
                 </details>
             </div>
             <div class="cm-filter-footer">
@@ -2312,12 +2376,89 @@
             const results = document.getElementById('cmResults');
             const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
             const numberFmt = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const allStatuses = ['Potential', 'Active', 'In-Active', 'Dormant', 'New', 'Closed'];
-         const state = {
-    rows: [], tab: 'All', table: null, selected: new Set(), panelAccountId: null,
-    filter: { status: [], accountStatus: [], owner: [], source: [], type: [], customerName: '', start: '', end: '' },
-    currentMode: 'auto', busy: false
-};
+                          const COL_STORAGE_KEY = 'salesone.accountVisibleCols.v1';
+
+        // All toggleable columns from the Account model
+        const allModelColumns = [
+            { key: 'accountOwner', title: 'Owner', defaultOn: true },
+            { key: 'accountStatus', title: 'Account Status', defaultOn: true, type: 'accountStatus' },
+            { key: 'source', title: 'Source', defaultOn: true },
+            { key: 'twelveMonthBusiness', title: '12 Month Business', defaultOn: true, type: 'currency' },
+            { key: 'contactName', title: 'Contact Name', defaultOn: true },
+
+            // Contact & Core
+            { key: 'companyName', title: 'Company Name' },
+            { key: 'phone', title: 'Phone' },
+            { key: 'mobile', title: 'Mobile' },
+            { key: 'email', title: 'Email' },
+            { key: 'customerRelationship', title: 'Relationship' },
+
+            // Address
+            { key: 'address', title: 'Address 1' },
+            { key: 'address2', title: 'Address 2' },
+            { key: 'city', title: 'City' },
+            { key: 'state', title: 'State' },
+            { key: 'stateCode', title: 'State Code' },
+            { key: 'postcode', title: 'Postcode' },
+            { key: 'country', title: 'Country' },
+            { key: 'area', title: 'Area' },
+
+            // BC Financial / Due
+            { key: 'erpCustomerCode', title: 'ERP Code' },
+            { key: 'bcAccountNo', title: 'BC Account No' },
+            { key: 'dueLabel', title: 'Due' },
+            { key: 'notDueAmount', title: 'Not Due Amt', type: 'currency' },
+            { key: 'pastDueAmount', title: 'Past Due Amt', type: 'currency' },
+            { key: 'criticalDueAmount', title: 'Critical Due Amt', type: 'currency' },
+            { key: 'creditLimitLcy', title: 'Credit Limit (LCY)', type: 'currency' },
+            { key: 'balanceLcy', title: 'Balance (LCY)', type: 'currency' },
+            { key: 'balance', title: 'Balance', type: 'currency' },
+            { key: 'paymentTermsCode', title: 'BC Payment Terms' },
+            { key: 'paymentTerm', title: 'Payment Term' },
+            { key: 'locationCode', title: 'Location Code' },
+            { key: 'location', title: 'Location' },
+            { key: 'salespersonCode', title: 'Salesperson Code' },
+            { key: 'erpStatus', title: 'ERP Status' },
+
+            // Tax & Business Profile
+            { key: 'panNo', title: 'PAN No' },
+            { key: 'gstRegistrationNo', title: 'GST Reg No' },
+            { key: 'companyRegNoCIN', title: 'CIN' },
+            { key: 'structure', title: 'Freight Terms' },
+            { key: 'currencyCode', title: 'Currency' },
+            { key: 'customerChannel', title: 'Channel' },
+            { key: 'customerActivity', title: 'Activity' },
+            { key: 'customerGeography', title: 'Geography' },
+            { key: 'customerProductProfile', title: 'Product Profile' },
+            { key: 'customerZone', title: 'Zone' },
+            { key: 'divisionCode', title: 'Division Code' },
+            { key: 'website', title: 'Website' },
+            { key: 'noBranchesOutlets', title: 'Branches/Outlets' },
+            { key: 'yearlyBusinessExpected', title: 'Yearly Business Exp.' },
+            { key: 'yearsInOperation', title: 'Years in Operation' },
+            { key: 'frequencyOfOrder', title: 'Order Frequency' },
+            { key: 'initialOrderValue', title: 'Initial Order Value', type: 'currency' },
+            { key: 'description', title: 'Description' }
+        ];
+
+        function loadVisibleCols() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(COL_STORAGE_KEY) || 'null');
+                if (Array.isArray(saved) && saved.length) return new Set(saved);
+            } catch (_) {}
+            return new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
+        }
+
+        const state = {
+            rows: [], tab: 'All', table: null, selected: new Set(), panelAccountId: null,
+            visibleCols: loadVisibleCols(),
+            filter: {
+                status: [], accountStatus: [], owner: [], source: [], type: [],
+                country: [], state: [], city: [], channel: [], due: [],
+                customerName: '', start: '', end: ''
+            },
+            currentMode: 'auto', busy: false
+        };
             const $table = $('#cmTable');
             let searchTimer;
             let toastTimer;
@@ -2330,7 +2471,10 @@
             function amount(v) { const n = Number(String(v ?? 0).replace(/[,₹]/g, '')); return Number.isFinite(n) ? n : 0; }
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
             function truthy(v) { return v === true || v === 1 || ['1', 'true', 'yes'].includes(s(v).toLowerCase()); }
-            function canonStatus(v) { const val = s(v).toLowerCase().replace(/[\s_-]/g, ''); const options = { potential: 'Potential', active: 'Active', inactive: 'In-Active', dormant: 'Dormant', new: 'New', closed: 'Closed' }; return options[val] || 'Potential'; }
+                    function canonStatus(v) {
+            const raw = s(v).trim();
+            return raw !== '' ? raw : '—';
+        }
          function canonAccountStatus(v) {
     const raw = s(v).trim();
     const val = raw.toLowerCase();
@@ -2349,7 +2493,7 @@
            function normalizeRow(raw) {
     const accountId = first(raw, ['accountId', 'AccountId', 'id', 'Id']);
     const source = txt(raw, ['source', 'Source', 'leadSource', 'LeadSource', 'accountSource', 'AccountSource', 'customerSource', 'CustomerSource']);
-    const status = canonStatus(first(raw, ['status', 'Status'], 'Potential'));
+           const status = canonStatus(first(raw, ['status', 'Status'], ''));
     const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Potential');
     const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
 
@@ -2369,29 +2513,32 @@
     const hasDetails = truthy(first(raw, ['hasExtendedDetails', 'HasExtendedDetails'], false)) || extended;
     const readiness = hasDetails || activationRaw.toLowerCase() === 'draft' ? 'Draft' : 'Pending';
 
-    return {
-        accountId,
-        accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'),
-        status,
-        accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'),
-        accountStatus,
-        accountStatusRaw,
-        source: source || '—',
-        twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
-        contactName: txt(raw, ['contactName', 'ContactName'], '—'),
-        mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
-        email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
-        customerType: txt(raw, ['customerType', 'CustomerType']),
-        createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
-        updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
-        activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
-        sent, readiness,
-        remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
-        issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
-        salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
-        enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
-        orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0))
-    };
+           return {
+            ...raw,
+            accountId,
+            accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'),
+            status,
+            accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'),
+            accountStatus,
+            accountStatusRaw,
+            source: source || '—',
+            twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
+            contactName: txt(raw, ['contactName', 'ContactName'], '—'),
+            phone: txt(raw, ['phone', 'Phone'], '—'),
+            mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
+            email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
+            customerType: txt(raw, ['customerType', 'CustomerType']),
+            createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
+            updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
+            activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
+            sent, readiness,
+            remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
+            issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
+            salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
+            enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
+            orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0)),
+            dueLabel: raw.due === true ? 'Yes' : (raw.due === false ? 'No' : '—')
+        };
 }
 
             function isNewOrPotential(r) {
@@ -2408,14 +2555,27 @@ function viewRows() {
     if (state.tab === 'Approval') return state.rows.filter(isPendingApproval);
     return state.rows;
 }
-           function pills(name, type) {
-    const key = type === 'status'
-        ? ({ 'Potential': 'potential', 'Active': 'active', 'In-Active': 'inactive', 'Dormant': 'dormant', 'New': 'new', 'Closed': 'closed' }[name] || 'new')
-        : type === 'account'
-            ? ({ 'Potential': 'potential', 'Open': 'open', 'Pending Approval': 'pending', 'Pending Agreement': 'pending-agreement', 'Approved': 'approved' }[name] || 'potential')
-            : (name === 'Draft' ? 'draft' : 'pending');
-    return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
-}
+                 function pills(name, type) {
+            let key = 'closed';
+
+            if (type === 'status') {
+                const lower = s(name).toLowerCase();
+                if (lower.includes('in-active') || lower.includes('inactive')) key = 'inactive';
+                else if (lower.includes('active')) key = 'active';
+                else if (lower.includes('closed')) key = 'closed';
+                else if (lower.includes('dormant')) key = 'dormant';
+                else if (lower.includes('potential')) key = 'potential';
+                else if (lower.includes('new')) key = 'new';
+                else key = 'closed'; // neutral badge for values like "0" or "—"
+            } else if (type === 'account') {
+                key = ({ 'Potential': 'potential', 'Open': 'open', 'Pending Approval': 'pending', 'Pending Agreement': 'pending-agreement', 'Approved': 'approved' }[name] || 'potential');
+            } else {
+                key = name === 'Draft' ? 'draft' : 'pending';
+            }
+
+            return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
+        }
+
             function statusDisplay(r) {
                 // Removed the <i class="bi bi-bookmark-fill..."> entirely
                 return `<div class="cm-status-cell">${pills(r.status, 'status')}</div>`;
@@ -2507,23 +2667,50 @@ function viewRows() {
             const sourceCol = () => fieldColumn('Source', 'source');
             const contactCol = () => fieldColumn('Contact Name', 'contactName');
             const actionsCol = () => ({ title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions', width: '78px', render: (d, type, r) => type === 'display' ? actions(r) : '' });
-           function columnsForTab() {
-    const accountStatusCol = () => fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') });
+                  function columnsForTab() {
+            const accountStatusCol = () => fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') });
 
-    if (state.tab === 'Activation') {
-        return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
-    }
-    if (state.tab === 'Approval') {
-        return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), actionsCol()];
-    }
-    return [checkboxCol(), statusCol(), nameCol(), idCol(), ownerCol(), accountStatusCol(), sourceCol(), fieldColumn('12 Month Business', 'twelveMonthBusiness', { className: 'text-end', display: r => currency(r.twelveMonthBusiness) }), contactCol(), actionsCol()];
-}
-          function matchFilters(row) {
-    const f = state.filter;
-    if (f.status.length && !f.status.includes(row.status)) return false;
-    if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
-    if (f.owner.length && !f.owner.includes(row.accountOwner)) return false;
-    if (f.source.length && !f.source.some(x => x.toLowerCase() === row.source.toLowerCase())) return false;
+            if (state.tab === 'Activation') {
+                return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
+            }
+            if (state.tab === 'Approval') {
+                return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), actionsCol()];
+            }
+
+            const dynamicCols = allModelColumns
+                .filter(c => state.visibleCols.has(c.key))
+                .map(buildDynamicColumn);
+
+            return [checkboxCol(), statusCol(), nameCol(), idCol(), ...dynamicCols, actionsCol()];
+        }
+
+                function buildDynamicColumn(def) {
+            if (def.type === 'accountStatus') {
+                return fieldColumn(def.title, def.key, { width: '130px', display: r => pills(r.accountStatus, 'account') });
+            }
+            if (def.type === 'currency') {
+                return fieldColumn(def.title, def.key, {
+                    className: 'text-end',
+                    width: '140px',
+                    display: r => (r[def.key] != null && r[def.key] !== '') ? currency(r[def.key]) : '<span class="cm-ellipsis">—</span>'
+                });
+            }
+            return fieldColumn(def.title, def.key, { width: '140px' });
+        }
+
+
+                 function matchFilters(row) {
+            const f = state.filter;
+            if (f.status.length && !f.status.includes(row.status)) return false;
+            if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
+            if (f.owner.length && !f.owner.includes(row.accountOwner)) return false;
+            if (f.source.length && !f.source.some(x => x.toLowerCase() === row.source.toLowerCase())) return false;
+
+            if (f.country.length && !f.country.includes(s(row.country))) return false;
+            if (f.state.length && !f.state.includes(s(row.state))) return false;
+            if (f.city.length && !f.city.includes(s(row.city))) return false;
+            if (f.channel.length && !f.channel.includes(s(row.customerChannel))) return false;
+            if (f.due.length && !f.due.includes(row.dueLabel)) return false;
 
     // Customer Name search when "Customer" is checked
     if (f.customerName && !row.accountName.toLowerCase().includes(f.customerName.toLowerCase())) return false;
@@ -2694,15 +2881,66 @@ function viewRows() {
                     notify('Account list could not be refreshed.', true);
                 } finally { state.busy = false; refresh.disabled = false; }
             }
-            function populateDynamicFilters() {
-                const groups = [['cmOwnerOptions', 'cmOwner', 'accountOwner'], ['cmSourceOptions', 'cmSource', 'source']];
-                for (const [container, name, field] of groups) {
-                    const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
-                    const html = options.length ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('') : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
-                    document.getElementById(container).innerHTML = html;
-                }
-                reflectFilters();
+                   function populateDynamicFilters() {
+                   const groups = [
+            ['cmStatusOptions', 'cmStatus', 'status'],
+            ['cmOwnerOptions', 'cmOwner', 'accountOwner'],
+            ['cmSourceOptions', 'cmSource', 'source'],
+            ['cmCountryOptions', 'cmCountry', 'country'],
+            ['cmStateOptions', 'cmState', 'state'],
+            ['cmCityOptions', 'cmCity', 'city'],
+            ['cmChannelOptions', 'cmChannel', 'customerChannel']
+        ];
+            for (const [container, name, field] of groups) {
+                const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
+                const html = options.length
+                    ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('')
+                    : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
+                document.getElementById(container).innerHTML = html;
             }
+            reflectFilters();
+        }
+
+                        function renderColumnPicker() {
+            const list = document.getElementById('cmColumnsList');
+            if (!list) return;
+            list.innerHTML = allModelColumns.map(c => `
+                <label class="cm-choice">
+                    <input type="checkbox" class="cm-col-toggle" value="${attr(c.key)}" ${state.visibleCols.has(c.key) ? 'checked' : ''} />
+                    ${esc(c.title)}
+                </label>`).join('');
+        }
+
+                function saveVisibleCols() {
+            try { localStorage.setItem(COL_STORAGE_KEY, JSON.stringify([...state.visibleCols])); } catch (_) { }
+        }
+
+               document.getElementById('cmColumnsList')?.addEventListener('change', e => {
+            const cb = e.target.closest('.cm-col-toggle');
+            if (!cb) return;
+            if (cb.checked) state.visibleCols.add(cb.value);
+            else state.visibleCols.delete(cb.value);
+            saveVisibleCols();
+            renderTable();
+        });
+
+                document.getElementById('cmColsSelectAll')?.addEventListener('click', () => {
+            state.visibleCols = new Set(allModelColumns.map(c => c.key));
+            saveVisibleCols();
+            renderColumnPicker();
+            renderTable();
+        });
+
+                document.getElementById('cmColsReset')?.addEventListener('click', () => {
+            state.visibleCols = new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
+            saveVisibleCols();
+            renderColumnPicker();
+            renderTable();
+        });
+
+               renderColumnPicker();
+
+
            function updateAvailableFilterFields() {
     const typeAvailable = state.rows.some(r => !!r.customerType);
     const datesAvailable = state.rows.some(r => !!r.createdAt);
@@ -2731,26 +2969,37 @@ function viewRows() {
     if (!datesAvailable) { state.filter.start = ''; state.filter.end = ''; }
     updateFilterCount();
 }
-          function readFilterUi() {
-    const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
-    const isCustomerChecked = document.getElementById('cmCustomerCheck')?.checked;
-    return {
-        status: get('cmStatus'),
-        accountStatus: get('cmAccountStatus'),
-        owner: get('cmOwner'),
-        source: get('cmSource'),
-        type: get('cmCustomerType'),
-        customerName: isCustomerChecked ? (document.getElementById('cmCustomerNameFilter')?.value.trim() || '') : '',
-        start: document.getElementById('cmStartDate').value,
-        end: document.getElementById('cmEndDate').value
-    };
-}
+                  function readFilterUi() {
+            const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+            const isCustomerChecked = document.getElementById('cmCustomerCheck')?.checked;
+            return {
+                status: get('cmStatus'),
+                accountStatus: get('cmAccountStatus'),
+                owner: get('cmOwner'),
+                source: get('cmSource'),
+                type: get('cmCustomerType'),
+                country: get('cmCountry'),
+                state: get('cmState'),
+                city: get('cmCity'),
+                channel: get('cmChannel'),
+                due: get('cmDue'),
+                customerName: isCustomerChecked ? (document.getElementById('cmCustomerNameFilter')?.value.trim() || '') : '',
+                start: document.getElementById('cmStartDate').value,
+                end: document.getElementById('cmEndDate').value
+            };
+        }
 
 function reflectFilters() {
-    const names = { status: 'cmStatus', accountStatus: 'cmAccountStatus', owner: 'cmOwner', source: 'cmSource', type: 'cmCustomerType' };
-    for (const [k, name] of Object.entries(names)) {
-        document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value));
-    }
+           const names = {
+            status: 'cmStatus', accountStatus: 'cmAccountStatus', owner: 'cmOwner',
+            source: 'cmSource', type: 'cmCustomerType',
+            country: 'cmCountry', state: 'cmState', city: 'cmCity',
+            channel: 'cmChannel', due: 'cmDue'
+        };
+            for (const [k, name] of Object.entries(names)) {
+            const arr = Array.isArray(state.filter[k]) ? state.filter[k] : [];
+            document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = arr.includes(input.value));
+        }
     const custInput = document.getElementById('cmCustomerNameFilter');
     const custCheck = document.getElementById('cmCustomerCheck');
     if (custInput && custCheck) {
@@ -2764,12 +3013,18 @@ function reflectFilters() {
 
 function updateFilterCount() {
     const f = state.filter;
-    const total = f.status.length + f.accountStatus.length + f.owner.length + f.source.length + f.type.length + (f.customerName ? 1 : 0) + (f.start ? 1 : 0) + (f.end ? 1 : 0);
+    const total = f.status.length + f.accountStatus.length + f.owner.length + f.source.length + f.type.length
+        + f.country.length + f.state.length + f.city.length + f.channel.length + f.due.length
+        + (f.customerName ? 1 : 0) + (f.start ? 1 : 0) + (f.end ? 1 : 0);
     document.getElementById('cmFilterCount').textContent = total;
 }
 
 function clearFilter() {
-    state.filter = { status: [], accountStatus: [], owner: [], source: [], type: [], customerName: '', start: '', end: '' };
+           state.filter = {
+            status: [], accountStatus: [], owner: [], source: [], type: [],
+            country: [], state: [], city: [], channel: [], due: [],
+            customerName: '', start: '', end: ''
+        };
     reflectFilters();
     state.table?.draw();
 }
@@ -3000,7 +3255,29 @@ document.getElementById('cmCustomerCheck')?.addEventListener('change', function 
             document.getElementById('btnSyncBc').addEventListener('click', async function () { this.disabled = true; const original = this.innerHTML; this.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...'; try { const data = antiforgery ? { __RequestVerificationToken: antiforgery } : {}; const res = await request(E.sync, { type: 'POST', data, dataType: 'json' }); if (res?.success === false) throw new Error(res?.error || res?.message || 'Sync did not complete.'); notify('Business Central sync completed.'); await loadRows(true); } catch (e) { notify('BC sync failed: ' + s(e?.responseJSON?.error || e?.responseJSON?.message || e?.message || 'Server error'), true); } finally { this.disabled = false; this.innerHTML = original; } });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!actionPopover.hidden) { closeActionPopover(true); return; } if (window.matchMedia('(max-width:850px)').matches && shell.classList.contains('filters-open')) openFilters(false); } });
             // Restore saved filters without automatically opening the filter panel.
-            try { const stored = JSON.parse(localStorage.getItem('salesone.savedAccountFilters.v1') || 'null'); if (stored && typeof stored === 'object') { for (const key of ['status', 'accountStatus', 'owner', 'source', 'type']) if (!Array.isArray(stored[key])) stored[key] = []; state.filter = { status: stored.status, accountStatus: stored.accountStatus, owner: stored.owner, source: stored.source, type: stored.type, start: stored.start || '', end: stored.end || '' }; } } catch (_) { /* use defaults */ }
+                    try {
+            const stored = JSON.parse(localStorage.getItem('salesone.savedAccountFilters.v1') || 'null');
+            if (stored && typeof stored === 'object') {
+                for (const key of ['status', 'accountStatus', 'owner', 'source', 'type', 'country', 'state', 'city', 'channel', 'due']) {
+                    if (!Array.isArray(stored[key])) stored[key] = [];
+                }
+                state.filter = {
+                    status: stored.status,
+                    accountStatus: stored.accountStatus,
+                    owner: stored.owner,
+                    source: stored.source,
+                    type: stored.type,
+                    country: stored.country,
+                    state: stored.state,
+                    city: stored.city,
+                    channel: stored.channel,
+                    due: stored.due,
+                    customerName: stored.customerName || '',
+                    start: stored.start || '',
+                    end: stored.end || ''
+                };
+            }
+        } catch (_) { /* use defaults */ }
             reflectFilters();
             const mobileQuery = window.matchMedia('(max-width:850px)');
             openFilters(!mobileQuery.matches); // DESKTOP: open; MOBILE: closed by default.
