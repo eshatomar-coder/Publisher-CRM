@@ -118,6 +118,9 @@ namespace Publisher_CRM.Migrations
                     b.Property<bool?>("Due")
                         .HasColumnType("bit");
 
+                    b.Property<decimal?>("Due_Amount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("ERPCustomerCode")
                         .HasColumnType("nvarchar(max)");
 
@@ -162,6 +165,9 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<int?>("OrderCount")
                         .HasColumnType("int");
+
+                    b.Property<decimal?>("Overdue_Amount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("PanNo")
                         .HasColumnType("nvarchar(max)");
@@ -781,6 +787,12 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Currency")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EnquiryDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("EnquiryId")
                         .HasColumnType("nvarchar(max)");
 
@@ -789,6 +801,9 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<decimal?>("EnquiryValue")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("EventName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("FollowupDate")
                         .HasColumnType("datetime2");
@@ -808,11 +823,17 @@ namespace Publisher_CRM.Migrations
                     b.Property<string>("Nature")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PreviousStage")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("SalesCallId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Stage")
                         .HasColumnType("nvarchar(max)");
@@ -872,6 +893,9 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<bool>("ProjectParked")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PromiseDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Remarks")
                         .HasColumnType("nvarchar(max)");
@@ -1386,6 +1410,12 @@ namespace Publisher_CRM.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BcLineNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BcSoNo")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("BrandName")
                         .HasColumnType("nvarchar(max)");
 
@@ -1394,6 +1424,18 @@ namespace Publisher_CRM.Migrations
 
                     b.Property<string>("CoverImageUrl")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("CustomPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CustomRemark")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EnquiryRecordId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ExternalRemark")
                         .HasColumnType("nvarchar(max)");
@@ -1407,10 +1449,16 @@ namespace Publisher_CRM.Migrations
                     b.Property<decimal>("OfferedPrice")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("OrderRecordId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
-                    b.Property<int>("SalesCallId")
+                    b.Property<int?>("SalesCallId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SeriesId")
                         .HasColumnType("int");
 
                     b.Property<string>("SeriesName")
@@ -1429,6 +1477,10 @@ namespace Publisher_CRM.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EnquiryRecordId");
+
+                    b.HasIndex("OrderRecordId");
 
                     b.HasIndex("SalesCallId");
 
@@ -1841,11 +1893,21 @@ namespace Publisher_CRM.Migrations
 
             modelBuilder.Entity("Publisher_CRM.Models.SalesCallEnquiryItem", b =>
                 {
+                    b.HasOne("Publisher_CRM.Models.LeadViewModel", "Lead")
+                        .WithMany("EnquiryItems")
+                        .HasForeignKey("EnquiryRecordId");
+
+                    b.HasOne("Publisher_CRM.Models.OrderManagementViewModel", "Order")
+                        .WithMany("OrderItems")
+                        .HasForeignKey("OrderRecordId");
+
                     b.HasOne("Publisher_CRM.Models.Salescall", "Salescall")
                         .WithMany("EnquiryItems")
-                        .HasForeignKey("SalesCallId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("SalesCallId");
+
+                    b.Navigation("Lead");
+
+                    b.Navigation("Order");
 
                     b.Navigation("Salescall");
                 });
@@ -1879,6 +1941,16 @@ namespace Publisher_CRM.Migrations
                     b.Navigation("Contacts");
 
                     b.Navigation("Customers");
+                });
+
+            modelBuilder.Entity("Publisher_CRM.Models.LeadViewModel", b =>
+                {
+                    b.Navigation("EnquiryItems");
+                });
+
+            modelBuilder.Entity("Publisher_CRM.Models.OrderManagementViewModel", b =>
+                {
+                    b.Navigation("OrderItems");
                 });
 
             modelBuilder.Entity("Publisher_CRM.Models.Role", b =>

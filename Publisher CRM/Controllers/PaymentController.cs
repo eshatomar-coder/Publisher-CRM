@@ -32,23 +32,41 @@ namespace SalesONE.Controllers
                 .ToDictionaryAsync(g => g.Key, g => g.Count());
 
             var issueCounts = await _context.RaiseIssues
-    .Where(i => i.PaymentManagementId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
-    .GroupBy(i => i.PaymentManagementId!.Value)
-    .ToDictionaryAsync(g => g.Key, g => g.Count());
+                .Where(i => i.PaymentManagementId != null && (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")))
+                .GroupBy(i => i.PaymentManagementId!.Value)
+                .ToDictionaryAsync(g => g.Key, g => g.Count());
 
-            // Placeholder data - replace with actual database query
-            var data = new List<PaymentViewModel>
-            {
-                new PaymentViewModel { Id = 1, CustomerName = "Brainbees Solutions Ltd (Intelli)", CustomerBalance = 15000, CustomerBalanceSince = DateTime.Now.AddDays(-45), Status = "Overdue", OverdueBalance = 15000, DueBalance = 0, NotDueBalance = 0, IssueCount = 1 },
-                new PaymentViewModel { Id = 2, CustomerName = "Monkey Tales", CustomerBalance = 5000, CustomerBalanceSince = DateTime.Now.AddDays(-10), Status = "Due", OverdueBalance = 0, DueBalance = 5000, NotDueBalance = 0, IssueCount = 0 },
-                new PaymentViewModel { Id = 3, CustomerName = "INDIAN RETAIL HOSPITALITY", CustomerBalance = 20000, CustomerBalanceSince = DateTime.Now.AddDays(-2), Status = "Not Due", OverdueBalance = 0, DueBalance = 0, NotDueBalance = 20000, IssueCount = 0 }
-            };
+            var accounts = await _context.Account
+                .AsNoTracking()
+                .Where(a => !string.IsNullOrEmpty(a.AccountName))
+                .ToListAsync();
 
-            foreach (var item in data)
+            var data = accounts.Select(a =>
             {
-                item.RemarkCount = remarkCounts.TryGetValue(item.Id, out var rCount) ? rCount : 0;
-                item.IssueCount = issueCounts.TryGetValue(item.Id, out var iCount) ? iCount : 0;
-            }
+                decimal overdue = a.Overdue_Amount ?? 0m;
+                decimal due = a.Due_Amount ?? 0m;
+                decimal notDue = a.Not_Due_Amount ?? 0m;
+                decimal creditLimit = a.Credit_Limit_LCY ?? 0m;
+
+                string status = overdue > 0
+                    ? "Overdue"
+                    : (due > 0 || a.Due == true)
+                        ? "Due"
+                        : "Not Due";
+
+                return new PaymentViewModel
+                {
+                    Id = a.AccountId,
+                    CustomerName = a.AccountName?.Trim() ?? "Unknown Customer",
+                    CustomerBalance = creditLimit,
+                    Status = status,
+                    OverdueBalance = overdue,
+                    DueBalance = due,
+                    NotDueBalance = notDue,
+                    RemarkCount = remarkCounts.TryGetValue(a.AccountId, out var rCount) ? rCount : 0,
+                    IssueCount = issueCounts.TryGetValue(a.AccountId, out var iCount) ? iCount : 0
+                };
+            }).ToList();
 
             return Json(data);
         }

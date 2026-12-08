@@ -589,57 +589,57 @@
     }
 
     .cm-log-item.cm-issue-open {
-    border-left: 4px solid #f59e0b;
-    background: #fffbeb;
-    border-color: #fde68a;
-}
+        border-left: 4px solid #f59e0b;
+        background: #fffbeb;
+        border-color: #fde68a;
+    }
 
-.cm-log-item.cm-issue-ho {
-    border-left: 4px solid #dc2626;
-    background: #fef2f2;
-    border-color: #fecaca;
-}
+    .cm-log-item.cm-issue-ho {
+        border-left: 4px solid #dc2626;
+        background: #fef2f2;
+        border-color: #fecaca;
+    }
 
-.cm-issue-solution {
-    margin-top: 10px;
-    padding: 9px 11px;
-    border-radius: 8px;
-    background: #dcfce7;
-    border: 1px solid #86efac;
-    border-left: 4px solid #16a34a;
-    color: #14532d;
-    font-size: 11.8px;
-    font-weight: 600;
-}
+    .cm-issue-solution {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        border-left: 4px solid #16a34a;
+        color: #14532d;
+        font-size: 11.8px;
+        font-weight: 600;
+    }
 
-.cm-solution-row {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px dashed #e2e8f0;
-}
+    .cm-solution-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
 
-.cm-solution-input {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 9px;
-    font-size: 11.5px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #fff;
-}
+    .cm-solution-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 9px;
+        font-size: 11.5px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+    }
 
-.cm-solution-save {
-    padding: 6px 11px;
-    font-size: 11.5px;
-    font-weight: 700;
-    border: 0;
-    border-radius: 8px;
-    background: #16a34a;
-    color: #fff;
-    white-space: nowrap;
-}
+    .cm-solution-save {
+        padding: 6px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 0;
+        border-radius: 8px;
+        background: #16a34a;
+        color: #fff;
+        white-space: nowrap;
+    }
 
     .cm-table-scroller {
         flex: 1 1 auto;
@@ -1464,8 +1464,8 @@
     }
 
     /* =====================================================================
-               UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
-               ===================================================================== */
+                   UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+                   ===================================================================== */
 
     /* 1. Page canvas & crisp standard font rendering */
     .cm-page {
@@ -1897,6 +1897,40 @@
         outline: none;
         cursor: pointer;
     }
+
+    .cm-filter-section .select2-container {
+        width: 100% !important;
+    }
+
+    .cm-filter-section .select2-selection--multiple {
+        min-height: 34px !important;
+        border: 1px solid #dce4f5 !important;
+        border-radius: 8px !important;
+        padding: 2px 6px !important;
+        font-size: 11.5px !important;
+        background: #f8faff !important;
+    }
+
+    .cm-filter-section .select2-selection__choice {
+        background: #eef4ff !important;
+        border: 1px solid #c7d8ff !important;
+        color: #1d4ed8 !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        border-radius: 5px !important;
+    }
+
+    .cm-date-preset {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid #dce4f5;
+        border-radius: 8px;
+        font-size: 11.8px;
+        font-weight: 600;
+        color: #1e335c;
+        background: #f8faff;
+        margin-bottom: 6px;
+    }
 </style>
 
 <div class="cm-page" id="cmPage">
@@ -1916,34 +1950,6 @@
         <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Enquiry status views">
             <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
                 All Enquiries <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Draft <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Open <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                HO End <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Customer End <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Converted to Order <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Lost <span class="cm-tab-count" id="cmCountAll">0</span>
-            </button>
-
-            <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
-                Expired <span class="cm-tab-count" id="cmCountAll">0</span>
             </button>
         </div>
 
@@ -2005,36 +2011,89 @@
                 <input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" />
             </label>
             <div class="cm-filter-body" id="cmFilterBody">
+                <!-- Customer Name: Multi-Select Searchable Dropdown -->
+                <details class="cm-filter-section" data-filter-section="customer" open>
+                    <summary>Customer Name <i class="bi bi-chevron-up"></i></summary>
+                    <select id="cmCustomerSelect" multiple="multiple" data-placeholder="Search customers..."></select>
+                </details>
+
                 <details class="cm-filter-section" data-filter-section="status" open>
                     <summary>Enquiry Status <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="cmStatusOptions">
                         <span class="cm-ellipsis" style="font-size:11px">Loading statuses...</span>
                     </div>
                 </details>
-                <details class="cm-filter-section" data-filter-section="type" open>
-                    <summary>Enquiry Type <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmTypeOptions">
-                        <span class="cm-ellipsis" style="font-size:11px">Loading types...</span>
+
+                <details class="cm-filter-section" data-filter-section="nature" open>
+                    <summary>Nature <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmNatureOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading nature...</span>
                     </div>
                 </details>
-                <details class="cm-filter-section" data-filter-section="customer">
-                    <summary>Customer Name <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmCustomerOptions">
-                        <span class="cm-ellipsis" style="font-size:11px">Loading customers...</span>
-                    </div>
-                </details>
-                <details class="cm-filter-section" data-filter-section="owner">
+
+                <details class="cm-filter-section" data-filter-section="owner" open>
                     <summary>Owner <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="cmOwnerOptions">
                         <span class="cm-ellipsis" style="font-size:11px">Loading owners...</span>
                     </div>
                 </details>
-                <details class="cm-filter-section" data-filter-section="deadline">
+
+                <details class="cm-filter-section" data-filter-section="source">
+                    <summary>Source <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="cmSourceOptions">
+                        <span class="cm-ellipsis" style="font-size:11px">Loading sources...</span>
+                    </div>
+                </details>
+
+                <!-- Enquiry Date Filter with Presets -->
+                <details class="cm-filter-section" data-filter-section="enquiryDate" open>
+                    <summary>Enquiry Date <i class="bi bi-chevron-up"></i></summary>
+                    <select id="cmEnqDatePreset" class="cm-date-preset">
+                        <option value="">Any Date</option>
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="last7">Last 7 Days</option>
+                        <option value="last30">Last 30 Days</option>
+                        <option value="thisMonth">This Month</option>
+                        <option value="lastMonth">Last Month</option>
+                        <option value="onDate">On Specific Date</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                    <div id="cmEnqDateSingleWrap" class="cm-hidden">
+                        <input id="cmEnqDateOn" type="date" class="cm-date" />
+                    </div>
+                    <div id="cmEnqDateRangeWrap" class="cm-hidden">
+                        <label class="cm-choice" for="cmEnqStart">From</label>
+                        <input id="cmEnqStart" type="date" class="cm-date" />
+                        <label class="cm-choice mt-2" for="cmEnqEnd">To</label>
+                        <input id="cmEnqEnd" type="date" class="cm-date" />
+                    </div>
+                </details>
+
+                <!-- Deadline Filter with Presets -->
+                <details class="cm-filter-section" data-filter-section="deadline" open>
                     <summary>Deadline <i class="bi bi-chevron-up"></i></summary>
-                    <label class="cm-choice" for="cmStartDate">From</label>
-                    <input id="cmStartDate" type="date" class="cm-date" />
-                    <label class="cm-choice mt-2" for="cmEndDate">To</label>
-                    <input id="cmEndDate" type="date" class="cm-date" />
+                    <select id="cmDeadlinePreset" class="cm-date-preset">
+                        <option value="">Any Deadline</option>
+                        <option value="overdue">Overdue (Crossed)</option>
+                        <option value="today">Today</option>
+                        <option value="next5">In Next 5 Days</option>
+                        <option value="next15">In Next 15 Days</option>
+                        <option value="next30">In Next 30 Days</option>
+                        <option value="thisMonth">This Month</option>
+                        <option value="nextMonth">In Next Month</option>
+                        <option value="onDate">On Specific Date</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                    <div id="cmDeadlineSingleWrap" class="cm-hidden">
+                        <input id="cmDeadlineOn" type="date" class="cm-date" />
+                    </div>
+                    <div id="cmDeadlineRangeWrap" class="cm-hidden">
+                        <label class="cm-choice" for="cmStartDate">From</label>
+                        <input id="cmStartDate" type="date" class="cm-date" />
+                        <label class="cm-choice mt-2" for="cmEndDate">To</label>
+                        <input id="cmEndDate" type="date" class="cm-date" />
+                    </div>
                 </details>
             </div>
             <div class="cm-filter-footer">
@@ -2073,7 +2132,109 @@
     <div class="cm-toast" id="cmToast" role="status" aria-live="polite"></div>
 </div>
 
-<!-- Offcanvas Sliders: Remarks & Pending Issues -->
+<!-- Revoke Expired Enquiry Modal (asks for New Deadline) -->
+<div class="modal fade" id="cmRevokeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-0 pb-2" style="background: linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-grid place-items-center" style="width: 40px; height: 40px; background: #1a56f0; color: #fff;">
+                        <i class="bi bi-arrow-counterclockwise fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bolder text-dark mb-0">Revoke Expired Enquiry</h6>
+                        <small class="text-muted fw-semibold" id="cmRevokeSubtitle"></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3 pb-2">
+                <input type="hidden" id="cmRevokeRecordId" />
+                <p class="small text-muted fw-semibold mb-2">
+                    Select a new <strong>Deadline</strong> to restore this enquiry back to its previous status.
+                </p>
+                <label for="cmRevokeDeadlineInput" class="form-label fw-bold small">New Deadline <span class="text-danger">*</span></label>
+                <input type="date" id="cmRevokeDeadlineInput" class="form-control" required />
+                <div id="cmRevokeError" class="text-danger small fw-bold mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer border-0 pt-2 gap-2">
+                <button type="button" class="btn btn-light border btn-sm fw-bold px-3 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="cmRevokeConfirmBtn" class="btn btn-primary btn-sm fw-bold px-4 rounded-3" style="background:#1a56f0;border-color:#1a56f0;">
+                    <i class="bi bi-check2-circle me-1"></i> Revoke Enquiry
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Open Issue Block Modal (shown when moving to Customer End while an issue is unresolved) -->
+<div class="modal fade" id="cmIssueBlockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-0 pb-2" style="background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-grid place-items-center" style="width: 40px; height: 40px; background: #dc2626; color: #fff;">
+                        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bolder text-danger mb-0">Resolve Issue First</h6>
+                        <small class="text-muted fw-semibold" id="cmIssueBlockSubtitle"></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3 pb-2">
+                <input type="hidden" id="cmIssueBlockRecordId" />
+                <p class="mb-0 fw-semibold" style="font-size: 0.9rem; color: #1e293b;" id="cmIssueBlockMessage">
+                    There is an open issue on this enquiry. Please make your <strong>Issue Resolved</strong> first before moving it to <strong>Customer End</strong>.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-2 gap-2">
+                <button type="button" class="btn btn-light border btn-sm fw-bold px-3 rounded-3" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="cmOpenIssuesFromBlockBtn" class="btn btn-danger btn-sm fw-bold px-4 rounded-3">
+                    <i class="bi bi-wrench-adjustable-circle me-1"></i> View &amp; Resolve Issue
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mark as Lost Confirmation Modal -->
+<div class="modal fade" id="cmLostModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header border-0 pb-2" style="background: linear-gradient(135deg, #fff5f5 0%, #fffafa 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 d-grid place-items-center" style="width: 40px; height: 40px; background: #dc2626; color: #fff;">
+                        <i class="bi bi-x-circle-fill fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bolder text-danger mb-0">Mark Enquiry as Lost</h6>
+                        <small class="text-muted fw-semibold" id="cmLostSubtitle"></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3 pb-2">
+                <input type="hidden" id="cmLostRecordId" />
+                <p class="small text-muted fw-semibold mb-2">
+                    Are you sure you want to mark this enquiry as <strong>Lost</strong>?
+                </p>
+                <label for="cmLostReasonInput" class="form-label fw-bold small">Reason (Optional)</label>
+                <textarea id="cmLostReasonInput" class="form-control" rows="2" placeholder="Enter reason for marking as lost (saved to Remarks)..."></textarea>
+                <div id="cmLostError" class="text-danger small fw-bold mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer border-0 pt-2 gap-2">
+                <button type="button" class="btn btn-light border btn-sm fw-bold px-3 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="cmLostConfirmBtn" class="btn btn-danger btn-sm fw-bold px-4 rounded-3">
+                    <i class="bi bi-x-circle me-1"></i> Yes, Mark as Lost
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Offcanvas Sliders: Remarks & Raise Issue -->
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmRemarksSlider" aria-labelledby="cmRemarksTitle">
     <div class="offcanvas-header">
         <div>
@@ -2095,7 +2256,7 @@
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmIssuesSlider" aria-labelledby="cmIssuesTitle">
     <div class="offcanvas-header">
         <div>
-            <h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Pending Issues</h2>
+            <h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Raise Issue</h2>
             <div class="cm-panel-account" id="cmIssuesAccount"></div>
         </div>
         <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -2105,28 +2266,30 @@
         <form class="cm-panel-bottom" id="cmIssueForm">
             <label for="cmIssueText" class="form-label fw-bold">Raise an issue</label>
             <textarea id="cmIssueText" class="form-control" maxlength="4000" placeholder="Describe the issue..." required></textarea>
-            <button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Create Issue</button>
+            <button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Raise Issue</button>
         </form>
     </div>
 </div>
 
-
 @section Scripts {
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         (function () {
             'use strict';
             const E = {
                 list: '@Url.Action("GetLeadsList", "Lead")',
                 deleteBulk: '@Url.Action("DeleteBulk", "Lead")',
-                edit: '@Url.Action("Edit", "Lead")',
+                edit: '@Url.Action("Create", "Lead")',
                 revoke: '@Url.Action("RevokeEnquiry", "Lead")',
-               remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Enquiry" })',
-               remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Enquiry" })',
-              issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Enquiry" })',
-              issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Enquiry" })',
-              issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")'
+                customerEnd: '@Url.Action("MarkCustomerEnd", "Lead")',
+                remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Enquiry" })',
+                remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Enquiry" })',
+                issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Enquiry" })',
+                issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Enquiry" })',
+                issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
+                markLost: '@Url.Action("MarkLost", "Lead")'
             };
 
             const root = document.getElementById('cmPage');
@@ -2139,7 +2302,11 @@
                 table: null,
                 selected: new Set(),
                 panelRecordId: null,
-                filter: { status: [], type: [], customer: [], owner: [], start: '', end: '' },
+                filter: {
+                    status: [], nature: [], customer: [], owner: [], source: [],
+                    enqPreset: '', enqOn: '', enqStart: '', enqEnd: '',
+                    dlPreset: '', dlOn: '', start: '', end: ''
+                },
                 currentMode: 'auto',
                 busy: false
             };
@@ -2153,12 +2320,22 @@
             function first(obj, keys, fallback = '') { for (const key of keys) if (obj[key] !== undefined && obj[key] !== null && s(obj[key]).trim() !== '') return obj[key]; return fallback; }
             function txt(obj, keys, fallback = '') { return s(first(obj, keys, fallback)).trim(); }
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
-            function toDate(v) { if (!v) return null; const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; }
+            function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+            function toDate(v) { if (!v || v === '—' || v === '-') return null; const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; }
             function toDateYmd(v) { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
             function dateLabel(v) { const d = toDate(v); return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d) : '—'; }
+            function shortDate(v) { const d = toDate(v); return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(d) : ''; }
             function editUrl(row) { return E.edit.replace(/\/$/, '') + '/' + encodeURIComponent(row.recordId); }
+            function createOrderUrl(row) { return editUrl(row) + '?createOrder=true'; }
             function emptyVal(v) { return s(v).trim() === '' || s(v) === '-' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
             function normStatus(v) { return s(v).trim().toLowerCase().replace(/[\s_-]+/g, ''); }
+
+            function formatCurrencyValue(val, currency) {
+                const amount = num(val);
+                const curr = (currency || 'INR').toUpperCase();
+                const sym = curr === 'USD' ? '$' : curr === 'EUR' ? '€' : curr === 'GBP' ? '£' : '₹';
+                return `${sym} ${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
 
             function normalizeRow(raw) {
                 return {
@@ -2166,22 +2343,100 @@
                     enquiryId: txt(raw, ['enquiryId', 'EnquiryId', 'recordId', 'RecordId', 'id', 'Id'], '—'),
                     accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName', 'accountNameId', 'AccountNameId'], 'Untitled Customer'),
                     enquiryStatus: txt(raw, ['enquiryStatus', 'EnquiryStatus', 'status', 'Status', 'stage', 'Stage'], 'Open'),
-                    enquiryType: txt(raw, ['enquiryType', 'EnquiryType'], '—'),
-                    deadline: txt(raw, ['deadline', 'Deadline'], '—'),
-                    owner: txt(raw, ['owner', 'Owner', 'leadOwner', 'LeadOwner'], '—'),
+                    nature: txt(raw, ['nature', 'Nature'], '—'),
+                    source: txt(raw, ['source', 'Source'], '—'),
+                    enquiryDate: txt(raw, ['enquiryDate', 'EnquiryDate', 'createdTime', 'CreatedTime'], ''),
+                    deadline: txt(raw, ['deadline', 'Deadline'], ''),
+                    enquiryValue: num(first(raw, ['enquiryValue', 'EnquiryValue', 'value', 'Value'], 0)),
+                    currency: txt(raw, ['currency', 'Currency'], 'INR'),
+                    owner: txt(raw, ['owner', 'Owner', 'leadOwner', 'LeadOwner', 'leadOwnerId', 'LeadOwnerId'], '—'),
                     remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
                     issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0))
                 };
+            }
+
+            // Date range helper for Enquiry Date & Deadline presets
+            function matchDateFilter(dateStr, preset, onDate, start, end) {
+                if (!preset) return true;
+                const ymd = toDateYmd(dateStr);
+                if (!ymd) return false;
+
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return toDateYmd(x); };
+                const todayYmd = toDateYmd(today);
+
+                switch (preset) {
+                    case 'today': return ymd === todayYmd;
+                    case 'yesterday': return ymd === addDays(today, -1);
+                    case 'overdue': return ymd < todayYmd;
+                    case 'last7': return ymd >= addDays(today, -7) && ymd <= todayYmd;
+                    case 'last30': return ymd >= addDays(today, -30) && ymd <= todayYmd;
+                    case 'next5': return ymd >= todayYmd && ymd <= addDays(today, 5);
+                    case 'next15': return ymd >= todayYmd && ymd <= addDays(today, 15);
+                    case 'next30': return ymd >= todayYmd && ymd <= addDays(today, 30);
+                    case 'thisMonth': {
+                        const first = toDateYmd(new Date(today.getFullYear(), today.getMonth(), 1));
+                        const last = toDateYmd(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+                        return ymd >= first && ymd <= last;
+                    }
+                    case 'lastMonth': {
+                        const first = toDateYmd(new Date(today.getFullYear(), today.getMonth() - 1, 1));
+                        const last = toDateYmd(new Date(today.getFullYear(), today.getMonth(), 0));
+                        return ymd >= first && ymd <= last;
+                    }
+                    case 'nextMonth': {
+                        const first = toDateYmd(new Date(today.getFullYear(), today.getMonth() + 1, 1));
+                        const last = toDateYmd(new Date(today.getFullYear(), today.getMonth() + 2, 0));
+                        return ymd >= first && ymd <= last;
+                    }
+                    case 'onDate': return !onDate || ymd === onDate;
+                    case 'custom': return (!start || ymd >= start) && (!end || ymd <= end);
+                    default: return true;
+                }
+            }
+
+            function deadlineCell(val) {
+                const d = toDate(val);
+                if (!d) return emptyVal('');
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+
+                let color = '#1a56f0'; // Blue (> 15 days / safe)
+                let tip = `Due in ${diffDays} day(s)`;
+                if (diffDays <= 5) {
+                    color = '#dc2626'; // Red (<= 5 days or overdue)
+                    tip = diffDays < 0 ? `Overdue by ${Math.abs(diffDays)} day(s)` : `Due in ${diffDays} day(s)`;
+                } else if (diffDays <= 15) {
+                    color = '#f97316'; // Orange (<= 15 days)
+                }
+
+                return `<span class="d-inline-flex align-items-center gap-2" title="${attr(tip)}">
+                                    <i class="bi bi-bookmark-fill" style="color:${color};font-size:13.5px;flex:none;"></i>
+                                    <span style="font-weight:600;color:#1e293b;">${esc(shortDate(val))}</span>
+                                </span>`;
+            }
+
+            function naturePill(val) {
+                if (!val || val === '—' || val === '-') return emptyVal(val);
+                const n = normStatus(val);
+                if (n === 'hot') return `<span class="cm-pill" style="background:#fee2e2!important;color:#dc2626!important;min-width:64px!important;">Hot</span>`;
+                if (n === 'warm') return `<span class="cm-pill" style="background:#ffedd5!important;color:#ea580c!important;min-width:64px!important;">Warm</span>`;
+                if (n === 'cold') return `<span class="cm-pill" style="background:#dbeafe!important;color:#1d4ed8!important;min-width:64px!important;">Cold</span>`;
+                return `<span class="cm-pill cm-pill-closed" style="min-width:64px!important;">${esc(val)}</span>`;
             }
 
             function statusPill(val) {
                 if (!val || val === '—' || val === '-') return emptyVal(val);
                 const st = normStatus(val);
                 let cls = 'pending';
-                if (st === 'expired' || st === 'closedlost') cls = 'hold';
-                else if (st === 'closedwon' || st === 'converted' || st === 'approved') cls = 'approved';
-                else if (st === 'inworking' || st === 'inprocess') cls = 'active';
-                else if (st === 'closed') cls = 'closed';
+                if (st === 'expired' || st === 'closedlost' || st === 'lost' || st === 'hoend') cls = 'hold';
+                else if (st === 'closedwon' || st === 'converted' || st === 'convertedtoorder' || st === 'approved') cls = 'approved';
+                else if (st === 'inworking' || st === 'inprocess' || st === 'customerend') cls = 'active';
+                else if (st === 'closed' || st === 'draft') cls = 'closed';
                 return `<span class="cm-pill cm-pill-${cls}">${esc(val)}</span>`;
             }
 
@@ -2194,11 +2449,15 @@
                 const container = document.getElementById('cmTabs');
                 if (!container) return;
 
-                // Collect all unique Enquiry Statuses from loaded records
+                const fixedOrder = ['Open', 'HO End', 'Customer End', 'Converted to Order', 'Expired', 'Lost'];
                 const statusCounts = new Map();
+                fixedOrder.forEach(st => statusCounts.set(st, 0));
+
                 for (const r of state.rows) {
                     const label = (r.enquiryStatus && r.enquiryStatus !== '—' && r.enquiryStatus !== '-') ? r.enquiryStatus.trim() : 'Open';
-                    statusCounts.set(label, (statusCounts.get(label) || 0) + 1);
+                    const existingKey = [...statusCounts.keys()].find(k => normStatus(k) === normStatus(label));
+                    const key = existingKey || label;
+                    statusCounts.set(key, (statusCounts.get(key) || 0) + 1);
                 }
 
                 let html = `<button type="button" class="cm-tab ${state.tab === 'All' ? 'active' : ''}" data-tab="All" role="tab" aria-selected="${state.tab === 'All'}">
@@ -2215,7 +2474,6 @@
                 container.innerHTML = html;
             }
 
-
             function action(kind, label, icon, n, id) {
                 return `<button class="cm-action" type="button" data-cm-action="${kind}" data-id="${attr(id)}">
                                     <i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span>
@@ -2230,19 +2488,41 @@
             }
 
             function menuContents(r) {
-                const isExpired = normStatus(r.enquiryStatus) === 'expired';
+                const st = normStatus(r.enquiryStatus);
+                const isExpired = st === 'expired';
+                const isCustomerEnd = st === 'customerend';
+                const isConverted = st === 'convertedtoorder' || st === 'converted';
+                const isLost = st === 'lost' || st === 'closedlost';
+
                 const revokeBtn = isExpired
                     ? `<button class="cm-action cm-action-send" type="button" data-cm-revoke="${attr(r.recordId)}">
-                                   <i class="bi bi-arrow-counterclockwise"></i><span class="cm-action-label">Revoke</span>
-                               </button>`
+                       <i class="bi bi-arrow-counterclockwise"></i><span class="cm-action-label">Revoke</span>
+                   </button>`
+                    : '';
+
+                const customerEndBtn = !isCustomerEnd
+                    ? `<button class="cm-action" type="button" data-cm-customer-end="${attr(r.recordId)}" style="color:#b45309;">
+                       <i class="bi bi-person-check-fill"></i><span class="cm-action-label">Customer End</span>
+                   </button>`
+                    : '';
+
+                const lostBtn = (!isConverted && !isLost)
+                    ? `<button class="cm-action" type="button" data-cm-lost="${attr(r.recordId)}" style="color:#dc2626;">
+                       <i class="bi bi-x-circle-fill"></i><span class="cm-action-label">Lost</span>
+                   </button>`
                     : '';
 
                 return `<div class="cm-menu-heading">${esc(r.accountName)}</div>
-                                ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.recordId)}
-                                ${action('issues', 'Pending Issues', 'exclamation-circle', r.issueCount, r.recordId)}
-                                ${revokeBtn}
-                                <div class="cm-menu-divider"></div>
-                                <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Enquiry</span></a>`;
+                    ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.recordId)}
+                    ${action('issues', 'Raise Issue', 'exclamation-circle', r.issueCount, r.recordId)}
+                    <a class="cm-action cm-action-send" href="${attr(createOrderUrl(r))}">
+                        <i class="bi bi-bag-plus-fill"></i><span class="cm-action-label">Create Order</span>
+                    </a>
+                    ${customerEndBtn}
+                    ${revokeBtn}
+                    ${lostBtn}
+                    <div class="cm-menu-divider"></div>
+                    <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Enquiry</span></a>`;
             }
 
             const actionPopover = document.getElementById('cmActionPopover');
@@ -2269,7 +2549,6 @@
                 const row = findRow(button.dataset.menuId);
                 if (!row) return;
 
-                // Move popover to body so it is never clipped or hidden behind layout layers
                 if (actionPopover.parentElement !== document.body) document.body.appendChild(actionPopover);
 
                 actionPopover.innerHTML = menuContents(row);
@@ -2279,7 +2558,7 @@
 
                 const rect = button.getBoundingClientRect();
                 const width = actionPopover.getBoundingClientRect().width || 226;
-                const height = actionPopover.getBoundingClientRect().height || 210;
+                const height = actionPopover.getBoundingClientRect().height || 260;
                 const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
                 const top = rect.bottom + height + 8 > window.innerHeight ? Math.max(8, rect.top - height - 7) : rect.bottom + 7;
                 actionPopover.style.left = `${left}px`;
@@ -2299,8 +2578,8 @@
                             : ''
                     },
                     {
-                        title: 'Enquiry Status', data: 'enquiryStatus', className: 'cm-col-status', width: '142px',
-                        render: (d, type) => type === 'display' ? statusPill(d) : d
+                        title: 'Deadline', data: 'deadline', className: 'cm-col-status', width: '142px',
+                        render: (d, type) => type === 'display' ? deadlineCell(d) : toDateYmd(d)
                     },
                     {
                         title: 'Customer Name', data: 'accountName', className: 'cm-col-name', width: '240px',
@@ -2309,19 +2588,27 @@
                             : d
                     },
                     {
-                        title: 'ID', data: 'enquiryId', className: 'text-muted fw-bold', width: '130px',
+                        title: 'Enquiry Status', data: 'enquiryStatus', width: '140px',
+                        render: (d, type) => type === 'display' ? statusPill(d) : d
+                    },
+                    {
+                        title: 'Nature', data: 'nature', width: '100px',
+                        render: (d, type) => type === 'display' ? naturePill(d) : d
+                    },
+                    {
+                        title: 'Value', data: 'enquiryValue', className: 'text-end', width: '140px',
+                        render: (d, type, r) => type === 'display' ? formatCurrencyValue(d, r.currency) : num(d)
+                    },
+                    {
+                        title: 'Enquiry Date', data: 'enquiryDate', width: '120px',
+                        render: (d, type) => type === 'display' ? (shortDate(d) ? esc(shortDate(d)) : emptyVal('')) : toDateYmd(d)
+                    },
+                    {
+                        title: 'ID', data: 'enquiryId', className: 'text-muted fw-bold', width: '145px',
                         render: (d, type) => type === 'display' ? emptyVal(d) : d
                     },
                     {
-                        title: 'Enquiry Type', data: 'enquiryType', width: '140px',
-                        render: (d, type) => type === 'display' ? emptyVal(d) : d
-                    },
-                    {
-                        title: 'Deadline', data: 'deadline', width: '130px',
-                        render: (d, type) => type === 'display' ? emptyVal(d) : d
-                    },
-                    {
-                        title: 'Owner', data: 'owner', width: '150px',
+                        title: 'Owner', data: 'owner', width: '145px',
                         render: (d, type) => type === 'display' ? emptyVal(d) : d
                     },
                     {
@@ -2334,13 +2621,12 @@
             function matchFilters(row) {
                 const f = state.filter;
                 if (f.status.length && !f.status.includes(row.enquiryStatus)) return false;
-                if (f.type.length && !f.type.includes(row.enquiryType)) return false;
+                if (f.nature.length && !f.nature.includes(row.nature)) return false;
                 if (f.customer.length && !f.customer.includes(row.accountName)) return false;
                 if (f.owner.length && !f.owner.includes(row.owner)) return false;
-                if (f.start || f.end) {
-                    const day = toDateYmd(row.deadline);
-                    if (!day || (f.start && day < f.start) || (f.end && day > f.end)) return false;
-                }
+                if (f.source.length && !f.source.includes(row.source)) return false;
+                if (!matchDateFilter(row.enquiryDate, f.enqPreset, f.enqOn, f.enqStart, f.enqEnd)) return false;
+                if (!matchDateFilter(row.deadline, f.dlPreset, f.dlOn, f.start, f.end)) return false;
                 return true;
             }
 
@@ -2354,8 +2640,9 @@
 
             function card(r) {
                 const details = [
-                    ['Enquiry Type', emptyVal(r.enquiryType)],
-                    ['Deadline', emptyVal(r.deadline)],
+                    ['Deadline', deadlineCell(r.deadline)],
+                    ['Nature', naturePill(r.nature)],
+                    ['Value', esc(formatCurrencyValue(r.enquiryValue, r.currency))],
                     ['Owner', emptyVal(r.owner)]
                 ];
                 return `<article class="cm-card" data-record-id="${attr(r.recordId)}">
@@ -2409,10 +2696,6 @@
                 updateSelectionUI();
             }
 
-            function updateCounts() {
-                renderStatusTabs();
-            }
-
             function renderTable() {
                 closeActionPopover();
                 if (state.table) { state.table.destroy(); state.table = null; }
@@ -2423,7 +2706,7 @@
                     columns: columns(),
                     autoWidth: false,
                     ordering: true,
-                    order: [[3, 'desc']],
+                    order: [[7, 'desc']],
                     pageLength: Number(document.getElementById('cmPageSize').value) || 100,
                     paging: true,
                     searching: true,
@@ -2437,7 +2720,7 @@
                 });
                 if (selectedSearch) state.table.search(selectedSearch).draw();
                 renderFooter();
-                updateCounts();
+                renderStatusTabs();
             }
 
             function changeTab(tab) {
@@ -2488,11 +2771,25 @@
             }
 
             function populateDynamicFilters() {
+                // 1. Multi-select searchable Customer dropdown (Select2)
+                const customers = [...new Set(state.rows.map(r => r.accountName).filter(v => v && v !== '—' && v !== '-'))].sort((a, b) => a.localeCompare(b));
+                const $custSel = $('#cmCustomerSelect');
+                if ($custSel.hasClass('select2-hidden-accessible')) $custSel.select2('destroy');
+                $custSel.empty();
+                customers.forEach(c => $custSel.append(new Option(c, c, false, state.filter.customer.includes(c))));
+                $custSel.select2({
+                    placeholder: 'Search customers...',
+                    allowClear: true,
+                    width: '100%',
+                    dropdownParent: $('#cmFilterPanel')
+                });
+
+                // 2. Checkbox filter groups
                 const groups = [
                     ['cmStatusOptions', 'cmStatus', 'enquiryStatus'],
-                    ['cmTypeOptions', 'cmType', 'enquiryType'],
-                    ['cmCustomerOptions', 'cmCustomer', 'accountName'],
-                    ['cmOwnerOptions', 'cmOwner', 'owner']
+                    ['cmNatureOptions', 'cmNature', 'nature'],
+                    ['cmOwnerOptions', 'cmOwner', 'owner'],
+                    ['cmSourceOptions', 'cmSource', 'source']
                 ];
                 for (const [container, name, field] of groups) {
                     const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—' && v !== '-'))].sort((a, b) => a.localeCompare(b));
@@ -2504,13 +2801,26 @@
                 reflectFilters();
             }
 
+            function toggleDatePresetInputs(prefix) {
+                const preset = document.getElementById(prefix === 'enq' ? 'cmEnqDatePreset' : 'cmDeadlinePreset').value;
+                document.getElementById(prefix === 'enq' ? 'cmEnqDateSingleWrap' : 'cmDeadlineSingleWrap').classList.toggle('cm-hidden', preset !== 'onDate');
+                document.getElementById(prefix === 'enq' ? 'cmEnqDateRangeWrap' : 'cmDeadlineRangeWrap').classList.toggle('cm-hidden', preset !== 'custom');
+            }
+
             function readFilterUi() {
                 const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
                 return {
                     status: get('cmStatus'),
-                    type: get('cmType'),
-                    customer: get('cmCustomer'),
+                    nature: get('cmNature'),
+                    customer: $('#cmCustomerSelect').val() || [],
                     owner: get('cmOwner'),
+                    source: get('cmSource'),
+                    enqPreset: document.getElementById('cmEnqDatePreset').value,
+                    enqOn: document.getElementById('cmEnqDateOn').value,
+                    enqStart: document.getElementById('cmEnqStart').value,
+                    enqEnd: document.getElementById('cmEnqEnd').value,
+                    dlPreset: document.getElementById('cmDeadlinePreset').value,
+                    dlOn: document.getElementById('cmDeadlineOn').value,
                     start: document.getElementById('cmStartDate').value,
                     end: document.getElementById('cmEndDate').value
                 };
@@ -2518,22 +2828,39 @@
 
             function updateFilterCount() {
                 const f = state.filter;
-                const total = f.status.length + f.type.length + f.customer.length + f.owner.length + (f.start ? 1 : 0) + (f.end ? 1 : 0);
+                const total = f.status.length + f.nature.length + f.customer.length + f.owner.length + f.source.length
+                    + (f.enqPreset ? 1 : 0) + (f.dlPreset ? 1 : 0);
                 document.getElementById('cmFilterCount').textContent = total;
             }
 
             function reflectFilters() {
-                const names = { status: 'cmStatus', type: 'cmType', customer: 'cmCustomer', owner: 'cmOwner' };
+                const names = { status: 'cmStatus', nature: 'cmNature', owner: 'cmOwner', source: 'cmSource' };
                 for (const [k, name] of Object.entries(names)) {
                     document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value));
                 }
-                document.getElementById('cmStartDate').value = state.filter.start;
-                document.getElementById('cmEndDate').value = state.filter.end;
+                $('#cmCustomerSelect').val(state.filter.customer).trigger('change.select2');
+
+                document.getElementById('cmEnqDatePreset').value = state.filter.enqPreset || '';
+                document.getElementById('cmEnqDateOn').value = state.filter.enqOn || '';
+                document.getElementById('cmEnqStart').value = state.filter.enqStart || '';
+                document.getElementById('cmEnqEnd').value = state.filter.enqEnd || '';
+                toggleDatePresetInputs('enq');
+
+                document.getElementById('cmDeadlinePreset').value = state.filter.dlPreset || '';
+                document.getElementById('cmDeadlineOn').value = state.filter.dlOn || '';
+                document.getElementById('cmStartDate').value = state.filter.start || '';
+                document.getElementById('cmEndDate').value = state.filter.end || '';
+                toggleDatePresetInputs('dl');
+
                 updateFilterCount();
             }
 
             function clearFilter() {
-                state.filter = { status: [], type: [], customer: [], owner: [], start: '', end: '' };
+                state.filter = {
+                    status: [], nature: [], customer: [], owner: [], source: [],
+                    enqPreset: '', enqOn: '', enqStart: '', enqEnd: '',
+                    dlPreset: '', dlOn: '', start: '', end: ''
+                };
                 reflectFilters();
                 state.table?.draw();
             }
@@ -2559,8 +2886,9 @@
                 const items = state.selected.size ? filtered.filter(r => state.selected.has(s(r.recordId))) : filtered;
                 if (!items.length) { notify('No enquiries available to export.', true); return; }
                 const fields = [
-                    ['ID', 'enquiryId'], ['Customer Name', 'accountName'], ['Enquiry Status', 'enquiryStatus'],
-                    ['Enquiry Type', 'enquiryType'], ['Deadline', 'deadline'], ['Owner', 'owner']
+                    ['Deadline', 'deadline'], ['Customer Name', 'accountName'], ['Enquiry Status', 'enquiryStatus'],
+                    ['Nature', 'nature'], ['Value', 'enquiryValue'], ['Currency', 'currency'],
+                    ['Enquiry Date', 'enquiryDate'], ['ID', 'enquiryId'], ['Owner', 'owner']
                 ];
                 const cell = value => { let v = s(value); if (/^[=+\x40\-\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
                 const csv = '\uFEFF' + [fields.map(x => cell(x[0])).join(','), ...items.map(r => fields.map(([, key]) => cell(r[key])).join(','))].join('\r\n');
@@ -2576,85 +2904,179 @@
                 notify(`Exported ${items.length} ${items.length === 1 ? 'enquiry' : 'enquiries'}.`);
             }
 
-            // Revoke Expired Enquiry
-            async function revokeEnquiry(id) {
+            // Open Revoke Modal asking for new Deadline
+            function openRevokeModal(id) {
                 const row = findRow(id);
                 if (!row) return;
-                if (!window.confirm(`Revoke expired enquiry ${row.enquiryId}?`)) return;
+                document.getElementById('cmRevokeRecordId').value = row.recordId;
+                document.getElementById('cmRevokeSubtitle').textContent = `${row.enquiryId} · ${row.accountName}`;
+                const input = document.getElementById('cmRevokeDeadlineInput');
+                const todayYmd = toDateYmd(new Date());
+                input.min = todayYmd;
+                input.value = '';
+                document.getElementById('cmRevokeError').classList.add('d-none');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('cmRevokeModal')).show();
+            }
+
+            async function submitRevoke() {
+                const id = document.getElementById('cmRevokeRecordId').value;
+                const newDeadline = document.getElementById('cmRevokeDeadlineInput').value;
+                const errEl = document.getElementById('cmRevokeError');
+
+                if (!newDeadline) {
+                    errEl.textContent = 'Please choose a new Deadline.';
+                    errEl.classList.remove('d-none');
+                    return;
+                }
+
+                const btn = document.getElementById('cmRevokeConfirmBtn');
+                btn.disabled = true;
                 try {
-                    const data = { id };
+                    const data = { id, newDeadline };
                     if (antiforgery) data.__RequestVerificationToken = antiforgery;
                     const res = await request(E.revoke, { type: 'POST', data, dataType: 'json' });
                     if (res?.success === false) throw new Error(res.message || 'Revoke failed.');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('cmRevokeModal')).hide();
                     notify(res?.message || 'Enquiry revoked successfully.');
                     await loadRows(true);
                 } catch (e) {
-                    notify('Revoke failed: ' + s(e?.responseJSON?.message || e?.message || 'Server error'), true);
+                    errEl.textContent = s(e?.responseJSON?.message || e?.message || 'Server error');
+                    errEl.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
                 }
             }
 
-            // Remarks & Pending Issues Offcanvas
+            function openIssueBlockModal(row, customMsg) {
+                document.getElementById('cmIssueBlockRecordId').value = row.recordId;
+                document.getElementById('cmIssueBlockSubtitle').textContent = `${row.enquiryId} · ${row.accountName}`;
+                if (customMsg) {
+                    document.getElementById('cmIssueBlockMessage').textContent = customMsg;
+                } else {
+                    document.getElementById('cmIssueBlockMessage').innerHTML =
+                        'There is an open issue on this enquiry. Please make your <strong>Issue Resolved</strong> first before moving it to <strong>Customer End</strong>.';
+                }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('cmIssueBlockModal')).show();
+            }
+
+            async function markCustomerEnd(id) {
+                const row = findRow(id);
+                if (row && row.issueCount > 0) {
+                    openIssueBlockModal(row);
+                    return;
+                }
+
+                try {
+                    const data = { id };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                    const res = await request(E.customerEnd, { type: 'POST', data, dataType: 'json' });
+                    if (res?.hasOpenIssue && row) {
+                        openIssueBlockModal(row, res.message);
+                        return;
+                    }
+                    if (res?.success === false) throw new Error(res.message || 'Could not update status.');
+                    notify(res?.message || 'Enquiry moved to Customer End.');
+                    await loadRows(true);
+                } catch (e) {
+                    notify('Failed: ' + s(e?.responseJSON?.message || e?.message || 'Server error'), true);
+                }
+            }
+
+            function openLostModal(id) {
+                const row = findRow(id);
+                if (!row) return;
+                document.getElementById('cmLostRecordId').value = row.recordId;
+                document.getElementById('cmLostSubtitle').textContent = `${row.enquiryId} · ${row.accountName}`;
+                document.getElementById('cmLostReasonInput').value = '';
+                document.getElementById('cmLostError').classList.add('d-none');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('cmLostModal')).show();
+            }
+
+            async function submitMarkLost() {
+                const id = document.getElementById('cmLostRecordId').value;
+                const reason = document.getElementById('cmLostReasonInput').value.trim();
+                const errEl = document.getElementById('cmLostError');
+                const btn = document.getElementById('cmLostConfirmBtn');
+
+                btn.disabled = true;
+                errEl.classList.add('d-none');
+                try {
+                    const data = { id, reason };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                    const res = await request(E.markLost, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Could not mark as Lost.');
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('cmLostModal')).hide();
+                    notify(res?.message || 'Enquiry marked as Lost.');
+                    await loadRows(true);
+                } catch (e) {
+                    errEl.textContent = s(e?.responseJSON?.message || e?.message || 'Server error');
+                    errEl.classList.remove('d-none');
+                } finally {
+                    btn.disabled = false;
+                }
+            }
+
             function logHtml(item, type) {
-    const id = first(item, ['id', 'Id']);
-    const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
-    const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
-    const content = txt(item, type === 'remarks'
-        ? ['remark', 'Remark', 'remarkText', 'text', 'description']
-        : ['issue', 'Issue', 'issueText', 'description', 'text']);
-    const status = txt(item, ['status', 'Status']);
-    const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution', 'remarks', 'Remarks']);
-    const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
+                const id = first(item, ['id', 'Id']);
+                const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
+                const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
+                const content = txt(item, type === 'remarks'
+                    ? ['remark', 'Remark', 'remarkText', 'text', 'description']
+                    : ['issue', 'Issue', 'issueText', 'description', 'text']);
+                const status = txt(item, ['status', 'Status']);
+                const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution', 'remarks', 'Remarks']);
+                const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
 
-    const isResolved = type === 'issues' && (
-        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
-    );
+                const isResolved = type === 'issues' && (
+                    ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+                );
 
-    const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
-    const hoTag = (type === 'issues' && isHo)
-        ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
-        : '';
-    const statusBadge = type === 'issues'
-        ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
-        : '';
+                const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
+                const hoTag = (type === 'issues' && isHo)
+                    ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+                    : '';
+                const statusBadge = type === 'issues'
+                    ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+                    : '';
 
-    let solutionBlock = '';
-    if (type === 'issues') {
-        if (solution) {
-            solutionBlock = `<div class="cm-issue-solution">
-                                <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
-                             </div>`;
-        } else {
-            solutionBlock = `<div class="cm-solution-row">
-                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
-                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
-                             </div>`;
-        }
-    }
+                let solutionBlock = '';
+                if (type === 'issues') {
+                    if (solution) {
+                        solutionBlock = `<div class="cm-issue-solution">
+                                                    <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
+                                                 </div>`;
+                    } else {
+                        solutionBlock = `<div class="cm-solution-row">
+                                                    <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
+                                                    <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                                                 </div>`;
+                    }
+                }
 
-    return `<div class="cm-log-item${issueClass}">
-                <div class="cm-log-meta">
-                    <span>${hoTag}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
-                    <span>${esc(author)}${statusBadge}</span>
-                </div>
-                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-                ${solutionBlock}
-            </div>`;
-}
+                return `<div class="cm-log-item${issueClass}">
+                                    <div class="cm-log-meta">
+                                        <span>${hoTag}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
+                                        <span>${esc(author)}${statusBadge}</span>
+                                    </div>
+                                    <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                                    ${solutionBlock}
+                                </div>`;
+            }
 
             async function loadPanel(type, id) {
                 const container = document.getElementById(type === 'remarks' ? 'cmRemarksList' : 'cmIssuesList');
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading activity...</div></div>';
                 try {
                     const baseUrl = type === 'remarks' ? E.remarksGet : E.issuesGet;
-const sep = baseUrl.includes('?') ? '&' : '?';
-const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
+                    const sep = baseUrl.includes('?') ? '&' : '?';
+                    const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     const res = await request(url, { type: 'GET', dataType: 'json' });
                     const items = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
                     container.innerHTML = items.length
                         ? items.map(x => logHtml(x, type)).join('')
-                        : `<div class="cm-empty"><i class="bi bi-inbox" style="font-size:26px"></i><p class="mt-2 mb-0">${type === 'remarks' ? 'No remarks added yet.' : 'No pending issues.'}</p></div>`;
+                        : `<div class="cm-empty"><i class="bi bi-inbox" style="font-size:26px"></i><p class="mt-2 mb-0">${type === 'remarks' ? 'No remarks added yet.' : 'No issues raised yet.'}</p></div>`;
                 } catch (e) {
-                    container.innerHTML = `<div class="cm-panel-error"><strong>Could not load ${esc(type)}.</strong><p class="mb-0 mt-2">Ensure the Lead controller endpoint is implemented.</p></div>`;
+                    container.innerHTML = `<div class="cm-panel-error"><strong>Could not load ${esc(type)}.</strong></div>`;
                 }
             }
 
@@ -2683,14 +3105,12 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 button.disabled = true;
                 try {
                     const url = isRemark ? E.remarkAdd : E.issueAdd;
-                    const data = isRemark
-    ? { accountId: id, remark: text }
-    : { accountId: id, issue: text };
+                    const data = isRemark ? { accountId: id, remark: text } : { accountId: id, issue: text };
                     if (antiforgery) data.__RequestVerificationToken = antiforgery;
                     const res = await request(url, { type: 'POST', data, dataType: 'json' });
                     if (res?.success === false) throw new Error(res.message || 'Server rejected the save.');
                     textbox.value = '';
-                    notify(isRemark ? 'Remark created.' : 'Issue created.');
+                    notify(isRemark ? 'Remark created.' : 'Issue raised — status moved to HO End.');
                     await loadPanel(type, id);
                     await loadRows(true);
                 } catch (e) {
@@ -2701,6 +3121,17 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             }
 
             // Events
+            document.getElementById('cmEnqDatePreset').addEventListener('change', () => toggleDatePresetInputs('enq'));
+            document.getElementById('cmDeadlinePreset').addEventListener('change', () => toggleDatePresetInputs('dl'));
+            document.getElementById('cmRevokeConfirmBtn').addEventListener('click', submitRevoke);
+            document.getElementById('cmLostConfirmBtn').addEventListener('click', submitMarkLost);
+document.getElementById('cmOpenIssuesFromBlockBtn').addEventListener('click', () => {
+    const id = document.getElementById('cmIssueBlockRecordId').value;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('cmIssueBlockModal')).hide();
+    if (id) openPanel('issues', id);
+});
+
+
             document.getElementById('cmTabs').addEventListener('click', e => { const tab = e.target.closest('[data-tab]'); if (tab) changeTab(tab.dataset.tab); });
             document.getElementById('cmFilterBtn').addEventListener('click', () => openFilters(!shell.classList.contains('filters-open'), true));
             document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
@@ -2723,7 +3154,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 updateFilterCount();
                 state.table?.draw();
                 try {
-                    localStorage.setItem('salesone.savedEnquiryFilters.v1', JSON.stringify(state.filter));
+                    localStorage.setItem('salesone.savedEnquiryFilters.v3', JSON.stringify(state.filter));
                     notify('Filter selections saved in this browser.');
                 } catch (_) { notify('Browser storage is unavailable.', true); }
             });
@@ -2824,7 +3255,23 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 if (revokeBtn) {
                     e.preventDefault();
                     closeActionPopover();
-                    revokeEnquiry(revokeBtn.dataset.cmRevoke);
+                    openRevokeModal(revokeBtn.dataset.cmRevoke);
+                    return;
+                }
+
+                const custEndBtn = e.target.closest('[data-cm-customer-end]');
+                if (custEndBtn) {
+                    e.preventDefault();
+                    closeActionPopover();
+                    markCustomerEnd(custEndBtn.dataset.cmCustomerEnd);
+                    return;
+                }
+
+                const lostBtn = e.target.closest('[data-cm-lost]');
+                if (lostBtn) {
+                    e.preventDefault();
+                    closeActionPopover();
+                    openLostModal(lostBtn.dataset.cmLost);
                     return;
                 }
 
@@ -2851,41 +3298,37 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             document.getElementById('cmRemarkForm').addEventListener('submit', e => { e.preventDefault(); savePanel('remarks'); });
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
             document.getElementById('cmIssuesList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-save-solution]');
-    if (!btn) return;
+                const btn = e.target.closest('[data-save-solution]');
+                if (!btn) return;
 
-    const issueId = btn.dataset.saveSolution;
-    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
-    const solution = input?.value.trim() || '';
+                const issueId = btn.dataset.saveSolution;
+                const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+                const solution = input?.value.trim() || '';
+                if (!solution) { input?.focus(); return; }
 
-    if (!solution) {
-        input?.focus();
-        return;
-    }
+                btn.disabled = true;
+                try {
+                    const data = { issueId, solution };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
 
-    btn.disabled = true;
-    try {
-        const data = { issueId, solution };
-        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                    const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
 
-        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
-        if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
-
-        notify('Resolution saved.');
-        await loadPanel('issues', state.panelRecordId);
-        await loadRows(true);
-    } catch (err) {
-        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
-        btn.disabled = false;
-    }
-});
+                    notify('Resolution saved.');
+                    await loadPanel('issues', state.panelRecordId);
+                    await loadRows(true);
+                } catch (err) {
+                    notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
+                    btn.disabled = false;
+                }
+            });
 
             // Restore saved filters
             try {
-                const stored = JSON.parse(localStorage.getItem('salesone.savedEnquiryFilters.v1') || 'null');
+                const stored = JSON.parse(localStorage.getItem('salesone.savedEnquiryFilters.v3') || 'null');
                 if (stored && typeof stored === 'object') {
-                    for (const key of ['status', 'type', 'customer', 'owner']) if (!Array.isArray(stored[key])) stored[key] = [];
-                    state.filter = { status: stored.status, type: stored.type, customer: stored.customer, owner: stored.owner, start: stored.start || '', end: stored.end || '' };
+                    for (const key of ['status', 'nature', 'customer', 'owner', 'source']) if (!Array.isArray(stored[key])) stored[key] = [];
+                    state.filter = { ...state.filter, ...stored };
                 }
             } catch (_) { }
 

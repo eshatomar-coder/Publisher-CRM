@@ -1,272 +1,1239 @@
 ﻿@model Publisher_CRM.Models.OrderManagementViewModel
 @{
-    ViewData["Title"] = "Register Business Order";
+    bool isEdit = ViewBag.IsEdit == true;
+    bool hasBcOrder = !string.IsNullOrWhiteSpace(Model.BcSoNo);
+    string salesPersonName = ViewBag.SalesPersonName as string ?? (User.Identity?.Name ?? "User");
+    ViewData["Title"] = isEdit ? "Edit Order" : "Create Order";
 }
 
-<!-- SELECT2 CSS & BOOTSTRAP 5 THEME -->
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 
 <style>
-    body {
-        background-color: #f8fafc;
-        font-family: 'Segoe UI', sans-serif;
-        color: #334155;
+    :root {
+        --enq-primary: #1a56f0;
+        --enq-primary-dark: #1446cc;
+        --enq-primary-soft: #eef4ff;
+        --enq-primary-ring: rgba(26, 86, 240, 0.14);
+        --enq-ink: #0f172a;
+        --enq-sub: #334155;
+        --enq-muted: #64748b;
+        --enq-border: #dce4f0;
+        --enq-bg: #eef2f8;
+        --enq-surface: #f6f8fc;
+        --enq-green: #059669;
+        --enq-green-soft: #ecfdf5;
     }
 
-    .crm-card {
-        background-color: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-        margin: 0 auto 2rem auto;
-        overflow: hidden;
-        max-width: 1400px;
-        border: 1px solid #e2e8f0;
+    .enq-page {
+        width: 100%;
+        min-height: calc(100dvh - 58px);
+        background: var(--enq-bg);
+        padding: 10px 12px 24px;
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        color: var(--enq-ink);
     }
 
-    .crm-header {
+    .enq-shell {
+        width: 100%;
         background: #ffffff;
-        padding: 20px 30px;
+        border: 1px solid var(--enq-border);
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.045);
+    }
+
+    .enq-topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid #e2e8f0;
+        gap: 12px;
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--enq-border);
+        background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+        border-radius: 12px 12px 0 0;
     }
 
-        .crm-header h2 {
-            margin: 0;
-            font-weight: 800;
-            font-size: 1.5rem;
-            color: #0f172a;
-        }
+    .enq-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
 
-    .section-title {
-        color: #4f46e5;
+    .enq-icon-box {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--enq-primary-soft);
+        color: var(--enq-primary);
+        border: 1px solid #cfe0ff;
+        display: grid;
+        place-items: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .enq-title {
+        font-size: 1.08rem;
         font-weight: 800;
-        font-size: 0.9rem;
-        margin-bottom: 1.2rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        border-bottom: 2px solid #e0e7ff;
-        padding-bottom: 8px;
-        display: inline-block;
+        color: var(--enq-ink);
+        margin: 0;
+        letter-spacing: -0.01em;
     }
 
-    .form-section {
-        background-color: #ffffff;
-        padding: 25px 30px;
+    .enq-subtitle {
+        font-size: 0.76rem;
+        color: var(--enq-muted);
+        font-weight: 500;
+        margin: 2px 0 0;
     }
 
-    .form-section-alt {
-        background-color: #f8fafc;
-        padding: 25px 30px;
-        border-top: 1px solid #e2e8f0;
-        border-bottom: 1px solid #e2e8f0;
-    }
-
-    .form-label {
+    .enq-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.7rem;
         font-weight: 700;
-        color: #64748b;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.4rem;
+        background: var(--enq-primary-soft);
+        color: var(--enq-primary);
+        border: 1px solid #d5e4ff;
     }
 
-    .form-control, .form-select {
+    .enq-pill-green {
+        background: var(--enq-green-soft);
+        color: var(--enq-green);
+        border-color: #a7f3d0;
+    }
+
+    .enq-btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 14px;
         border-radius: 8px;
         border: 1px solid #cbd5e1;
-        padding: 10px 14px;
+        background: #ffffff;
+        color: var(--enq-sub);
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.15s;
+    }
+
+        .enq-btn-back:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+            color: var(--enq-ink);
+        }
+
+    .enq-btn-loadmore {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 18px;
+        border-radius: 8px;
+        border: 1.5px solid var(--enq-primary);
+        background: #ffffff;
+        color: var(--enq-primary);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+        .enq-btn-loadmore:hover {
+            background: var(--enq-primary);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(26, 86, 240, 0.22);
+        }
+
+    .enq-section {
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--enq-border);
+    }
+
+    .enq-section-tinted {
+        background: var(--enq-surface);
+    }
+
+    .enq-sec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .enq-sec-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .enq-sec-title {
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--enq-primary);
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .enq-label {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        line-height: 1.2;
+    }
+
+    .enq-hint {
+        font-size: 0.68rem;
         font-weight: 600;
+        color: var(--enq-muted);
+    }
+
+    .enq-control, .enq-select {
+        height: 38px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        padding: 6px 11px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--enq-ink);
+        background: #ffffff;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+        .enq-control:focus, .enq-select:focus {
+            border-color: var(--enq-primary);
+            box-shadow: 0 0 0 3px var(--enq-primary-ring);
+            outline: none;
+        }
+
+        .enq-control[readonly] {
+            background: #f1f5fb;
+            color: #1e293b;
+            border-color: #d8e1ef;
+            cursor: default;
+        }
+
+    textarea.enq-control {
+        height: auto;
+        min-height: 52px;
+        padding: 8px 11px;
+        resize: vertical;
+    }
+
+    .enq-value-group {
+        display: flex;
+        align-items: stretch;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        height: 38px;
+        background: #ffffff;
+    }
+
+        .enq-value-group:focus-within {
+            border-color: var(--enq-primary);
+            box-shadow: 0 0 0 3px var(--enq-primary-ring);
+        }
+
+        .enq-value-group select {
+            border: 0;
+            border-right: 1px solid #dce4f0;
+            background: #f8fafc;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            padding: 0 8px;
+            outline: none;
+            width: 84px;
+            flex-shrink: 0;
+        }
+
+        .enq-value-group input {
+            border: 0;
+            flex: 1;
+            min-width: 0;
+            padding: 0 11px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--enq-green);
+            background: #f7fef9;
+            outline: none;
+        }
+
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-container--bootstrap-5 .select2-selection {
+        min-height: 38px !important;
+        height: 38px !important;
+        border-radius: 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 5px 11px !important;
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        display: flex;
+        align-items: center;
+    }
+
+    .enq-tabs {
+        display: inline-flex;
+        background: #e4ebf7;
+        border: 1px solid #d3dff2;
+        border-radius: 9px;
+        padding: 3px;
+        gap: 3px;
+    }
+
+        .enq-tabs button {
+            border: 0;
+            background: transparent;
+            padding: 6px 14px;
+            border-radius: 7px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+            .enq-tabs button.active {
+                background: var(--enq-primary);
+                color: #ffffff;
+                box-shadow: 0 2px 6px rgba(26, 86, 240, 0.25);
+            }
+
+    .enq-filter-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .enq-search-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 240px;
+        max-width: 440px;
+    }
+
+        .enq-search-wrap i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+
+        .enq-search-wrap input {
+            width: 100%;
+            height: 36px;
+            padding: 6px 12px 6px 34px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            font-size: 0.84rem;
+            font-weight: 600;
+            outline: none;
+        }
+
+    .enq-filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+    }
+
+    .enq-chip-btn {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .enq-chip-btn:hover, .enq-chip-btn.active {
+            background: var(--enq-primary-soft);
+            border-color: var(--enq-primary);
+            color: var(--enq-primary);
+        }
+
+    .enq-series-card {
+        border: 1px solid #d8e1ef;
+        border-radius: 10px;
+        background: #ffffff;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+    }
+
+        .enq-series-card.has-selected {
+            border-color: var(--enq-primary);
+            box-shadow: 0 3px 12px rgba(26, 86, 240, 0.1);
+        }
+
+    .enq-series-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .enq-series-card.is-collapsed .enq-series-head {
+        border-bottom: 0;
+    }
+
+    .enq-series-card.is-collapsed .enq-slider-shell {
+        display: none;
+    }
+
+    .enq-series-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .enq-series-thumb {
+        width: 58px;
+        height: 40px;
+        border-radius: 6px;
+        object-fit: cover;
+        border: 1px solid #dce4f0;
+        background: #f1f5fb;
+        flex-shrink: 0;
+    }
+
+    .enq-series-name {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--enq-ink);
+        line-height: 1.25;
+    }
+
+    .enq-series-meta {
+        font-size: 0.73rem;
+        font-weight: 600;
+        color: var(--enq-muted);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .enq-series-bulk {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: nowrap;
+    }
+
+        .enq-series-bulk input {
+            height: 32px;
+            border-radius: 7px;
+            border: 1px solid #cbd5e1;
+            padding: 3px 9px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #f8fafc;
+            outline: none;
+        }
+
+            .enq-series-bulk input:focus {
+                border-color: var(--enq-primary);
+                background: #ffffff;
+            }
+
+    .enq-collapse-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .enq-series-card.is-collapsed .enq-collapse-btn i {
+        transform: rotate(-90deg);
+    }
+
+    .enq-slider-shell {
+        position: relative;
+        padding: 12px 14px;
+        background: #fafcff;
+    }
+
+    .enq-title-slider {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        padding: 2px 2px 6px;
+    }
+
+        .enq-title-slider::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .enq-title-slider::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 99px;
+        }
+
+    .enq-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 6;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid #cbd5e1;
+        background: rgba(255, 255, 255, 0.96);
+        color: #334155;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+        font-size: 1.1rem;
+    }
+
+        .enq-nav-btn:hover {
+            background: var(--enq-primary);
+            color: #ffffff;
+            border-color: var(--enq-primary);
+        }
+
+        .enq-nav-btn.prev {
+            left: 4px;
+        }
+
+        .enq-nav-btn.next {
+            right: 4px;
+        }
+
+    .enq-title-card {
+        flex: 0 0 calc((100% - 48px) / 5);
+        min-width: 205px;
+        border: 1.5px solid #dce4f0;
+        border-radius: 10px;
+        padding: 10px;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+    }
+
+        .enq-title-card:hover {
+            border-color: #93c5fd;
+            transform: translateY(-1px);
+        }
+
+        .enq-title-card.selected {
+            border-color: var(--enq-primary);
+            background: #f5f9ff;
+            box-shadow: 0 4px 12px rgba(26, 86, 240, 0.12);
+        }
+
+    @@media (max-width: 1279.98px) {
+        .enq-title-card {
+            flex: 0 0 calc((100% - 36px) / 4);
+        }
+    }
+
+    @@media (max-width: 1023.98px) {
+        .enq-title-card {
+            flex: 0 0 calc((100% - 24px) / 3);
+        }
+    }
+
+    .enq-tc-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+        .enq-tc-top input[type="checkbox"] {
+            margin-top: 2px;
+            flex-shrink: 0;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: var(--enq-primary);
+        }
+
+    .enq-tc-name {
+        font-size: 0.77rem;
+        font-weight: 800;
+        color: var(--enq-ink);
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.5em;
+    }
+
+    .enq-tc-isbn {
+        font-size: 0.7rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--enq-muted);
+        margin-top: 2px;
+    }
+
+    .enq-tc-cover-wrap {
+        width: 100%;
+        height: 128px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid #edf2f7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: 4px;
+    }
+
+    .enq-tc-cover {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 4px;
+    }
+
+    .enq-tc-inputs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+        .enq-tc-inputs input {
+            width: 100%;
+            height: 29px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            padding: 3px 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: var(--enq-ink);
+            background: #ffffff;
+            outline: none;
+        }
+
+            .enq-tc-inputs input:focus {
+                border-color: var(--enq-primary);
+            }
+
+    .enq-tc-remark {
+        grid-column: 1 / -1;
+        border-radius: 999px !important;
+        padding: 3px 10px !important;
+        font-weight: 600 !important;
+    }
+
+        .enq-tc-remark.has-val {
+            background: var(--enq-primary-soft) !important;
+            border-color: #93c5fd !important;
+            color: #1d4ed8 !important;
+        }
+
+    .enq-excel-box {
+        border: 1.5px dashed #93c5fd;
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 16px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .enq-summary-wrap {
+        border: 1px solid #dce4f0;
+        border-radius: 10px;
+        overflow-x: auto;
+        max-height: 300px;
+        background: #ffffff;
+    }
+
+    .enq-summary-table {
+        width: 100%;
+        min-width: 740px;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+    }
+
+        .enq-summary-table thead th {
+            position: sticky;
+            top: 0;
+            background: #f4f7fc;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 9px 12px;
+            border-bottom: 1px solid #dce4f0;
+            white-space: nowrap;
+            z-index: 2;
+        }
+
+        .enq-summary-table tbody td {
+            padding: 7px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .enq-summary-table tbody tr:hover {
+            background: #f8fbff;
+        }
+
+    .enq-tbl-input {
+        width: 100%;
+        height: 30px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        padding: 2px 7px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--enq-ink);
+        background: transparent;
+    }
+
+        .enq-tbl-input:hover, .enq-tbl-input:focus {
+            border-color: #cbd5e1;
+            background: #ffffff;
+            outline: none;
+        }
+
+        .enq-tbl-input:focus {
+            border-color: var(--enq-primary);
+        }
+
+    .enq-btn-remove {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        border: 1px solid #fecaca;
+        background: #fff5f5;
+        color: #dc2626;
+        display: inline-grid;
+        place-items: center;
+        cursor: pointer;
         font-size: 0.9rem;
     }
 
-        .form-control:focus, .form-select:focus {
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        .enq-btn-remove:hover {
+            background: #dc2626;
+            color: #ffffff;
         }
 
-    .table-titles th {
-        background-color: #f1f5f9;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        color: #475569;
-        font-weight: 800;
-        letter-spacing: 0.5px;
+    .enq-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 13px 18px;
+        border-top: 1px solid var(--enq-border);
+        background: #ffffff;
+        border-radius: 0 0 12px 12px;
     }
 
-    .table-titles td {
-        vertical-align: middle;
+    .enq-footer-stats {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--enq-sub);
+    }
+
+    .enq-btn-cancel {
+        padding: 8px 18px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
         font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+        .enq-btn-cancel:hover {
+            background: #f1f5f9;
+            color: var(--enq-ink);
+        }
+
+    .enq-btn-submit {
+        padding: 8px 22px;
+        border-radius: 8px;
+        border: 1px solid var(--enq-primary);
+        background: var(--enq-primary);
+        color: #ffffff;
+        font-size: 0.85rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        box-shadow: 0 3px 10px rgba(26, 86, 240, 0.25);
+        cursor: pointer;
+    }
+
+        .enq-btn-submit:hover {
+            background: var(--enq-primary-dark);
+        }
+
+    @@media (max-width: 767.98px) {
+        .enq-page {
+            padding: 6px 6px 80px;
+        }
+
+        .enq-topbar {
+            padding: 10px 12px;
+        }
+
+        .enq-section {
+            padding: 12px;
+        }
+
+        .enq-control, .enq-select, .enq-value-group input {
+            font-size: 16px;
+        }
+
+        .enq-tabs {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+            .enq-tabs button {
+                justify-content: center;
+            }
+
+        .enq-search-wrap {
+            max-width: 100%;
+            min-width: 100%;
+        }
+
+        .enq-series-bulk {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+            .enq-series-bulk input {
+                width: 100% !important;
+            }
+
+                .enq-series-bulk input[type="text"] {
+                    grid-column: 1 / -1;
+                }
+
+            .enq-series-bulk .enq-collapse-btn, .enq-nav-btn {
+                display: none;
+            }
+
+        .enq-slider-shell {
+            padding: 8px;
+        }
+
+        .enq-title-slider {
+            flex-direction: column;
+            overflow-x: visible;
+            gap: 8px;
+        }
+
+        .enq-title-card {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 22px 54px 1fr;
+            grid-template-areas: "cb img info" "inputs inputs inputs";
+            align-items: center;
+            gap: 8px;
+        }
+
+        .enq-tc-top {
+            display: contents;
+        }
+
+            .enq-tc-top input[type="checkbox"] {
+                grid-area: cb;
+                margin: 0;
+            }
+
+            .enq-tc-top > div {
+                grid-area: info;
+                min-width: 0;
+            }
+
+        .enq-tc-name {
+            min-height: auto;
+        }
+
+        .enq-tc-cover-wrap {
+            grid-area: img;
+            width: 54px;
+            height: 54px;
+            padding: 2px;
+        }
+
+        .enq-tc-inputs {
+            grid-area: inputs;
+            grid-template-columns: 1fr 1fr 1.4fr;
+        }
+
+        .enq-tc-remark {
+            grid-column: auto;
+        }
+
+        .enq-footer {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1030;
+            border-radius: 0;
+            padding: 10px 12px;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.1);
+        }
+
+        .enq-footer-stats {
+            display: none;
+        }
+
+        .enq-footer-actions {
+            display: flex;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .enq-btn-cancel, .enq-btn-submit {
+            flex: 1;
+            justify-content: center;
+            text-align: center;
+            padding: 10px 10px;
+        }
     }
 </style>
 
-<div class="container my-4">
-    <div class="crm-card">
-        <div class="crm-header">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-lg bg-green-50 d-flex align-items-center justify-content-center text-green-600 border border-green-100 shadow-sm" style="width: 40px; height: 40px;">
-                    <i class="bi bi-cart-check-fill fs-5"></i>
+<div class="enq-page">
+    <!-- Unified Feedback Modal (Success / Error / Info) -->
+    <div class="modal fade" id="ordStatusModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                <div class="modal-header border-0 pb-2" id="ordStatusModalHeader" style="background: #fff5f5;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="ordStatusModalIconWrap" class="rounded-3 d-grid place-items-center" style="width: 42px; height: 42px; background: #fee2e2; color: #dc2626;">
+                            <i id="ordStatusModalIcon" class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bolder mb-0" id="ordStatusModalLabel">Notice</h6>
+                            <small class="text-muted fw-semibold" id="ordStatusModalSub">Please review the details below</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <h2 class="m-0">Log Order</h2>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <span class="badge bg-success px-3 py-2 text-[12px] shadow-sm">ID: @Model.OrderId</span>
-                <a asp-action="Index" class="btn btn-light fw-bold rounded-lg px-4 shadow-sm text-dark border"><i class="bi bi-arrow-left me-2"></i>Back</a>
+                <div class="modal-body pt-3 pb-2" id="ordStatusModalBody" style="font-size: 0.9rem; color: #1e293b; font-weight: 600;"></div>
+                <div class="modal-footer border-0 pt-2">
+                    <button type="button" id="ordStatusModalOkBtn" class="btn btn-primary btn-sm fw-bold px-4 rounded-3" data-bs-dismiss="modal">OK, Got It</button>
+                </div>
             </div>
         </div>
+    </div>
 
-        <form id="orderForm" asp-action="Create" method="post" enctype="multipart/form-data">
+    <!-- Confirm Create Order in BC Modal -->
+    <div class="modal fade" id="confirmOrderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                <div class="modal-header border-0 pb-2" style="background: linear-gradient(135deg, #ecfdf5 0%, #f7fef9 100%);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-grid place-items-center" style="width: 42px; height: 42px; background: #059669; color: #fff; box-shadow: 0 4px 12px rgba(5,150,105,0.28);">
+                            <i class="bi bi-bag-plus-fill fs-5"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bolder text-dark mb-0">Confirm Order Creation in BC</h6>
+                            <small class="text-muted fw-semibold">This will create the Sales Order in Business Central (HO)</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-3 pb-2" id="confirmOrderModalBody" style="font-size: 0.9rem; color: #1e293b;"></div>
+                <div class="modal-footer border-0 pt-2 gap-2">
+                    <button type="button" class="btn btn-light border btn-sm fw-bold px-3 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="btnConfirmCreateOrder" class="btn btn-success btn-sm fw-bold px-4 rounded-3" style="background: #059669; border-color: #059669;">
+                        <i class="bi bi-check2-circle me-1"></i> Yes, Create Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="enq-shell">
+        <!-- HEADER -->
+        <div class="enq-topbar">
+            <div class="enq-topbar-left">
+                <div class="enq-icon-box">
+                    <i class="bi @(isEdit ? "bi-bag-check-fill" : "bi-bag-plus-fill")"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h1 class="enq-title">@(isEdit ? "Edit Order" : "Create Order")</h1>
+                        <span class="enq-pill">@Model.OrderId</span>
+                        @if (hasBcOrder)
+                        {
+                            <span class="enq-pill enq-pill-green">
+                                <i class="bi bi-patch-check-fill"></i> BC: @Model.BcSoNo
+                            </span>
+                        }
+                        <span class="enq-pill enq-pill-green">
+                            <i class="bi bi-circle-fill" style="font-size: 6px;"></i> @(Model.Stage ?? "Open")
+                        </span>
+                    </div>
+                    <p class="enq-subtitle">
+                        @(hasBcOrder
+                            ? $"Synced with Business Central ({Model.BcSoNo}) — update local details or review order items"
+                            : "Use Save to store as-is, or Create Order to push directly to Business Central (HO)")
+                    </p>
+                </div>
+            </div>
+            <a asp-action="Index" class="enq-btn-back">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+        </div>
+
+        <form id="orderForm" asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="RecordId" />
             <input type="hidden" asp-for="OrderId" />
-            <input type="hidden" asp-for="OrderTitlesJson" id="OrderTitlesJson" value="[]" />
-            <div asp-validation-summary="ModelOnly" class="text-danger px-4 pt-3 fw-bold"></div>
+            <input type="hidden" asp-for="SalesCallId" />
+            <input type="hidden" asp-for="OrderManagementOwnerId" />
+            <input type="hidden" asp-for="BcSoNo" />
+            <input type="hidden" asp-for="BcSoDate" />
+            <input type="hidden" asp-for="TitleStatus" />
+            <input type="hidden" asp-for="OrderTitlesJson" id="OrderTitlesJson" />
+            <input type="hidden" asp-for="Stage" />
 
-            <!-- SECTION 1: CORE ORDER DETAILS -->
-            <div class="form-section">
-                <h4 class="section-title"><i class="bi bi-building me-2"></i>1. Client & Routing</h4>
-
-                <div class="row g-4 mb-4">
-                    <div class="col-md-5">
-                        <label asp-for="AccountNameId" class="form-label">Customer Name <span class="text-danger">*</span></label>
-                        <select asp-for="AccountNameId" id="AccountNameId" class="form-select" asp-items="Model.AccountsList" required style="width: 100%;">
-                            <option value="">-- Select Customer --</option>
-                        </select>
-                        <span asp-validation-for="AccountNameId" class="text-danger small fw-bold"></span>
-                    </div>
-                    <div class="col-md-4">
-                        <label asp-for="SalesCallId" class="form-label">Linked Sales Call (Optional)</label>
-                        <select asp-for="SalesCallId" id="SalesCallId" class="form-select" style="width: 100%;">
-                            <option value="">-- Select Sales Call --</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label asp-for="ContactNameId" class="form-label">Contact Person</label>
-                        <select asp-for="ContactNameId" id="ContactNameId" class="form-select" style="width: 100%;">
-                            <option value="">-- Select Contact --</option>
-                        </select>
-                    </div>
+            <!-- SECTION 1: ORDER DETAILS -->
+            <div class="enq-section">
+                <div class="enq-sec-head">
+                    <h2 class="enq-sec-title"><i class="bi bi-card-text"></i> Order Details</h2>
+                    <span class="enq-hint"><span class="text-danger">*</span> Customer Name is mandatory</span>
                 </div>
 
-                <div class="row g-4">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label asp-for="AccountNameId" class="enq-label">
+                            <span>Customer Name <span class="text-danger">*</span></span>
+                        </label>
+                        <select asp-for="AccountNameId" id="AccountNameId" class="form-select enq-select" asp-items="Model.AccountsList" required>
+                            <option value="">-- Select Customer --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="enq-label">
+                            <span>Sales Person</span>
+                            <span class="enq-pill" style="font-size: 0.64rem; padding: 1px 7px;">@(isEdit ? "Owner" : "Logged-in User")</span>
+                        </label>
+                        <input type="text" class="form-control enq-control" value="@salesPersonName" readonly />
+                    </div>
+
                     <div class="col-md-3">
-                        <label asp-for="OrderType" class="form-label">Order Type <span class="text-danger">*</span></label>
-                        <select asp-for="OrderType" id="OrderType" class="form-select border-indigo-300 text-indigo-700 fw-bold" asp-items="Model.OrderTypesList" required>
+                        <label asp-for="OrderType" class="enq-label">Order Type</label>
+                        <select asp-for="OrderType" id="OrderType" class="form-select enq-select" asp-items="Model.OrderTypesList">
                             <option value="">-- Select Type --</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="Stage" class="form-label">Status</label>
-                        <select asp-for="Stage" class="form-select border-primary text-primary fw-bold" asp-items="Model.StatusList"></select>
-                    </div>
-                    <div class="col-md-3">
-                        <label asp-for="OrderManagementOwnerId" class="form-label">Order Owner</label>
-                        <select asp-for="OrderManagementOwnerId" class="form-select" asp-items="Model.OwnersList" required></select>
-                    </div>
-                    <div class="col-md-3">
-                        <label asp-for="ProjectParked" class="form-label">Project Parked?</label>
-                        <select asp-for="ProjectParked" class="form-select">
-                            <option value="false">No (Active)</option>
-                            <option value="true">Yes (Parked)</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
 
-            <!-- SECTION 2: FINANCIAL & DELIVERY -->
-            <div class="form-section-alt">
-                <h4 class="section-title text-secondary"><i class="bi bi-currency-dollar me-2"></i>2. Delivery & Financials</h4>
-                <div class="row g-4">
-                    <div class="col-md-3">
-                        <label asp-for="TentativeDispatchDate" class="form-label">Tentative Dispatch Date</label>
-                        <input asp-for="TentativeDispatchDate" type="date" class="form-control" />
+                    <div class="col-6 col-md-3">
+                        <label asp-for="PromiseDate" class="enq-label">Promise Date</label>
+                        <input asp-for="PromiseDate" id="PromiseDate" type="date" class="form-control enq-control" />
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="Currency" class="form-label">Currency</label>
-                        <select asp-for="Currency" id="Currency" class="form-select" asp-items="Model.CurrencyList"></select>
+
+                    <div class="col-6 col-md-3">
+                        <label asp-for="TentativeDispatchDate" class="enq-label">
+                            <span>Tentative Dispatch Date</span>
+                            <span class="enq-hint">Read-only</span>
+                        </label>
+                        <input asp-for="TentativeDispatchDate" id="TentativeDispatchDate" type="date" class="form-control enq-control" readonly tabindex="-1" />
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="OrderValue" class="form-label">Order Value (Auto-calculated from Titles)</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-muted fw-bold border-end-0" id="currencySymbol">₹</span>
-                            <input asp-for="OrderValue" id="OrderValue" type="number" step="0.01" class="form-control border-start-0 fw-bold text-success" readonly placeholder="0.00" />
+
+                    <div class="col-md-3">
+                        <label asp-for="OrderValue" class="enq-label">Order Value</label>
+                        <div class="enq-value-group">
+                            <select asp-for="Currency" id="Currency" asp-items="Model.CurrencyList"></select>
+                            <input asp-for="OrderValue" id="OrderValue" type="number" step="0.01" placeholder="0.00" />
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="BcSoNo" class="form-label">BC SO No.</label>
-                        <input asp-for="BcSoNo" class="form-control" placeholder="Business Central Order Number" />
+
+                    <div class="col-md-3">
+                        <label asp-for="CommercialTerms" class="enq-label">Commercial Terms</label>
+                        <input asp-for="CommercialTerms" id="CommercialTerms" class="form-control enq-control" placeholder="Optional terms / payment notes..." />
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="BcSoDate" class="form-label">BC SO Date</label>
-                        <input asp-for="BcSoDate" type="date" class="form-control" />
+
+                    <div class="col-12">
+                        <label for="InitialRemark" class="enq-label">
+                            <span>@(isEdit ? "Add New Remark" : "Remark")</span>
+                            <span class="enq-hint">Optional — saved to Order Remarks</span>
+                        </label>
+                        <textarea name="initialRemark" id="InitialRemark" class="form-control enq-control" rows="2"
+                                  placeholder="Optional: enter a remark for this order..."></textarea>
                     </div>
                 </div>
             </div>
 
-            <!-- SECTION 3: PROJECT MANAGEMENT & AGREEMENTS -->
-            <div class="form-section">
-                <h4 class="section-title"><i class="bi bi-file-earmark-text me-2"></i>3. Agreements & Coordination</h4>
-                
-                <div id="missingAgreementAlert" class="alert alert-danger fw-bold d-none shadow-sm mb-4">
-                    <i class="bi bi-shield-exclamation me-2"></i> Missing Agreement: OEM and White Labeling orders require an Agreement / PO document to be uploaded.
-                </div>
+            <!-- SECTION 2: ORDER ITEMS -->
+            <div class="enq-section enq-section-tinted">
+                <div class="enq-sec-head">
+                    <div class="enq-sec-title-wrap">
+                        <h2 class="enq-sec-title"><i class="bi bi-boxes"></i> Order Items</h2>
+                        <span class="enq-pill" id="onlineStatusText">Loading catalogue...</span>
+                        <button type="button" id="btnRetryCatalogue" class="btn btn-sm btn-outline-primary py-0 px-2 fw-bold d-none" style="font-size: 0.72rem;" onclick="loadOnlineCatalogue()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Retry
+                        </button>
+                    </div>
 
-                <div class="row g-4 mb-4">
-                    <div class="col-md-4">
-                        <label asp-for="CustomerProjectCoordinatorId" class="form-label">Customer Project Coordinator</label>
-                        <select asp-for="CustomerProjectCoordinatorId" id="CustomerProjectCoordinatorId" class="form-select" style="width: 100%;">
-                            <option value="">-- Select Coordinator --</option>
-                        </select>
-                        <small class="text-muted" style="font-size:10px;">Select customer first to load contacts.</small>
-                    </div>
-                    <div class="col-md-4">
-                        <label asp-for="TitleStatus" class="form-label">Title Status</label>
-                        <select asp-for="TitleStatus" class="form-select" asp-items="Model.TitleStatusList"></select>
-                    </div>
-                    <div class="col-md-4">
-                        <label asp-for="AgreementPoFile" class="form-label text-indigo-700">Upload Agreement / PO</label>
-                        <input asp-for="AgreementPoFile" id="AgreementPoFile" class="form-control border-indigo-300" type="file" />
+                    <div class="enq-tabs" id="itemSourceTabs">
+                        <button type="button" class="active" data-target="#paneOnline" onclick="switchItemTab(this)">
+                            <i class="bi bi-grid-3x3-gap-fill"></i> Select Item Online
+                        </button>
+                        <button type="button" data-target="#paneExcel" onclick="switchItemTab(this)">
+                            <i class="bi bi-upload"></i> Upload Items Excel
+                        </button>
                     </div>
                 </div>
 
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <label asp-for="CommercialTerms" class="form-label">Commercial Terms</label>
-                        <textarea asp-for="CommercialTerms" class="form-control" rows="3" placeholder="Enter terms of agreement..."></textarea>
+                <!-- TAB A: ONLINE CATALOGUE -->
+                <div id="paneOnline">
+                    <div class="enq-filter-bar">
+                        <div class="enq-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="onlineSearchInput" placeholder="Search Series, Brand, ISBN, or Title..." oninput="filterOnlineSeries()" />
+                        </div>
+                        <div class="enq-filter-actions">
+                            <select id="brandFilter" class="form-select enq-select" style="height: 36px; width: auto; min-width: 155px; font-size: 0.8rem;" onchange="filterOnlineSeries()">
+                                <option value="">All Brands / Series</option>
+                            </select>
+                            <button type="button" id="btnSelectedOnly" class="enq-chip-btn" onclick="toggleSelectedOnlyFilter()">
+                                <i class="bi bi-check2-square"></i> Selected Only
+                            </button>
+                            <button type="button" class="enq-chip-btn" onclick="toggleAllSeriesCollapse()">
+                                <i class="bi bi-arrows-expand" id="collapseAllIcon"></i>
+                                <span id="collapseAllLabel">Expand All</span>
+                            </button>
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="Remarks" class="form-label">General Remarks</label>
-                        <textarea asp-for="Remarks" class="form-control" rows="3" placeholder="Additional notes..."></textarea>
+
+                    <div id="onlineSeriesContainer"></div>
+
+                    <div class="text-center mt-2">
+                        <button type="button" id="btnLoadMoreSeries" class="enq-btn-loadmore d-none" onclick="renderMoreSeries()">
+                            <i class="bi bi-plus-lg"></i> Load More Series
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB B: UPLOAD EXCEL / CSV -->
+                <div id="paneExcel" class="d-none">
+                    <div class="enq-excel-box">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="enq-icon-box" style="background: #dcfce7; color: #15803d; border-color: #bbf7d0;">
+                                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold" style="font-size: 0.88rem;">Upload Items File (.CSV)</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Columns: <strong>ISBN, QTY, Custom Price, Custom Remark</strong></div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <a href="@Url.Action("DownloadItemsTemplate", "Lead")" class="btn btn-sm btn-outline-success fw-bold rounded-3">
+                                <i class="bi bi-download me-1"></i> Download Format
+                            </a>
+                            <input type="file" id="excelUpload" class="form-control form-control-sm" style="width: 230px;" accept=".csv" />
+                            <button type="button" id="btnUploadExcel" class="btn btn-sm btn-primary fw-bold px-3 rounded-3" style="background: #1a56f0; border-color: #1a56f0;">
+                                <i class="bi bi-upload me-1"></i> Upload &amp; Add
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- SECTION 4: OEM / WL TITLE MASTER GRID -->
-            <div class="form-section-alt">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="section-title m-0"><i class="bi bi-journal-plus me-2"></i>4. Add Titles (Order Matrix)</h4>
-                    <button class="btn btn-sm btn-indigo fw-bold text-white px-3 shadow-sm" style="background-color: #4f46e5;" type="button" data-bs-toggle="modal" data-bs-target="#titleMasterModal">
-                        <i class="bi bi-plus-lg me-1"></i> Add Title to Order
+            <!-- SECTION 3: SELECTED ITEMS -->
+            <div class="enq-section">
+                <div class="enq-sec-head" style="margin-bottom: 10px;">
+                    <div class="enq-sec-title-wrap">
+                        <h2 class="enq-sec-title">
+                            <i class="bi bi-cart-check-fill"></i> Selected Items (<span id="selectedItemsCount">0</span>)
+                        </h2>
+                        <span class="enq-pill enq-pill-green d-none" id="summaryTotalsBadge">0 Qty &bull; 0.00</span>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold py-1 px-2 rounded-3" style="font-size: 0.75rem;" onclick="clearAllSelectedItems()">
+                        <i class="bi bi-trash3 me-1"></i> Clear All
                     </button>
                 </div>
 
-                <div class="table-responsive rounded-lg border border-gray-200 bg-white shadow-sm">
-                    <table class="table table-hover table-titles mb-0" id="titlesTable">
+                <div class="enq-summary-wrap">
+                    <table class="enq-summary-table">
                         <thead>
                             <tr>
-                                <th style="width: 15%;">ISBN</th>
-                                <th style="width: 20%;">Title Name</th>
-                                <th style="width: 10%;">Type</th>
-                                <th style="width: 15%;">Primary Item</th>
-                                <th style="width: 10%;">Qty</th>
-                                <th style="width: 15%;">Net Price</th>
-                                <th style="width: 15%; text-align: center;">Action</th>
+                                <th style="width: 145px;">ISBN</th>
+                                <th>Title / Series</th>
+                                <th style="width: 90px;">Qty</th>
+                                <th style="width: 120px;">Custom Price</th>
+                                <th style="width: 220px;">Custom Remark</th>
+                                <th class="text-end" style="width: 110px;">Total</th>
+                                <th class="text-center" style="width: 46px;"></th>
                             </tr>
                         </thead>
-                        <tbody id="titlesTableBody">
-                            <tr id="emptyStateRow">
-                                <td colspan="7" class="text-center py-5 text-muted fw-bold">
-                                    <i class="bi bi-box-seam fs-1 d-block mb-2 text-gray-300"></i>
-                                    No titles added to this order yet.
+                        <tbody id="selectedItemsBody">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3 fw-semibold">
+                                    No items selected yet (items are mandatory to Create Order in BC, optional for Save).
                                 </td>
                             </tr>
                         </tbody>
@@ -274,122 +1241,33 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 border-top text-end">
-                <a asp-action="Index" class="btn btn-light border fw-bold px-4 py-2 shadow-sm me-2 text-secondary">Cancel</a>
-                <button type="submit" class="btn btn-success fw-bold px-5 py-2 shadow-sm" id="btnSaveOrder"><i class="bi bi-check2-all me-2"></i> Create Order</button>
+            <!-- FOOTER -->
+            <div class="enq-footer">
+                <div class="enq-footer-stats">
+                    <span><i class="bi bi-box-seam text-primary me-1"></i><span id="footerItemCount">0</span> Items</span>
+                    <span class="text-muted">&bull;</span>
+                    <span>Total: <strong class="text-success" id="footerTotalValue">0.00</strong></span>
+                </div>
+                <div class="enq-footer-actions d-flex align-items-center gap-2">
+                    <a asp-action="Index" class="enq-btn-cancel">Cancel</a>
+                    <button type="submit" id="btnSaveOrder" class="enq-btn-submit">
+                        <i class="bi bi-save2"></i> Save
+                    </button>
+                    @if (!hasBcOrder)
+                    {
+                        <button type="button" id="btnCreateOrderBc" class="enq-btn-submit" style="background: #059669; border-color: #059669; box-shadow: 0 3px 10px rgba(5,150,105,0.25);">
+                            <i class="bi bi-bag-plus-fill"></i> Create Order
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="enq-pill enq-pill-green px-3 py-2" style="font-size: 0.78rem;">
+                            <i class="bi bi-check-circle-fill"></i> Created in BC (@Model.BcSoNo)
+                        </span>
+                    }
+                </div>
             </div>
         </form>
-    </div>
-</div>
-
-<!-- ================= ADD TITLE MODAL (OEM/WL MASTER) ================= -->
-<div class="modal fade" id="titleMasterModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-indigo-600 text-white border-0 py-3">
-                <h5 class="modal-title fw-bold"><i class="bi bi-journal-plus me-2"></i>Add Title (OEM/WL Master)</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body bg-light p-4">
-                <form id="frmAddTitle">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Type *</label>
-                            <select id="modType" class="form-select form-select-sm" required>
-                                <option value="OEM">OEM</option>
-                                <option value="White Labeling">White Labeling</option>
-                                <option value="Distribution">Distribution</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">ISBN / Barcode *</label>
-                            <input type="text" id="modIsbn" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Title Name *</label>
-                            <input type="text" id="modTitleName" class="form-control form-control-sm" required />
-                        </div>
-                    </div>
-                    
-                    <div class="row g-3 mb-3 border-top pt-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Primary Item No.</label>
-                            <input type="text" id="modItemNo" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Primary Item Name</label>
-                            <input type="text" id="modItemName" class="form-control form-control-sm" />
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3 border-top pt-3">
-                        <div class="col-md-3">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Language</label>
-                            <input type="text" id="modLanguage" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Pages</label>
-                            <input type="number" id="modPages" class="form-control form-control-sm" value="0" />
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">ISBN Issuer</label>
-                            <select id="modIssuer" class="form-select form-select-sm">
-                                <option value="Company">Company</option>
-                                <option value="Customer">Customer</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">BC Code</label>
-                            <input type="text" id="modBcCode" class="form-control form-control-sm" />
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3 border-top pt-3">
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Book Info</label>
-                            <input type="text" id="modBook" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Toy Info</label>
-                            <input type="text" id="modToy" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Adaptations</label>
-                            <input type="text" id="modAdapt" class="form-control form-control-sm" />
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mb-3 border-top pt-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Tech Specs</label>
-                            <textarea id="modTechSpecs" class="form-control form-control-sm" rows="2"></textarea>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-[10px] text-muted text-uppercase mb-1">Inclusions</label>
-                            <textarea id="modInclusions" class="form-control form-control-sm" rows="2"></textarea>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 border-top pt-3 bg-white rounded p-2 border shadow-sm">
-                        <div class="col-md-6">
-                            <label class="form-label text-success fw-bold text-uppercase mb-1">Quantity *</label>
-                            <input type="number" id="modQty" class="form-control form-control-lg fw-bold text-center" min="1" value="1" required />
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label text-success fw-bold text-uppercase mb-1">Net Price *</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light text-muted">₹</span>
-                                <input type="number" id="modNetPrice" class="form-control form-control-lg fw-bold" step="0.01" value="0.00" required />
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer bg-light py-2">
-                <button type="button" class="btn btn-light border fw-bold px-4" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-indigo fw-bold px-5 text-white shadow-sm" style="background-color: #4f46e5;" id="btnConfirmAddTitle"><i class="bi bi-plus-circle me-1"></i> Add to Order</button>
-            </div>
-        </div>
     </div>
 </div>
 
@@ -398,207 +1276,709 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <script>
-        // SAFELY Load JSON Data (prevents crashes on validation reload)
-        let titlesData = @Html.Raw(string.IsNullOrWhiteSpace(Model.OrderTitlesJson) ? "[]" : Model.OrderTitlesJson);
+        const TAB_STORAGE_KEY = 'salesone.orderCreate.activeTab';
+        const URLS = {
+            pemsImage: '@Url.Action("PemsImage", "Lead")',
+            getCatalogue: '@Url.Action("GetEnquiryApiData", "Lead")',
+            parseTitles: '@Url.Action("ParseTitlesFile", "Lead")',
+            createOrderInBc: '@Url.Action("CreateOrderInBc", "OrderManagement")'
+        };
+
+        let allSeries = [];
+        let filteredSeries = [];
+        let renderedSeriesCount = 0;
+        let allExpanded = false;
+        let showSelectedOnly = false;
+        const SERIES_PAGE_SIZE = 10;
+        const selectedItemsMap = new Map();
+
+        const toProxyUrl = (url) => url ? `${URLS.pemsImage}?url=${encodeURIComponent(url)}` : '';
+
+        window.handleImgError = function (imgEl, directUrl, fallbackClass, fallbackText) {
+            if (!imgEl.dataset.retriedDirect && directUrl) {
+                imgEl.dataset.retriedDirect = '1';
+                imgEl.src = directUrl;
+                return;
+            }
+            const div = document.createElement('div');
+            div.className = fallbackClass;
+            div.textContent = fallbackText;
+            imgEl.replaceWith(div);
+        };
+
+        function showStatusPopup(type, title, messages, options = {}) {
+            const configs = {
+                success: {
+                    headerBg: 'linear-gradient(135deg, #ecfdf5 0%, #f7fef9 100%)',
+                    iconBg: '#059669',
+                    iconColor: '#ffffff',
+                    iconClass: 'bi bi-check-circle-fill fs-5',
+                    titleClass: 'text-success',
+                    sub: options.subtitle || 'Action completed successfully',
+                    btnStyle: 'background:#059669;border-color:#059669;color:#fff;'
+                },
+                error: {
+                    headerBg: 'linear-gradient(135deg, #fff5f5 0%, #fffafa 100%)',
+                    iconBg: '#dc2626',
+                    iconColor: '#ffffff',
+                    iconClass: 'bi bi-exclamation-triangle-fill fs-5',
+                    titleClass: 'text-danger',
+                    sub: options.subtitle || 'Please check the details below',
+                    btnStyle: 'background:#dc2626;border-color:#dc2626;color:#fff;'
+                },
+                info: {
+                    headerBg: 'linear-gradient(135deg, #eef4ff 0%, #f8fbff 100%)',
+                    iconBg: '#1a56f0',
+                    iconColor: '#ffffff',
+                    iconClass: 'bi bi-info-circle-fill fs-5',
+                    titleClass: 'text-primary',
+                    sub: options.subtitle || 'Information',
+                    btnStyle: 'background:#1a56f0;border-color:#1a56f0;color:#fff;'
+                }
+            };
+
+            const cfg = configs[type] || configs.info;
+            $('#ordStatusModalHeader').attr('style', `background:${cfg.headerBg};`);
+            $('#ordStatusModalIconWrap').attr('style', `width:42px;height:42px;background:${cfg.iconBg};color:${cfg.iconColor};`);
+            $('#ordStatusModalIcon').attr('class', cfg.iconClass);
+            $('#ordStatusModalLabel').attr('class', `modal-title fw-bolder mb-0 ${cfg.titleClass}`).text(title);
+            $('#ordStatusModalSub').text(cfg.sub);
+
+            const list = Array.isArray(messages) ? messages : [messages];
+            $('#ordStatusModalBody').html(
+                list.length === 1
+                    ? `<p class="mb-0">${escapeHtml(list[0])}</p>`
+                    : `<ul class="mb-0 ps-3">${list.map(m => `<li class="mb-1">${escapeHtml(m)}</li>`).join('')}</ul>`
+            );
+
+            $('#ordStatusModalOkBtn').attr('style', cfg.btnStyle).text(options.okText || 'OK, Got It');
+
+            const modalEl = document.getElementById('ordStatusModal');
+            $(modalEl).off('hidden.bs.modal.customCb');
+            if (typeof options.onClose === 'function') {
+                $(modalEl).one('hidden.bs.modal.customCb', options.onClose);
+            }
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function showErrorPopup(title, messages) {
+            showStatusPopup('error', title || 'Validation Error', messages);
+        }
 
         document.addEventListener("DOMContentLoaded", function () {
-            
-            // Initialize Dropdowns
-            $('#AccountNameId').select2({ theme: 'bootstrap-5' });
-            $('#SalesCallId').select2({ theme: 'bootstrap-5' });
-            $('#ContactNameId').select2({ theme: 'bootstrap-5' });
-            $('#CustomerProjectCoordinatorId').select2({ theme: 'bootstrap-5' });
+            $('#AccountNameId').select2({ theme: 'bootstrap-5', placeholder: '-- Select Customer --' });
 
-            // Currency Symbol Sync
-            $('#Currency').on('change', function () {
-                let sym = '₹';
-                if ($(this).val() === 'USD') sym = '$';
-                if ($(this).val() === 'EUR') sym = '€';
-                if ($(this).val() === 'GBP') sym = '£';
-                $('#currencySymbol').text(sym);
-                $('#titleMasterModal .input-group-text').text(sym);
-            });
-            $('#Currency').trigger('change');
-
-            // Order Type Agreement Validation Rules
-            $('#OrderType, #AgreementPoFile').on('change', validateAgreement);
-
-            // Fetch Linked Data when Customer is chosen
-            $('#AccountNameId').on('change', function () {
-                let val = $(this).val();
-                let contactDrop = $('#ContactNameId');
-                let coordDrop = $('#CustomerProjectCoordinatorId');
-                let salesDrop = $('#SalesCallId');
-
-                // Safely grab existing values if the page reloaded due to a validation error
-                let existingContact = "@Html.Raw(Model.ContactNameId ?? "")";
-                let existingCoord = "@Html.Raw(Model.CustomerProjectCoordinatorId ?? "")";
-                let existingSalesCall = "@Html.Raw(Model.SalesCallId?.ToString() ?? "")";
-
-                contactDrop.empty().append('<option value="">-- Select Contact --</option>');
-                coordDrop.empty().append('<option value="">-- Select Coordinator --</option>');
-                salesDrop.empty().append('<option value="">-- Select Sales Call --</option>');
-
-                if (val) {
-                    // Fetch Contacts
-                    $.get('/OrderManagement/GetContactsByAccount?accountName=' + encodeURIComponent(val), function (data) {
-                        if (data && data.length > 0) {
-                            data.forEach(c => {
-                                let cSelected = (c === existingContact) ? 'selected' : '';
-                                let coordSelected = (c === existingCoord) ? 'selected' : '';
-                                contactDrop.append(`<option value="${c}" ${cSelected}>${c}</option>`);
-                                coordDrop.append(`<option value="${c}" ${coordSelected}>${c}</option>`);
-                            });
-                        }
-                        // CRITICAL: Refresh Select2 UI
-                        contactDrop.trigger('change');
-                        coordDrop.trigger('change');
-                    });
-
-                    // Fetch Sales Calls
-                    $.get('/OrderManagement/GetSalesCallsByAccount?accountName=' + encodeURIComponent(val), function (data) {
-                        if (data && data.length > 0) {
-                            data.forEach(s => {
-                                let sSelected = (s.value === existingSalesCall) ? 'selected' : '';
-                                salesDrop.append(`<option value="${s.value}" ${sSelected}>${s.text}</option>`);
-                            });
-                        }
-                        // CRITICAL: Refresh Select2 UI
-                        salesDrop.trigger('change');
-                    });
-                } else {
-                    contactDrop.trigger('change');
-                    coordDrop.trigger('change');
-                    salesDrop.trigger('change');
+            // Restore last active item tab
+            try {
+                const savedTab = sessionStorage.getItem(TAB_STORAGE_KEY);
+                if (savedTab) {
+                    const tabBtn = document.querySelector(`#itemSourceTabs button[data-target="${savedTab}"]`);
+                    if (tabBtn) switchItemTab(tabBtn, false);
                 }
-            });
+            } catch { }
 
-            // Trigger the change on page load in case a customer was passed in via URL / validation fail
-            setTimeout(() => {
-                if ($('#AccountNameId').val()) {
-                    $('#AccountNameId').trigger('change');
-                }
-            }, 100);
-
-            // --- TITLE GRID LOGIC ---
-            function renderTitles() {
-                let tbody = $('#titlesTableBody');
-                if (titlesData.length === 0) {
-                    tbody.html('<tr id="emptyStateRow"><td colspan="7" class="text-center py-5 text-muted fw-bold"><i class="bi bi-box-seam fs-1 d-block mb-2 text-gray-300"></i>No titles added to this order yet.</td></tr>');
-                    $('#OrderValue').val('0.00');
-                    $('#OrderTitlesJson').val('[]');
-                    return;
-                }
-
-                tbody.empty();
-                let totalValue = 0;
-
-                titlesData.forEach((t, index) => {
-                    let rowTotal = (t.Qty * t.NetPrice);
-                    totalValue += rowTotal;
-                        
-                    let badgeColor = t.Type === 'OEM' ? 'primary' : (t.Type === 'Distribution' ? 'success' : 'dark');
-
-                    tbody.append(`
-                                <tr>
-                                    <td class="font-mono text-muted">${t.Isbn}</td>
-                                    <td class="fw-bold text-indigo-700">${t.TitleName}</td>
-                                    <td><span class="badge bg-${badgeColor} shadow-sm">${t.Type}</span></td>
-                                    <td>${t.PrimaryItemNo || '-'}</td>
-                                    <td><input type="number" class="form-control form-control-sm grid-qty" data-idx="${index}" value="${t.Qty}" min="1"></td>
-                                    <td><input type="number" class="form-control form-control-sm grid-price" data-idx="${index}" value="${t.NetPrice}" step="0.01"></td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-light text-primary border shadow-sm me-1" onclick="viewTitle(${index})"><i class="bi bi-eye"></i></button>
-                                        <button type="button" class="btn btn-sm btn-light text-danger border shadow-sm" onclick="removeTitle(${index})"><i class="bi bi-trash"></i></button>
-                                    </td>
-                                </tr>
-                            `);
-                });
-
-                $('#OrderValue').val(totalValue.toFixed(2));
-                $('#OrderTitlesJson').val(JSON.stringify(titlesData));
-
-                // FIXED: Corrupted || characters replaced
-                $('.grid-qty').on('change', function () {
-                    titlesData[$(this).data('idx')].Qty = parseInt($(this).val()) || 1;
-                    renderTitles();
-                });
-                $('.grid-price').on('change', function () {
-                    titlesData[$(this).data('idx')].NetPrice = parseFloat($(this).val()) || 0;
-                    renderTitles();
-                });
+            const serverErr = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString() ?? ""));
+            const serverSuccess = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString() ?? ""));
+            if (serverErr) {
+                showStatusPopup('error', 'Could Not Save Order', serverErr.split('|').map(x => x.trim()).filter(Boolean));
+            } else if (serverSuccess) {
+                showStatusPopup('success', 'Saved Successfully', serverSuccess);
             }
 
-            // Render immediately on load
-            renderTitles();
-
-            window.removeTitle = function (index) {
-                titlesData.splice(index, 1);
-                renderTitles();
-            };
-
-            window.viewTitle = function (index) {
-                alert(`Viewing all data for: ${titlesData[index].TitleName}\n(Tech Specs: ${titlesData[index].TechSpecs || 'None'})`);
-            };
-
-            // Process Modal Add
-            $('#btnConfirmAddTitle').click(function () {
-                let f = document.getElementById('frmAddTitle');
-                if (!f.checkValidity()) { f.reportValidity(); return; }
-
-                titlesData.push({
-                    Type: $('#modType').val(),
-                    Isbn: $('#modIsbn').val().trim(),
-                    TitleName: $('#modTitleName').val().trim(),
-                    PrimaryItemNo: $('#modItemNo').val().trim(),
-                    PrimaryItemName: $('#modItemName').val().trim(),
-                    Language: $('#modLanguage').val().trim(),
-                    Pages: parseInt($('#modPages').val()) || 0,
-                    IsbnIssuer: $('#modIssuer').val(),
-                    BcCode: $('#modBcCode').val().trim(),
-                    Book: $('#modBook').val().trim(),
-                    Toy: $('#modToy').val().trim(),
-                    Adaptations: $('#modAdapt').val().trim(),
-                    TechSpecs: $('#modTechSpecs').val().trim(),
-                    Inclusions: $('#modInclusions').val().trim(),
-                    Qty: parseInt($('#modQty').val()) || 1,
-                    NetPrice: parseFloat($('#modNetPrice').val()) || 0
-                });
-
-                $('#titleMasterModal').modal('hide');
-                f.reset();
-                $('#modType').val($('#OrderType').val() || 'OEM'); // Pre-select based on order type
-                renderTitles();
-            });
-
-            // Auto-sync modal type with order type
-            $('#OrderType').on('change', function () {
-                $('#modType').val($(this).val());
-            });
-
-            // Form Validation before submit
-            function validateAgreement() {
-                let type = $('#OrderType').val();
-                let files = $('#AgreementPoFile')[0].files;
-                let alertBox = $('#missingAgreementAlert');
-
-                if ((type === 'OEM' || type === 'White Labeling') && files.length === 0) {
-                    alertBox.removeClass('d-none');
-                    return false;
+            // Hydrate existing items in Edit Mode
+            try {
+                const initialJson = $('#OrderTitlesJson').val();
+                const savedItems = initialJson ? JSON.parse(initialJson) : [];
+                if (Array.isArray(savedItems) && savedItems.length > 0) {
+                    savedItems.forEach(item => {
+                        if (!item.isbn) return;
+                        selectedItemsMap.set(item.isbn, {
+                            seriesId: item.seriesId || null,
+                            seriesName: item.seriesName || '',
+                            brandName: item.brandName || '',
+                            isbn: item.isbn,
+                            titleName: item.titleName || item.isbn,
+                            coverImageUrl: item.coverImageUrl || '',
+                            qty: parseInt(item.qty) || 0,
+                            customPrice: parseFloat(item.customPrice) || 0,
+                            customRemark: item.customRemark || ''
+                        });
+                    });
+                    syncSelectedSummary(false);
                 } else {
-                    alertBox.addClass('d-none');
-                    return true;
+                    updateFooterTotals();
                 }
+            } catch {
+                updateFooterTotals();
             }
 
+            $('#OrderValue').on('input change', updateFooterTotals);
+
+            // SAVE BUTTON (saves form as-is, only Customer Name mandatory)
             $('#orderForm').on('submit', function (e) {
-                if (!validateAgreement()) {
-                    alert("A Missing Agreement was detected. OEM and White Labeling orders require an Agreement / PO document.");
+                if (!$('#AccountNameId').val()) {
                     e.preventDefault();
+                    showErrorPopup('Validation Error', 'Customer Name is mandatory.');
                     return false;
                 }
-                $('#btnSaveOrder').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Processing...');
+                $('#OrderTitlesJson').val(JSON.stringify(Array.from(selectedItemsMap.values())));
+                $('#btnSaveOrder').prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Saving...');
             });
+
+            // CREATE ORDER IN BC BUTTON (strict validation: Customer + Items + Qty > 0)
+            $('#btnCreateOrderBc').on('click', function () {
+                const customerName = $('#AccountNameId').val();
+                const items = Array.from(selectedItemsMap.values());
+                const errors = [];
+
+                if (!customerName) errors.push('Customer Name is mandatory.');
+                if (items.length === 0) errors.push('Please select at least one item to create an Order in Business Central.');
+
+                const zeroQtyItems = items.filter(i => !i.qty || i.qty <= 0);
+                if (zeroQtyItems.length > 0) {
+                    errors.push(`Please enter Qty greater than 0 for: ${zeroQtyItems.map(i => i.isbn).join(', ')}`);
+                }
+
+                if (errors.length > 0) {
+                    return showErrorPopup('Cannot Create Order in BC', errors);
+                }
+
+                $('#confirmOrderModalBody').html(
+                    `<p class="mb-2 fw-semibold">Create Sales Order in <strong>Business Central (HO)</strong> for <strong>${escapeHtml(customerName)}</strong> with <strong>${items.length}</strong> item(s)?</p>
+                             <div class="rounded-3 p-2 px-3 bg-light border small text-muted fw-semibold">
+                                Total Value: <strong class="text-success">${escapeHtml($('#Currency').val() || 'INR')} ${(parseFloat($('#OrderValue').val()) || 0).toFixed(2)}</strong>
+                             </div>`
+                );
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmOrderModal')).show();
+            });
+
+            $('#btnConfirmCreateOrder').on('click', async function () {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmOrderModal')).hide();
+
+                const items = Array.from(selectedItemsMap.values());
+                const customerName = $('#AccountNameId').val();
+                const btn = $('#btnCreateOrderBc');
+                const originalHtml = btn.html();
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Creating in BC...');
+
+                try {
+                    const token = $('input[name="__RequestVerificationToken"]').val();
+                    const payload = {
+                        recordId: $('input[name="RecordId"]').val(),
+                        orderId: $('input[name="OrderId"]').val(),
+                        salesCallId: $('input[name="SalesCallId"]').val() ? parseInt($('input[name="SalesCallId"]').val()) : null,
+                        accountNameId: customerName,
+                        orderType: $('#OrderType').val() || null,
+                        currency: $('#Currency').val() || 'INR',
+                        promiseDate: $('#PromiseDate').val() || null,
+                        commercialTerms: $('#CommercialTerms').val() || null,
+                        initialRemark: $('#InitialRemark').val() || null,
+                        items: items
+                    };
+
+                    const res = await fetch(URLS.createOrderInBc, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await res.json();
+                    if (data.success) {
+                        showStatusPopup('success', 'Order Created in BC', data.message, {
+                            subtitle: data.bcSoNo ? `BC Order No: ${data.bcSoNo}` : 'Synced with SalesONE',
+                            onClose: () => {
+                                window.location.href = data.redirectUrl || window.location.pathname;
+                            }
+                        });
+                    } else {
+                        showErrorPopup('Business Central Order Error', data.message || 'Failed to create order in BC.');
+                        btn.prop('disabled', false).html(originalHtml);
+                    }
+                } catch (err) {
+                    showErrorPopup('Network Error', err.message || 'Could not reach server.');
+                    btn.prop('disabled', false).html(originalHtml);
+                }
+            });
+
+            // CSV Upload
+            $('#btnUploadExcel').on('click', function () {
+                const fileInput = document.getElementById('excelUpload');
+                if (!fileInput.files.length) return showErrorPopup('No File Selected', 'Please choose a CSV file first.');
+
+                const formData = new FormData();
+                formData.append('uploadFile', fileInput.files[0]);
+
+                const btn = $(this).prop('disabled', true).text('Uploading...');
+                $.ajax({
+                    url: URLS.parseTitles,
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            const added = res.data || [];
+                            added.forEach(item => {
+                                selectedItemsMap.set(item.isbn, {
+                                    seriesId: item.seriesId || null,
+                                    seriesName: item.seriesName || 'Excel Upload',
+                                    brandName: item.brandName || '',
+                                    isbn: item.isbn,
+                                    titleName: item.titleName || item.isbn,
+                                    coverImageUrl: item.coverImageUrl || '',
+                                    qty: parseInt(item.qty) || 0,
+                                    customPrice: parseFloat(item.customPrice) || 0,
+                                    customRemark: item.customRemark || ''
+                                });
+                            });
+                            syncSelectedSummary();
+                            syncCatalogueCheckboxesFromMap();
+                            fileInput.value = '';
+                            showStatusPopup('success', 'Items Imported', `${added.length} item(s) added from CSV file.`);
+                        } else {
+                            showErrorPopup('Upload Failed', res.message || 'Could not read CSV file.');
+                        }
+                    },
+                    error: () => showErrorPopup('Upload Failed', 'Error parsing file. Please check the CSV format.'),
+                    complete: () => btn.prop('disabled', false).html('<i class="bi bi-upload me-1"></i> Upload &amp; Add')
+                });
+            });
+
+            loadOnlineCatalogue();
         });
+
+        function switchItemTab(btn, persist = true) {
+            const target = $(btn).data('target');
+            $('#itemSourceTabs button').removeClass('active');
+            $(btn).addClass('active');
+            $('#paneOnline, #paneExcel').addClass('d-none');
+            $(target).removeClass('d-none');
+            if (persist) {
+                try { sessionStorage.setItem(TAB_STORAGE_KEY, target); } catch { }
+            }
+        }
+
+        function syncCatalogueCheckboxesFromMap() {
+            $('.title-cb').each(function () {
+                const cb = $(this);
+                const isbn = String(cb.data('isbn') || '');
+                const item = selectedItemsMap.get(isbn);
+                const slide = cb.closest('.enq-title-card');
+                cb.prop('checked', !!item);
+                slide.toggleClass('selected', !!item);
+                if (item) {
+                    slide.find('.title-qty').val(item.qty || '');
+                    slide.find('.title-price').val(item.customPrice || '');
+                    slide.find('.title-remark').val(item.customRemark || '').toggleClass('has-val', !!(item.customRemark || '').trim());
+                }
+            });
+            allSeries.forEach(s => updateSeriesBadge(s.seriesId));
+        }
+
+        async function loadOnlineCatalogue() {
+            $('#btnRetryCatalogue').addClass('d-none');
+            $('#onlineStatusText').text('Loading catalogue...');
+
+            try {
+                const res = await fetch(URLS.getCatalogue);
+                if (!res.ok) {
+                    let detail = `HTTP ${res.status}`;
+                    try { const j = await res.json(); if (j?.message) detail = j.message; } catch { }
+                    throw new Error(detail);
+                }
+                allSeries = await res.json();
+
+                if (selectedItemsMap.size > 0) {
+                    allSeries.sort((a, b) => {
+                        const aHas = (a.titles || []).some(t => selectedItemsMap.has(t.isbn)) ? 1 : 0;
+                        const bHas = (b.titles || []).some(t => selectedItemsMap.has(t.isbn)) ? 1 : 0;
+                        return bHas - aHas;
+                    });
+                }
+
+                filteredSeries = allSeries;
+
+                const brands = [...new Set(allSeries.map(s => (s.brandName || '').trim()).filter(Boolean))].sort();
+                const $bf = $('#brandFilter');
+                $bf.empty().append('<option value="">All Brands / Series</option>');
+                brands.forEach(b => $bf.append(`<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`));
+
+                $('#onlineStatusText').text(`${allSeries.length} Series Loaded`);
+                resetAndRenderSeries();
+            } catch (err) {
+                $('#onlineStatusText').text(err.message);
+                $('#btnRetryCatalogue').removeClass('d-none');
+            }
+        }
+
+        function toggleSelectedOnlyFilter() {
+            showSelectedOnly = !showSelectedOnly;
+            $('#btnSelectedOnly').toggleClass('active', showSelectedOnly);
+            filterOnlineSeries();
+        }
+
+        function filterOnlineSeries() {
+            const q = ($('#onlineSearchInput').val() || '').trim().toLowerCase();
+            const brand = ($('#brandFilter').val() || '').trim().toLowerCase();
+
+            filteredSeries = allSeries.filter(s => {
+                if (showSelectedOnly && !(s.titles || []).some(t => selectedItemsMap.has(t.isbn))) return false;
+                if (brand && (s.brandName || '').trim().toLowerCase() !== brand) return false;
+                if (!q) return true;
+                return (s.seriesName || '').toLowerCase().includes(q)
+                    || (s.brandName || '').toLowerCase().includes(q)
+                    || (s.titles || []).some(t =>
+                        (t.isbn || '').toLowerCase().includes(q) ||
+                        (t.titleName || '').toLowerCase().includes(q));
+            });
+
+            $('#onlineStatusText').text(`${filteredSeries.length} of ${allSeries.length} Series`);
+            resetAndRenderSeries();
+        }
+
+        function toggleSeriesCard(seriesId) {
+            $(`#series-card-${seriesId}`).toggleClass('is-collapsed');
+        }
+
+        function toggleAllSeriesCollapse() {
+            allExpanded = !allExpanded;
+            $('.enq-series-card').toggleClass('is-collapsed', !allExpanded);
+            $('#collapseAllLabel').text(allExpanded ? 'Collapse All' : 'Expand All');
+            $('#collapseAllIcon').attr('class', allExpanded ? 'bi bi-arrows-collapse' : 'bi bi-arrows-expand');
+        }
+
+        function resetAndRenderSeries() {
+            $('#onlineSeriesContainer').empty();
+            renderedSeriesCount = 0;
+            if (filteredSeries.length === 0) {
+                $('#onlineSeriesContainer').html('<div class="text-center text-muted py-4 fw-semibold bg-white border rounded-3">No matching series found.</div>');
+                $('#btnLoadMoreSeries').addClass('d-none');
+                return;
+            }
+            renderMoreSeries();
+        }
+
+        function renderMoreSeries() {
+            const chunk = filteredSeries.slice(renderedSeriesCount, renderedSeriesCount + SERIES_PAGE_SIZE);
+            const container = document.getElementById('onlineSeriesContainer');
+
+            chunk.forEach((s, idx) => {
+                const selectedInSeries = s.titles.filter(t => selectedItemsMap.has(t.isbn)).length;
+                const isFirstCard = (renderedSeriesCount === 0 && idx === 0);
+                const startCollapsed = !allExpanded && !isFirstCard && selectedInSeries === 0;
+
+                const sImg = s.seriesImageUrl
+                    ? `<img src="${toProxyUrl(s.seriesImageUrl)}" class="enq-series-thumb" loading="lazy" alt="${escapeHtml(s.seriesName)}"
+                                    onerror="handleImgError(this, '${escapeAttr(s.seriesImageUrl)}', 'enq-series-thumb d-flex align-items-center justify-content-center text-muted small fw-bold', 'No Img')" />`
+                    : `<div class="enq-series-thumb d-flex align-items-center justify-content-center text-muted" style="font-size:10px;font-weight:700;">No Img</div>`;
+
+                const allSelected = s.titles.length > 0 && selectedInSeries === s.titles.length;
+
+                const slidesHtml = s.titles.map(t => {
+                    const existing = selectedItemsMap.get(t.isbn);
+                    const isChecked = !!existing;
+                    const qty = existing ? (existing.qty || '') : '';
+                    const price = existing ? (existing.customPrice || '') : (t.priceInr || '');
+                    const remark = existing ? existing.customRemark : '';
+                    const cover = t.frontCoverUrl
+                        ? `<img src="${toProxyUrl(t.frontCoverUrl)}" class="enq-tc-cover" loading="lazy" alt="${escapeHtml(t.titleName)}"
+                                        onerror="handleImgError(this, '${escapeAttr(t.frontCoverUrl)}', 'text-muted small fw-semibold', 'No Cover')" />`
+                        : `<span class="text-muted small fw-semibold">No Cover</span>`;
+
+                    return `
+                                <div class="enq-title-card ${isChecked ? 'selected' : ''}" id="slide-${t.titleId}">
+                                    <div class="enq-tc-top">
+                                        <input type="checkbox" class="form-check-input title-cb"
+                                               data-series-id="${s.seriesId}" data-title-id="${t.titleId}" data-isbn="${escapeHtml(t.isbn)}"
+                                               ${isChecked ? 'checked' : ''} onchange="onTitleToggle(${s.seriesId}, ${t.titleId}, this.checked)" />
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="enq-tc-name" title="${escapeHtml(t.titleName)}">${escapeHtml(t.titleName)}</div>
+                                            <div class="enq-tc-isbn">${escapeHtml(t.isbn)}</div>
+                                        </div>
+                                    </div>
+                                    <div class="enq-tc-cover-wrap">${cover}</div>
+                                    <div class="enq-tc-inputs">
+                                        <input type="number" min="0" class="title-qty" value="${qty}" placeholder="Qty"
+                                               oninput="onTitleFieldEdit(${s.seriesId}, ${t.titleId})" />
+                                        <input type="number" step="0.01" class="title-price" value="${price}" placeholder="Price"
+                                               oninput="onTitleFieldEdit(${s.seriesId}, ${t.titleId})" />
+                                        <input type="text" class="enq-tc-remark title-remark ${remark ? 'has-val' : ''}" value="${escapeHtml(remark)}" placeholder="Custom Remark"
+                                               oninput="onTitleFieldEdit(${s.seriesId}, ${t.titleId})" />
+                                    </div>
+                                </div>`;
+                }).join('');
+
+                const cardHtml = `
+                            <div class="enq-series-card ${selectedInSeries > 0 ? 'has-selected' : ''} ${startCollapsed ? 'is-collapsed' : ''}" id="series-card-${s.seriesId}">
+                                <div class="enq-series-head">
+                                    <div class="enq-series-info">
+                                        <input type="checkbox" class="form-check-input series-cb m-0" id="series-cb-${s.seriesId}"
+                                               style="width:17px;height:17px;cursor:pointer;" ${allSelected ? 'checked' : ''}
+                                               onchange="onSeriesToggle(${s.seriesId}, this.checked)" />
+                                        ${sImg}
+                                        <div class="min-w-0" style="cursor:pointer;" onclick="toggleSeriesCard(${s.seriesId})">
+                                            <div class="enq-series-name text-truncate">${escapeHtml(s.seriesName)}</div>
+                                            <div class="enq-series-meta">
+                                                <span>${escapeHtml(s.brandName)} &bull; ${s.titles.length} Titles</span>
+                                                <span class="enq-pill ${selectedInSeries > 0 ? '' : 'd-none'}" id="series-sel-badge-${s.seriesId}">${selectedInSeries} selected</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="enq-series-bulk">
+                                        <input type="number" min="0" id="series-qty-${s.seriesId}" style="width:105px;"
+                                               placeholder="Series Qty" oninput="cascadeSeriesField(${s.seriesId}, 'qty', this.value)" />
+                                        <input type="number" step="0.01" id="series-price-${s.seriesId}" style="width:125px;"
+                                               placeholder="Custom Price" oninput="cascadeSeriesField(${s.seriesId}, 'price', this.value)" />
+                                        <input type="text" id="series-remark-${s.seriesId}" style="width:190px;"
+                                               placeholder="Series Remark" oninput="cascadeSeriesField(${s.seriesId}, 'remark', this.value)" />
+                                        <button type="button" class="enq-collapse-btn" title="Expand / Collapse" onclick="toggleSeriesCard(${s.seriesId})">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="enq-slider-shell">
+                                    <button type="button" class="enq-nav-btn prev" onclick="scrollSlider(${s.seriesId}, -480)">&lsaquo;</button>
+                                    <div class="enq-title-slider" id="slider-${s.seriesId}">${slidesHtml}</div>
+                                    <button type="button" class="enq-nav-btn next" onclick="scrollSlider(${s.seriesId}, 480)">&rsaquo;</button>
+                                </div>
+                            </div>`;
+
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+
+            renderedSeriesCount += chunk.length;
+            $('#btnLoadMoreSeries').toggleClass('d-none', renderedSeriesCount >= filteredSeries.length);
+        }
+
+        function scrollSlider(seriesId, delta) {
+            const el = document.getElementById(`slider-${seriesId}`);
+            if (el) el.scrollBy({ left: delta, behavior: 'smooth' });
+        }
+
+        function updateSeriesBadge(seriesId) {
+            const series = allSeries.find(s => s.seriesId === seriesId);
+            if (!series) return;
+            const count = series.titles.filter(t => selectedItemsMap.has(t.isbn)).length;
+            const allChecked = series.titles.length > 0 && count === series.titles.length;
+            $(`#series-cb-${seriesId}`).prop('checked', allChecked);
+            $(`#series-card-${seriesId}`).toggleClass('has-selected', count > 0);
+            $(`#series-sel-badge-${seriesId}`).text(`${count} selected`).toggleClass('d-none', count === 0);
+        }
+
+        function cascadeSeriesField(seriesId, field, value) {
+            const series = allSeries.find(s => s.seriesId === seriesId);
+            if (!series) return;
+
+            const selector = field === 'qty' ? '.title-qty' : field === 'price' ? '.title-price' : '.title-remark';
+            const $inputs = $(`#slider-${seriesId} ${selector}`);
+            $inputs.val(value);
+            if (field === 'remark') $inputs.toggleClass('has-val', !!value.trim());
+
+            series.titles.forEach(t => {
+                if (selectedItemsMap.has(t.isbn)) {
+                    const item = selectedItemsMap.get(t.isbn);
+                    if (field === 'qty') item.qty = parseInt(value) || 0;
+                    if (field === 'price') item.customPrice = parseFloat(value) || 0;
+                    if (field === 'remark') item.customRemark = value;
+                }
+            });
+            syncSelectedSummary();
+        }
+
+        function onSeriesToggle(seriesId, isChecked) {
+            const series = allSeries.find(s => s.seriesId === seriesId);
+            if (!series) return;
+
+            if (isChecked) $(`#series-card-${seriesId}`).removeClass('is-collapsed');
+
+            const sQtyRaw = $(`#series-qty-${seriesId}`).val();
+            const sPriceRaw = $(`#series-price-${seriesId}`).val();
+            const sRemark = $(`#series-remark-${seriesId}`).val() || '';
+
+            series.titles.forEach(t => {
+                const slide = $(`#slide-${t.titleId}`);
+                slide.find('.title-cb').prop('checked', isChecked);
+                slide.toggleClass('selected', isChecked);
+
+                if (isChecked) {
+                    const qty = sQtyRaw !== '' ? (parseInt(sQtyRaw) || 0) : (parseInt(slide.find('.title-qty').val()) || 0);
+                    const price = sPriceRaw !== '' ? (parseFloat(sPriceRaw) || 0) : (parseFloat(slide.find('.title-price').val()) || 0);
+                    const remark = sRemark || slide.find('.title-remark').val() || '';
+
+                    if (sQtyRaw !== '') slide.find('.title-qty').val(qty);
+                    if (sPriceRaw !== '') slide.find('.title-price').val(price);
+                    if (sRemark) slide.find('.title-remark').val(remark).toggleClass('has-val', !!remark.trim());
+
+                    selectedItemsMap.set(t.isbn, {
+                        seriesId: series.seriesId,
+                        seriesName: series.seriesName,
+                        brandName: series.brandName || '',
+                        isbn: t.isbn,
+                        titleName: t.titleName,
+                        coverImageUrl: t.frontCoverUrl || '',
+                        qty,
+                        customPrice: price,
+                        customRemark: remark
+                    });
+                } else {
+                    selectedItemsMap.delete(t.isbn);
+                }
+            });
+
+            updateSeriesBadge(seriesId);
+            syncSelectedSummary();
+        }
+
+        function onTitleToggle(seriesId, titleId, isChecked) {
+            const series = allSeries.find(s => s.seriesId === seriesId);
+            const title = series?.titles.find(t => t.titleId === titleId);
+            if (!title) return;
+
+            const slide = $(`#slide-${titleId}`);
+            slide.toggleClass('selected', isChecked);
+
+            if (isChecked) {
+                selectedItemsMap.set(title.isbn, {
+                    seriesId: series.seriesId,
+                    seriesName: series.seriesName,
+                    brandName: series.brandName || '',
+                    isbn: title.isbn,
+                    titleName: title.titleName,
+                    coverImageUrl: title.frontCoverUrl || '',
+                    qty: parseInt(slide.find('.title-qty').val()) || 0,
+                    customPrice: parseFloat(slide.find('.title-price').val()) || 0,
+                    customRemark: slide.find('.title-remark').val() || ''
+                });
+            } else {
+                selectedItemsMap.delete(title.isbn);
+            }
+
+            updateSeriesBadge(seriesId);
+            syncSelectedSummary();
+        }
+
+        function onTitleFieldEdit(seriesId, titleId) {
+            const slide = $(`#slide-${titleId}`);
+            const $rem = slide.find('.title-remark');
+            $rem.toggleClass('has-val', !!($rem.val() || '').trim());
+
+            const cb = slide.find('.title-cb');
+            if (!cb.is(':checked')) {
+                cb.prop('checked', true);
+                onTitleToggle(seriesId, titleId, true);
+                return;
+            }
+            const isbn = cb.data('isbn');
+            if (selectedItemsMap.has(isbn)) {
+                const item = selectedItemsMap.get(isbn);
+                item.qty = parseInt(slide.find('.title-qty').val()) || 0;
+                item.customPrice = parseFloat(slide.find('.title-price').val()) || 0;
+                item.customRemark = $rem.val() || '';
+                syncSelectedSummary();
+            }
+        }
+
+        function syncSelectedSummary(updateValueField = true) {
+            const items = Array.from(selectedItemsMap.values());
+            $('#selectedItemsCount, #footerItemCount').text(items.length);
+            $('#OrderTitlesJson').val(JSON.stringify(items));
+
+            const tbody = $('#selectedItemsBody');
+            if (!items.length) {
+                tbody.html('<tr><td colspan="7" class="text-center text-muted py-3 fw-semibold">No items selected yet (items are mandatory to Create Order in BC, optional for Save).</td></tr>');
+                $('#summaryTotalsBadge').addClass('d-none');
+                if (updateValueField) $('#OrderValue').val('0.00');
+                updateFooterTotals();
+                return;
+            }
+
+            let grandTotal = 0;
+            let totalQty = 0;
+            tbody.html(items.map(i => {
+                const qty = i.qty || 0;
+                const price = i.customPrice || 0;
+                const lineTotal = qty * price;
+                grandTotal += lineTotal;
+                totalQty += qty;
+                return `
+                            <tr>
+                                <td class="font-monospace text-muted" style="font-size:0.76rem;">${escapeHtml(i.isbn)}</td>
+                                <td>
+                                    <div class="fw-bold text-dark" style="font-size:0.8rem;">${escapeHtml(i.titleName)}</div>
+                                    <div class="text-muted" style="font-size:0.7rem;">${escapeHtml(i.seriesName)}</div>
+                                </td>
+                                <td><input type="number" min="0" class="enq-tbl-input" value="${qty || ''}" placeholder="0" onchange="editSummaryItem('${escapeAttr(i.isbn)}','qty',this.value)" /></td>
+                                <td><input type="number" step="0.01" class="enq-tbl-input" value="${price || ''}" placeholder="0.00" onchange="editSummaryItem('${escapeAttr(i.isbn)}','customPrice',this.value)" /></td>
+                                <td><input type="text" class="enq-tbl-input" value="${escapeHtml(i.customRemark)}" placeholder="Optional..." onchange="editSummaryItem('${escapeAttr(i.isbn)}','customRemark',this.value)" /></td>
+                                <td class="text-end fw-bold" style="color:var(--enq-green);">${lineTotal.toFixed(2)}</td>
+                                <td class="text-center">
+                                    <button type="button" class="enq-btn-remove" onclick="removeSelectedItem('${escapeAttr(i.isbn)}')" title="Remove">&times;</button>
+                                </td>
+                            </tr>`;
+            }).join(''));
+
+            $('#summaryTotalsBadge').removeClass('d-none').text(`${totalQty} Qty • ${grandTotal.toFixed(2)}`);
+            if (updateValueField) {
+                $('#OrderValue').val(grandTotal.toFixed(2));
+            }
+            updateFooterTotals();
+        }
+
+        function updateFooterTotals() {
+            const val = parseFloat($('#OrderValue').val()) || 0;
+            $('#footerTotalValue').text(val.toFixed(2));
+        }
+
+        function editSummaryItem(isbn, field, val) {
+            const item = selectedItemsMap.get(isbn);
+            if (!item) return;
+
+            if (field === 'qty') item.qty = parseInt(val) || 0;
+            if (field === 'customPrice') item.customPrice = parseFloat(val) || 0;
+            if (field === 'customRemark') item.customRemark = val;
+
+            const cb = $(`.title-cb[data-isbn="${CSS.escape(isbn)}"]`);
+            if (cb.length) {
+                const slide = cb.closest('.enq-title-card');
+                if (field === 'qty') slide.find('.title-qty').val(item.qty || '');
+                if (field === 'customPrice') slide.find('.title-price').val(item.customPrice || '');
+                if (field === 'customRemark') slide.find('.title-remark').val(item.customRemark).toggleClass('has-val', !!item.customRemark.trim());
+            }
+
+            syncSelectedSummary();
+        }
+
+        function removeSelectedItem(isbn) {
+            selectedItemsMap.delete(isbn);
+            const cb = $(`.title-cb[data-isbn="${CSS.escape(isbn)}"]`);
+            if (cb.length) {
+                cb.prop('checked', false);
+                cb.closest('.enq-title-card').removeClass('selected');
+                updateSeriesBadge(cb.data('series-id'));
+            }
+            syncSelectedSummary();
+        }
+
+        function clearAllSelectedItems() {
+            selectedItemsMap.clear();
+            $('.title-cb, .series-cb').prop('checked', false);
+            $('.enq-title-card').removeClass('selected');
+            $('.enq-series-card').removeClass('has-selected');
+            $('[id^="series-sel-badge-"]').addClass('d-none');
+            syncSelectedSummary();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, "\\'");
+        }
     </script>
 }

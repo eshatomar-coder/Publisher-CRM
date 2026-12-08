@@ -109,6 +109,12 @@ namespace Publisher_CRM.Models
 
         public string? Location_Code { get; set; }
 
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Due_Amount { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Overdue_Amount { get; set; }
+
         // PROFILE SECTION
         public string? Website { get; set; }
         public int? NoBranchesOutlets { get; set; }

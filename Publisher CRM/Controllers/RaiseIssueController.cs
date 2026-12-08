@@ -191,6 +191,12 @@ namespace Publisher_CRM.Controllers
             };
 
             _context.RaiseIssues.Add(model);
+
+            if (model.ModuleName == "Enquiry")
+            {
+                await MoveEnquiryToHoEndAsync(model.EnquiryId);
+            }
+
             await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = "Issue raised successfully." });
@@ -280,6 +286,20 @@ namespace Publisher_CRM.Controllers
 
             issue.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrWhiteSpace(issue.EnquiryId))
+            {
+                if (string.Equals(issue.Status, "Resolved", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(issue.Status, "Closed", StringComparison.OrdinalIgnoreCase))
+                {
+                    await RestoreEnquiryIfAllIssuesResolvedAsync(issue.EnquiryId);
+                }
+                else
+                {
+                    await MoveEnquiryToHoEndAsync(issue.EnquiryId);
+                    await _context.SaveChangesAsync();
+                }
+            }
 
             return Json(new
             {
@@ -377,9 +397,16 @@ namespace Publisher_CRM.Controllers
             };
 
             _context.RaiseIssues.Add(model);
+
+            if (moduleName == "Enquiry")
+            {
+                await MoveEnquiryToHoEndAsync(enquiryId);
+            }
+
             await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = "Issue raised successfully." });
+
         }
 
         // GET: IssueMaster/HoIndex
@@ -430,6 +457,12 @@ namespace Publisher_CRM.Controllers
                 model.Status = string.IsNullOrEmpty(model.Status) ? "Open" : model.Status;
 
                 _context.RaiseIssues.Add(model);
+
+                if (!string.IsNullOrWhiteSpace(model.EnquiryId))
+                {
+                    await MoveEnquiryToHoEndAsync(model.EnquiryId);
+                }
+
                 await _context.SaveChangesAsync();
 
                 TempData["SuccessMessage"] = "Issue raised successfully.";
@@ -437,6 +470,45 @@ namespace Publisher_CRM.Controllers
             }
 
             return View(model);
+        }
+
+
+        private async Task MoveEnquiryToHoEndAsync(string? enquiryRecordId)
+        {
+            if (string.IsNullOrWhiteSpace(enquiryRecordId)) return;
+
+            var lead = await _context.Set<LeadViewModel>().FindAsync(enquiryRecordId);
+            if (lead == null) return;
+
+            if (!string.Equals(lead.Stage, "HO End", StringComparison.OrdinalIgnoreCase))
+            {
+                lead.PreviousStage = string.IsNullOrWhiteSpace(lead.Stage) ? "Open" : lead.Stage;
+                lead.Stage = "HO End";
+                lead.ModifiedTime = DateTime.Now;
+            }
+        }
+
+        private async Task RestoreEnquiryIfAllIssuesResolvedAsync(string? enquiryRecordId)
+        {
+            if (string.IsNullOrWhiteSpace(enquiryRecordId)) return;
+
+            bool hasOpenIssues = await _context.RaiseIssues.AnyAsync(i =>
+                i.EnquiryId == enquiryRecordId &&
+                (i.Status == null || (i.Status != "Resolved" && i.Status != "Closed")));
+
+            if (!hasOpenIssues)
+            {
+                var lead = await _context.Set<LeadViewModel>().FindAsync(enquiryRecordId);
+                if (lead != null && string.Equals(lead.Stage, "HO End", StringComparison.OrdinalIgnoreCase))
+                {
+                    lead.Stage = !string.IsNullOrWhiteSpace(lead.PreviousStage) &&
+                                 !lead.PreviousStage.Equals("HO End", StringComparison.OrdinalIgnoreCase)
+                        ? lead.PreviousStage
+                        : "Open";
+                    lead.ModifiedTime = DateTime.Now;
+                    await _context.SaveChangesAsync();
+                }
+            }
         }
     }
 }

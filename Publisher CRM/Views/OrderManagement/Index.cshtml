@@ -1643,6 +1643,21 @@
             transition: none !important;
         }
     }
+
+    .cm-spin {
+        display: inline-block;
+        animation: cmSpin 0.9s linear infinite;
+    }
+
+    @@keyframes cmSpin {
+        from {
+            transform: rotate(0deg);
+        }
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
 </style>
 
 <div class="cm-page" id="cmPage">
@@ -1683,45 +1698,13 @@
             </button>
         </div>
 
-        <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmRemarksSlider" aria-labelledby="cmRemarksTitle">
-            <div class="offcanvas-header">
-                <div>
-                    <h2 class="offcanvas-title" id="cmRemarksTitle"><i class="bi bi-chat-left-text-fill text-primary"></i> Order Remarks</h2>
-                    <div class="cm-panel-account" id="cmRemarksOrder"></div>
-                </div>
-                <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-            </div>
-            <div class="offcanvas-body d-flex flex-column p-0">
-                <div class="cm-panel-list" id="cmRemarksList" aria-live="polite">Loading remarks...</div>
-                <form class="cm-panel-bottom" id="cmRemarkForm">
-                    <label for="cmRemarkText" class="form-label fw-bold">Add a remark</label>
-                    <textarea id="cmRemarkText" class="form-control" maxlength="4000" placeholder="Write your remark..." required></textarea>
-                    <button type="submit" class="cm-btn cm-btn-primary" id="cmRemarkSubmit"><i class="bi bi-plus-circle"></i> Create Remark</button>
-                </form>
-            </div>
-        </div>
-
-        <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmIssuesSlider" aria-labelledby="cmIssuesTitle">
-            <div class="offcanvas-header">
-                <div>
-                    <h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Raise Issue</h2>
-                    <div class="cm-panel-account" id="cmIssuesOrder"></div>
-                </div>
-                <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-            </div>
-            <div class="offcanvas-body d-flex flex-column p-0">
-                <div class="cm-panel-list" id="cmIssuesList" aria-live="polite">Loading issues...</div>
-                <form class="cm-panel-bottom" id="cmIssueForm">
-                    <label for="cmIssueText" class="form-label fw-bold">Raise an issue</label>
-                    <textarea id="cmIssueText" class="form-control" maxlength="4000" placeholder="Describe the issue..." required></textarea>
-                    <button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Create Issue</button>
-                </form>
-            </div>
-        </div>
-
         <div class="cm-toolbar-end">
             <button type="button" class="cm-btn cm-btn-danger cm-hidden" id="cmDeleteSelected" aria-live="polite" title="Delete selected orders">
                 <i class="bi bi-trash3"></i><span>Delete (<span id="cmSelectedCount">0</span>)</span>
+            </button>
+
+            <button class="cm-btn" id="btnSyncOrders" type="button" title="Insert new orders and update existing orders from Business Central">
+                <i class="bi bi-arrow-repeat"></i> Sync Orders
             </button>
 
             <button class="cm-btn" id="cmExportBtn" type="button">
@@ -1737,8 +1720,6 @@
                     <li><button class="dropdown-item" type="button" id="cmViewGridMenu"><i class="bi bi-grid-3x3-gap"></i> Card view</button></li>
                     <li><button class="dropdown-item" type="button" id="cmViewSearchMenu"><i class="bi bi-search"></i> Search orders</button></li>
                     <li><button class="dropdown-item" type="button" id="cmViewReloadMenu"><i class="bi bi-arrow-clockwise"></i> Refresh orders</button></li>
-                    <li><hr class="dropdown-divider" /></li>
-                    <li><button class="dropdown-item" type="button" id="btnSyncBc"><i class="bi bi-arrow-repeat"></i> Sync BC Orders</button></li>
                 </ul>
             </div>
 
@@ -1795,12 +1776,6 @@
                     <summary>Customer <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="cmClientOptions">
                         <span class="cm-ellipsis" style="font-size:11px">Loading customers...</span>
-                    </div>
-                </details>
-                <details class="cm-filter-section" data-filter-section="createdby">
-                    <summary>Order Created By <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmCreatedByOptions">
-                        <span class="cm-ellipsis" style="font-size:11px">Loading users...</span>
                     </div>
                 </details>
                 <details class="cm-filter-section" data-filter-section="owner">
@@ -1867,6 +1842,43 @@
     <div class="cm-toast" id="cmToast" role="status" aria-live="polite"></div>
 </div>
 
+<!-- Offcanvas Sliders: Remarks & Raise Issue -->
+<div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmRemarksSlider" aria-labelledby="cmRemarksTitle">
+    <div class="offcanvas-header">
+        <div>
+            <h2 class="offcanvas-title" id="cmRemarksTitle"><i class="bi bi-chat-left-text-fill text-primary"></i> Order Remarks</h2>
+            <div class="cm-panel-account" id="cmRemarksOrder"></div>
+        </div>
+        <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-0">
+        <div class="cm-panel-list" id="cmRemarksList" aria-live="polite">Loading remarks...</div>
+        <form class="cm-panel-bottom" id="cmRemarkForm">
+            <label for="cmRemarkText" class="form-label fw-bold">Add a remark</label>
+            <textarea id="cmRemarkText" class="form-control" maxlength="4000" placeholder="Write your remark..." required></textarea>
+            <button type="submit" class="cm-btn cm-btn-primary" id="cmRemarkSubmit"><i class="bi bi-plus-circle"></i> Create Remark</button>
+        </form>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmIssuesSlider" aria-labelledby="cmIssuesTitle">
+    <div class="offcanvas-header">
+        <div>
+            <h2 class="offcanvas-title" id="cmIssuesTitle"><i class="bi bi-exclamation-circle-fill" style="color:#e65e64"></i> Raise Issue</h2>
+            <div class="cm-panel-account" id="cmIssuesOrder"></div>
+        </div>
+        <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-0">
+        <div class="cm-panel-list" id="cmIssuesList" aria-live="polite">Loading issues...</div>
+        <form class="cm-panel-bottom" id="cmIssueForm">
+            <label for="cmIssueText" class="form-label fw-bold">Raise an issue</label>
+            <textarea id="cmIssueText" class="form-control" maxlength="4000" placeholder="Describe the issue..." required></textarea>
+            <button type="submit" class="cm-btn cm-btn-primary" id="cmIssueSubmit"><i class="bi bi-plus-circle"></i> Create Issue</button>
+        </form>
+    </div>
+</div>
+
 @section Scripts {
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -1877,13 +1889,12 @@
                 list: '@Url.Action("GetOrdersList", "OrderManagement")',
                 sync: '@Url.Action("SyncBCOrders", "OrderManagement")',
                 deleteBulk: '@Url.Action("DeleteBulk", "OrderManagement")',
-                edit: '@Url.Action("Edit", "OrderManagement")',
-                details: '@Url.Action("Edit", "OrderManagement")',
+                edit: '@Url.Action("Create", "OrderManagement")',
+                details: '@Url.Action("Create", "OrderManagement")',
                 create: '@Url.Action("Create", "OrderManagement")',
-                createHoOrder: '@Url.Action("CreateHoOrder", "OrderManagement")',
-              remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Order" })',
-              remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Order" })',
-               issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Order" })',
+                remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Order" })',
+                remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Order" })',
+                issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Order" })',
                 issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Order" })',
                 issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")'
             };
@@ -1898,7 +1909,7 @@
                 table: null,
                 selected: new Set(),
                 panelOrderId: null,
-                filter: { orderType: [], status: [], owner: [], client: [], createdBy: [], start: '', end: '', hoStart: '', hoEnd: '', promiseStart: '', promiseEnd: '' },
+                filter: { orderType: [], status: [], owner: [], client: [], start: '', end: '', hoStart: '', hoEnd: '', promiseStart: '', promiseEnd: '' },
                 currentMode: 'auto',
                 busy: false
             };
@@ -1916,7 +1927,7 @@
                 return fallback;
             }
             function toDateYmd(v) {
-                if (!v) return '';
+                if (!v || v === '-' || v === '—') return '';
                 const d = new Date(v);
                 if (!Number.isFinite(d.getTime())) return '';
                 return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1929,29 +1940,24 @@
                 return {
                     recordId: txt(raw, ['recordId', 'RecordId', 'id', 'Id']),
                     orderId: txt(raw, ['orderId', 'OrderId'], '—'),
+                    bcSoNo: txt(raw, ['bcSoNo', 'BcSoNo'], ''),
                     accountName: txt(raw, ['accountName', 'AccountName'], '—'),
                     accountStatus: txt(raw, ['accountStatus', 'AccountStatus'], '—'),
                     status: txt(raw, ['status', 'Status'], '—'),
                     owner: txt(raw, ['owner', 'Owner'], '—'),
                     orderDateTime: txt(raw, ['orderDateTime', 'OrderDateTime'], '—'),
-                    orderCreatedBy: txt(raw, ['orderCreatedBy', 'OrderCreatedBy'], '—'),
-                    noOfTitles: txt(raw, ['noOfTitles', 'NoOfTitles'], '0'),
-                    totalQuantity: txt(raw, ['totalQuantity', 'TotalQuantity'], '0'),
-                    totalValue: txt(raw, ['totalValue', 'TotalValue'], '—'),
+                    noOfTitles: String(raw.noOfTitles ?? raw.NoOfTitles ?? 0),
+                    totalQuantity: String(raw.totalQuantity ?? raw.TotalQuantity ?? 0),
+                    totalValue: txt(raw, ['totalValue', 'TotalValue', 'orderValue', 'OrderValue'], '—'),
                     remarkCount: Number(raw.remarkCount ?? raw.RemarkCount ?? 0) || 0,
-                    hoExpectedDate: txt(raw, ['hoExpectedDate', 'HoExpectedDate'], '—'),
-                    orderPromiseDate: txt(raw, ['orderPromiseDate', 'OrderPromiseDate'], '—'),
+                    hoExpectedDate: txt(raw, ['hoExpectedDate', 'HoExpectedDate', 'dispatchDate', 'DispatchDate'], '—'),
+                    orderPromiseDate: txt(raw, ['orderPromiseDate', 'OrderPromiseDate', 'promiseDate', 'PromiseDate'], '—'),
                     orderType: txt(raw, ['orderType', 'OrderType'], '—'),
                     issueCount: Number(raw.issueCount ?? raw.IssueCount ?? 0) || 0,
-                 
                     dispatchDate: txt(raw, ['dispatchDate', 'DispatchDate'], '—'),
-                 
-                    orderValue: txt(raw, ['orderValue', 'OrderValue'], '—')
+                    orderValue: txt(raw, ['orderValue', 'OrderValue', 'totalValue', 'TotalValue'], '—')
                 };
             }
-
-            function isInProcess(status) { return status.includes('Open') || status.includes('Working') || status.includes('Process'); }
-            function isCompleted(status) { return status.includes('Won') || status.includes('Completed'); }
 
             function viewRows() {
                 if (state.tab === 'All') return state.rows;
@@ -1972,20 +1978,22 @@
             function statusPill(val) {
                 if (!val || val === '—' || val === '-') return emptyVal(val);
                 let theme = 'muted';
-                if (val.includes('Open') || val.includes('In Process')) theme = 'primary';
-                else if (val.includes('Working') || val.includes('Ready')) theme = 'warning';
-                else if (val.includes('Won') || val.includes('Completed')) theme = 'success';
-                else if (val.includes('Lost') || val.includes('Hold')) theme = 'danger';
-                else if (val.includes('Dispatched')) theme = 'purple';
+                const v = val.toLowerCase();
+                if (v.includes('sent')) theme = 'info';
+                else if (v.includes('open') || v.includes('in process')) theme = 'primary';
+                else if (v.includes('working') || v.includes('ready')) theme = 'warning';
+                else if (v.includes('won') || v.includes('completed') || v.includes('delivered') || v.includes('released')) theme = 'success';
+                else if (v.includes('lost') || v.includes('hold')) theme = 'danger';
+                else if (v.includes('dispatch')) theme = 'purple';
                 return `<span class="cm-pill cm-pill-${theme}">${esc(val)}</span>`;
             }
 
             function accountStatusPill(val) {
                 if (!val || val === '—' || val === '-') return emptyVal(val);
                 const v = val.trim().toLowerCase();
-                let theme = 'primary'; // Pending
-                if (v === 'approved') theme = 'success';
-                else if (v === 'hold') theme = 'danger';
+                let theme = 'primary';
+                if (v === 'approved' || v === 'active') theme = 'success';
+                else if (v === 'hold' || v === 'inactive') theme = 'danger';
                 return `<span class="cm-pill cm-pill-${theme}">${esc(val)}</span>`;
             }
 
@@ -2003,13 +2011,12 @@
 
             function canCreateHoOrder(r) {
                 const accStatus = normStatus(r.accountStatus);
-                return canEditOrder(r) && accStatus !== 'hold';
+                return !r.bcSoNo && canEditOrder(r) && accStatus !== 'hold';
             }
 
             function menuContents(r) {
-                const hoUrl = E.createHoOrder + (E.createHoOrder.includes('?') ? '&' : '?') + 'orderId=' + encodeURIComponent(r.recordId);
                 const hoOrderAction = canCreateHoOrder(r)
-                    ? `<a class="cm-action cm-action-ho" href="${attr(hoUrl)}"><i class="bi bi-send-fill"></i><span class="cm-action-label">Create HO Order</span></a>`
+                    ? `<a class="cm-action cm-action-ho" href="${attr(editUrl(r))}"><i class="bi bi-send-fill"></i><span class="cm-action-label">Create HO Order</span></a>`
                     : '';
 
                 const primaryAction = canEditOrder(r)
@@ -2049,13 +2056,14 @@
                 if (alreadyOpen) return;
                 const row = findOrder(button.dataset.menuId);
                 if (!row) return;
+                if (actionPopover.parentElement !== document.body) document.body.appendChild(actionPopover);
                 actionPopover.innerHTML = menuContents(row);
                 actionPopover.hidden = false;
                 menuAnchor = button;
                 button.setAttribute('aria-expanded', 'true');
                 const rect = button.getBoundingClientRect();
                 const width = actionPopover.getBoundingClientRect().width || 210;
-                const height = actionPopover.getBoundingClientRect().height || 130;
+                const height = actionPopover.getBoundingClientRect().height || 160;
                 const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
                 const top = rect.bottom + height + 8 > window.innerHeight ? Math.max(8, rect.top - height - 7) : rect.bottom + 7;
                 actionPopover.style.left = `${left}px`;
@@ -2072,60 +2080,60 @@
                     : '—';
             }
 
-           function logHtml(item, type) {
-    const id = item.id ?? item.Id ?? '';
-    const date = item.createdAtUtc || item.createdAt || item.createdOn;
-    const author = item.createdBy || item.author || item.userName || '';
-    const content = type === 'remarks'
-        ? (item.remark || item.remarkText || item.text || item.description || '')
-        : (item.issue || item.issueText || item.description || item.text || '');
-    const status = s(item.status || item.Status).trim();
-    const solution = s(item.resolutionRemark || item.ResolutionRemark || item.solution || item.Solution || item.remarks || item.Remarks).trim();
-    const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
+            function logHtml(item, type) {
+                const id = item.id ?? item.Id ?? '';
+                const date = item.createdAtUtc || item.createdAt || item.createdOn;
+                const author = item.createdBy || item.author || item.userName || '';
+                const content = type === 'remarks'
+                    ? (item.remark || item.remarkText || item.text || item.description || '')
+                    : (item.issue || item.issueText || item.description || item.text || '');
+                const status = s(item.status || item.Status).trim();
+                const solution = s(item.resolutionRemark || item.ResolutionRemark || item.solution || item.Solution || item.remarks || item.Remarks).trim();
+                const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
 
-    const isResolved = type === 'issues' && (
-        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
-    );
+                const isResolved = type === 'issues' && (
+                    ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+                );
 
-    const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
-    const hoTag = (type === 'issues' && isHo)
-        ? `<span class="cm-pill cm-pill-danger" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
-        : '';
-    const statusBadge = type === 'issues'
-        ? `<span class="cm-pill ${isResolved ? 'cm-pill-success' : (isHo ? 'cm-pill-danger' : 'cm-pill-warning')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
-        : '';
+                const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
+                const hoTag = (type === 'issues' && isHo)
+                    ? `<span class="cm-pill cm-pill-danger" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+                    : '';
+                const statusBadge = type === 'issues'
+                    ? `<span class="cm-pill ${isResolved ? 'cm-pill-success' : (isHo ? 'cm-pill-danger' : 'cm-pill-warning')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+                    : '';
 
-    let solutionBlock = '';
-    if (type === 'issues') {
-        if (solution) {
-            solutionBlock = `<div class="cm-issue-solution">
-                                <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
-                             </div>`;
-        } else {
-            solutionBlock = `<div class="cm-solution-row">
-                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
-                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
-                             </div>`;
-        }
-    }
+                let solutionBlock = '';
+                if (type === 'issues') {
+                    if (solution) {
+                        solutionBlock = `<div class="cm-issue-solution">
+                                                    <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
+                                                 </div>`;
+                    } else {
+                        solutionBlock = `<div class="cm-solution-row">
+                                                    <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
+                                                    <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                                                 </div>`;
+                    }
+                }
 
-    return `<div class="cm-log-item${issueClass}">
-                <div class="cm-log-meta">
-                    <span>${hoTag}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
-                    <span>${esc(author)}${statusBadge}</span>
-                </div>
-                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-                ${solutionBlock}
-            </div>`;
-}
+                return `<div class="cm-log-item${issueClass}">
+                                    <div class="cm-log-meta">
+                                        <span>${hoTag}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
+                                        <span>${esc(author)}${statusBadge}</span>
+                                    </div>
+                                    <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                                    ${solutionBlock}
+                                </div>`;
+            }
 
             async function loadPanel(type, id) {
                 const container = document.getElementById(type === 'remarks' ? 'cmRemarksList' : 'cmIssuesList');
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading...</div></div>';
                 try {
-                   const baseUrl = type === 'remarks' ? E.remarksGet : E.issuesGet;
-const sep = baseUrl.includes('?') ? '&' : '?';
-const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
+                    const baseUrl = type === 'remarks' ? E.remarksGet : E.issuesGet;
+                    const sep = baseUrl.includes('?') ? '&' : '?';
+                    const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     const res = await request(url, { type: 'GET', dataType: 'json' });
                     const items = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
                     container.innerHTML = items.length
@@ -2141,7 +2149,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 if (!row) return;
                 state.panelOrderId = id;
 
-                // Close floating search bar if open
                 cmInlineSearch.classList.remove('is-open');
                 cmSearchToggle.setAttribute('aria-expanded', 'false');
 
@@ -2149,7 +2156,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 document.getElementById(type === 'remarks' ? 'cmRemarkText' : 'cmIssueText').value = '';
 
                 const el = document.getElementById(type === 'remarks' ? 'cmRemarksSlider' : 'cmIssuesSlider');
-                // Move to body so it sits above the top navbar and sidebar
                 if (el.parentElement !== document.body) document.body.appendChild(el);
 
                 bootstrap.Offcanvas.getOrCreateInstance(el).show();
@@ -2167,9 +2173,9 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 button.disabled = true;
                 try {
                     const url = isRemark ? E.remarkAdd : E.issueAdd;
-                  const data = isRemark
-    ? { accountId: id, remark: text }
-    : { accountId: id, issue: text };
+                    const data = isRemark
+                        ? { accountId: id, remark: text }
+                        : { accountId: id, issue: text };
                     if (antiforgery) data.__RequestVerificationToken = antiforgery;
                     const res = await request(url, { type: 'POST', data, dataType: 'json' });
                     if (res?.success === false) throw new Error(res.message || 'Server rejected the save.');
@@ -2211,7 +2217,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                         title: 'Status', data: 'status', width: '120px',
                         render: (d, type) => type === 'display' ? statusPill(d) : d
                     },
-
                     {
                         title: 'Owner', data: 'owner', width: '130px',
                         render: (d, type) => type === 'display' ? emptyVal(d) : d
@@ -2221,16 +2226,12 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                         render: (d, type) => type === 'display' ? emptyVal(d) : d
                     },
                     {
-                        title: 'Order Created By', data: 'orderCreatedBy', width: '140px',
-                        render: (d, type) => type === 'display' ? emptyVal(d) : d
-                    },
-                    {
                         title: 'No. of Titles', data: 'noOfTitles', width: '105px', className: 'text-end',
-                        render: (d, type) => type === 'display' ? emptyVal(d) : d
+                        render: (d, type) => type === 'display' ? esc(d) : Number(d) || 0
                     },
                     {
                         title: 'Total Quantity', data: 'totalQuantity', width: '115px', className: 'text-end',
-                        render: (d, type) => type === 'display' ? emptyVal(d) : d
+                        render: (d, type) => type === 'display' ? esc(d) : Number(d) || 0
                     },
                     {
                         title: 'Total Value', data: 'totalValue', width: '130px', className: 'text-end',
@@ -2248,8 +2249,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                         title: 'Order Type', data: 'orderType', width: '125px',
                         render: (d, type) => type === 'display' ? orderTypePill(d) : d
                     },
-                   
-                 
                     {
                         title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions', width: '72px',
                         render: (d, type, r) => type === 'display' ? actions(r) : ''
@@ -2263,9 +2262,8 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 if (f.status.length && !f.status.includes(row.status)) return false;
                 if (f.owner.length && !f.owner.includes(row.owner)) return false;
                 if (f.client.length && !f.client.includes(row.accountName)) return false;
-                if (f.createdBy.length && !f.createdBy.includes(row.orderCreatedBy)) return false;
                 if (f.start || f.end) {
-                    const day = toDateYmd(row.orderDateTime !== '—' ? row.orderDateTime : row.dispatchDate);
+                    const day = toDateYmd(row.orderDateTime);
                     if (!day || (f.start && day < f.start) || (f.end && day > f.end)) return false;
                 }
                 if (f.hoStart || f.hoEnd) {
@@ -2289,11 +2287,12 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
 
             function card(r) {
                 const details = [
-                    ['Order Type', orderTypePill(r.orderType)],
                     ['Status', statusPill(r.status)],
-                    ['Order Date', emptyVal(r.dispatchDate)],
-                    ['Owner', emptyVal(r.owner)],
-                    ['Order Value', emptyVal(r.orderValue)]
+                    ['Order Type', orderTypePill(r.orderType)],
+                    ['Titles / Qty', `${esc(r.noOfTitles)} / ${esc(r.totalQuantity)}`],
+                    ['Total Value', emptyVal(r.totalValue)],
+                    ['Promise Date', emptyVal(r.orderPromiseDate)],
+                    ['Owner', emptyVal(r.owner)]
                 ];
                 return `<article class="cm-card" data-record-id="${attr(r.recordId)}">
                                     <div class="cm-card-top">
@@ -2358,7 +2357,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 if (tab === 'Draft') return st === 'draft' || st === 'draftorder';
                 if (tab === 'Open') return st === 'open' || st === 'openorder';
                 if (tab === 'Sent') return st === 'sent' || st === 'sentorder';
-                if (tab === 'InProcess') return st === 'inprocess' || st === 'inworking' || st === 'working' || st === 'process';
+                if (tab === 'InProcess') return st === 'inprocess' || st === 'inworking' || st === 'working' || st === 'process' || st === 'released';
                 if (tab === 'Dispatch') return st === 'dispatch' || st === 'dispatched';
                 if (tab === 'Delivered') return st === 'delivered' || st === 'completed' || st === 'closedwon';
                 return true;
@@ -2385,7 +2384,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     columns: columns(),
                     autoWidth: false,
                     ordering: true,
-                    order: [[1, 'desc']],
+                    order: [[6, 'desc']],
                     pageLength: Number(document.getElementById('cmPageSize').value) || 100,
                     paging: true,
                     searching: true,
@@ -2438,8 +2437,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     ['cmOrderTypeOptions', 'cmOrderType', 'orderType'],
                     ['cmStatusOptions', 'cmStatus', 'status'],
                     ['cmOwnerOptions', 'cmOwner', 'owner'],
-                    ['cmClientOptions', 'cmClient', 'accountName'],
-                    ['cmCreatedByOptions', 'cmCreatedBy', 'orderCreatedBy']
+                    ['cmClientOptions', 'cmClient', 'accountName']
                 ];
                 for (const [container, name, field] of groups) {
                     const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—' && v !== '-'))].sort((a, b) => a.localeCompare(b));
@@ -2458,7 +2456,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                     status: get('cmStatus'),
                     owner: get('cmOwner'),
                     client: get('cmClient'),
-                    createdBy: get('cmCreatedBy'),
                     start: document.getElementById('cmStartDate').value,
                     end: document.getElementById('cmEndDate').value,
                     hoStart: document.getElementById('cmHoStartDate').value,
@@ -2470,7 +2467,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
 
             function updateFilterCount() {
                 const f = state.filter;
-                const total = f.orderType.length + f.status.length + f.owner.length + f.client.length + f.createdBy.length
+                const total = f.orderType.length + f.status.length + f.owner.length + f.client.length
                     + (f.start ? 1 : 0) + (f.end ? 1 : 0)
                     + (f.hoStart ? 1 : 0) + (f.hoEnd ? 1 : 0)
                     + (f.promiseStart ? 1 : 0) + (f.promiseEnd ? 1 : 0);
@@ -2478,7 +2475,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             }
 
             function reflectFilters() {
-                const names = { orderType: 'cmOrderType', status: 'cmStatus', owner: 'cmOwner', client: 'cmClient', createdBy: 'cmCreatedBy' };
+                const names = { orderType: 'cmOrderType', status: 'cmStatus', owner: 'cmOwner', client: 'cmClient' };
                 for (const [k, name] of Object.entries(names)) {
                     document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value));
                 }
@@ -2492,7 +2489,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             }
 
             function clearFilter() {
-                state.filter = { orderType: [], status: [], owner: [], client: [], createdBy: [], start: '', end: '', hoStart: '', hoEnd: '', promiseStart: '', promiseEnd: '' };
+                state.filter = { orderType: [], status: [], owner: [], client: [], start: '', end: '', hoStart: '', hoEnd: '', promiseStart: '', promiseEnd: '' };
                 reflectFilters();
                 state.table?.draw();
             }
@@ -2518,8 +2515,10 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 const items = state.selected.size ? filtered.filter(r => state.selected.has(s(r.recordId))) : filtered;
                 if (!items.length) { notify('No orders available to export.', true); return; }
                 const fields = [
-                    ['Order No.', 'orderId'], ['Client', 'accountName'], ['Order Type', 'orderType'],
-                    ['Status', 'status'], ['Order Date', 'dispatchDate'], ['Owner', 'owner'], ['Order Value', 'orderValue']
+                    ['Order No.', 'orderId'], ['Customer', 'accountName'], ['Account Status', 'accountStatus'],
+                    ['Status', 'status'], ['Owner', 'owner'], ['Order Date & Time', 'orderDateTime'],
+                    ['No. of Titles', 'noOfTitles'], ['Total Quantity', 'totalQuantity'], ['Total Value', 'totalValue'],
+                    ['HO Expected Date', 'hoExpectedDate'], ['Order Promise Date', 'orderPromiseDate'], ['Order Type', 'orderType']
                 ];
                 const cell = value => { let v = s(value); if (/^[=+\x40\-\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
                 const csv = '\uFEFF' + [fields.map(x => cell(x[0])).join(','), ...items.map(r => fields.map(([, key]) => cell(r[key])).join(','))].join('\r\n');
@@ -2584,7 +2583,7 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 updateFilterCount();
                 state.table?.draw();
                 try {
-                    localStorage.setItem('salesone.savedOrderFilters.v1', JSON.stringify(state.filter));
+                    localStorage.setItem('salesone.savedOrderFilters.v2', JSON.stringify(state.filter));
                     notify('Filter selections saved in this browser.');
                 } catch (_) { notify('Browser storage is unavailable.', true); }
             });
@@ -2634,8 +2633,9 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             document.getElementById('cmExportBtn').addEventListener('click', exportCsv);
             document.getElementById('cmReload').addEventListener('click', () => loadRows(true));
 
+            // Fixed: RecordId is a GUID string, not a Number
             document.getElementById('cmDeleteSelected').addEventListener('click', async function () {
-                const ids = [...state.selected].map(Number).filter(Number.isSafeInteger);
+                const ids = [...state.selected].filter(Boolean);
                 if (!ids.length) return;
                 if (!window.confirm(`Delete ${ids.length} selected order${ids.length === 1 ? '' : 's'}? This action cannot be undone.`)) return;
                 const button = this;
@@ -2654,19 +2654,22 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 }
             });
 
-            document.getElementById('btnSyncBc').addEventListener('click', async function () {
-                if (!window.confirm('Sync orders from Business Central? This may take a moment.')) return;
+            document.getElementById('btnSyncOrders').addEventListener('click', async function () {
+                if (!window.confirm('Sync orders from Business Central? New orders will be inserted and existing orders will be updated.')) return;
+
                 this.disabled = true;
                 const original = this.innerHTML;
-                this.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...';
+                this.innerHTML = '<i class="bi bi-arrow-repeat cm-spin"></i> Syncing...';
+
                 try {
                     const data = antiforgery ? { __RequestVerificationToken: antiforgery } : {};
                     const res = await request(E.sync, { type: 'POST', data, dataType: 'json' });
                     if (res?.success === false) throw new Error(res?.message || 'Sync did not complete.');
-                    notify(res?.message || 'Business Central orders synced.');
+
+                    notify(res?.message || 'Orders synced successfully.');
                     await loadRows(true);
                 } catch (e) {
-                    notify('BC sync failed: ' + s(e?.responseJSON?.message || e?.message || 'Server error'), true);
+                    notify('Sync failed: ' + s(e?.responseJSON?.message || e?.message || 'Server error'), true);
                 } finally {
                     this.disabled = false;
                     this.innerHTML = original;
@@ -2706,7 +2709,8 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                 if (record && record.recordId) window.location.assign(editUrl(record));
             });
 
-            root.addEventListener('click', e => {
+            // Listen on document so popover works after being moved to document.body
+            document.addEventListener('click', e => {
                 const more = e.target.closest('[data-menu-id]');
                 if (more) { e.preventDefault(); e.stopPropagation(); toggleActionPopover(more); return; }
                 const btn = e.target.closest('[data-cm-action]');
@@ -2716,34 +2720,34 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
             document.getElementById('cmRemarkForm').addEventListener('submit', e => { e.preventDefault(); savePanel('remarks'); });
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
             document.getElementById('cmIssuesList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-save-solution]');
-    if (!btn) return;
+                const btn = e.target.closest('[data-save-solution]');
+                if (!btn) return;
 
-    const issueId = btn.dataset.saveSolution;
-    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
-    const solution = input?.value.trim() || '';
+                const issueId = btn.dataset.saveSolution;
+                const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+                const solution = input?.value.trim() || '';
 
-    if (!solution) {
-        input?.focus();
-        return;
-    }
+                if (!solution) {
+                    input?.focus();
+                    return;
+                }
 
-    btn.disabled = true;
-    try {
-        const data = { issueId, solution };
-        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                btn.disabled = true;
+                try {
+                    const data = { issueId, solution };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
 
-        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
-        if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
+                    const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
 
-        notify('Resolution saved.');
-        await loadPanel('issues', state.panelOrderId);
-        await loadRows(true);
-    } catch (err) {
-        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
-        btn.disabled = false;
-    }
-});
+                    notify('Resolution saved.');
+                    await loadPanel('issues', state.panelOrderId);
+                    await loadRows(true);
+                } catch (err) {
+                    notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
+                    btn.disabled = false;
+                }
+            });
 
             document.addEventListener('pointerdown', e => {
                 if (!actionPopover.hidden && !actionPopover.contains(e.target) && !e.target.closest('[data-menu-id]')) closeActionPopover();
@@ -2759,9 +2763,9 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
 
             // Restore saved filters
             try {
-                const stored = JSON.parse(localStorage.getItem('salesone.savedOrderFilters.v1') || 'null');
+                const stored = JSON.parse(localStorage.getItem('salesone.savedOrderFilters.v2') || 'null');
                 if (stored && typeof stored === 'object') {
-                    for (const key of ['orderType', 'status', 'owner', 'client', 'createdBy']) {
+                    for (const key of ['orderType', 'status', 'owner', 'client']) {
                         if (!Array.isArray(stored[key])) stored[key] = [];
                     }
                     state.filter = {
@@ -2769,7 +2773,6 @@ const url = baseUrl + sep + 'accountId=' + encodeURIComponent(id);
                         status: stored.status,
                         owner: stored.owner,
                         client: stored.client,
-                        createdBy: stored.createdBy,
                         start: stored.start || '',
                         end: stored.end || '',
                         hoStart: stored.hoStart || '',

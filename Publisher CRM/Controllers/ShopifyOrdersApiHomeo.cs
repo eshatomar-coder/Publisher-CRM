@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OfficeOpenXml.FormulaParsing.LexicalAnalysis;
@@ -10,6 +11,7 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Pegasus_Project1.Controllers
 {
+    [AllowAnonymous]
     [ApiController]
     [Route("api/[controller]")]
     public class ShopifyOrdersApiHomeo : ControllerBase
@@ -69,8 +71,9 @@ namespace Pegasus_Project1.Controllers
 
             if (string.IsNullOrWhiteSpace(date))
             {
-                string startDate = DateTime.Now.ToString("yyyy-MM-dd");
-                string endDate = DateTime.Now.AddDays(1).ToString("yyyy-MM-dd");
+                DateTime today = DateTime.Now.Date;
+                string startDate = today.AddDays(-4).ToString("yyyy-MM-dd");
+                string endDate = today.AddDays(1).ToString("yyyy-MM-dd");
                 queryArgument = $", query: \"created_at:>={startDate} AND created_at:<{endDate}\"";
             }
             else

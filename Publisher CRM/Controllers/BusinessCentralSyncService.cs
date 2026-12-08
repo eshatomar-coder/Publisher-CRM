@@ -273,10 +273,23 @@ namespace Publisher_CRM.Services
 
             if (bcData?.value == null) return;
 
+            // Lookup: BC SalespersonCode -> CRM User RecordId (resolves to Full Name in Index & Edit)
+            var salespersonToUserId = await context.Users
+                .Where(u => !string.IsNullOrEmpty(u.SalespersonCode) && !string.IsNullOrEmpty(u.RecordId))
+                .GroupBy(u => u.SalespersonCode!.Trim().ToUpper())
+                .ToDictionaryAsync(g => g.Key, g => g.First().RecordId!.Trim());
+
             // Map and Save to Database
             foreach (var bcCustomer in bcData.value)
             {
                 var existingAccount = context.Account.FirstOrDefault(a => a.ERPCustomerCode == bcCustomer.No);
+
+                // Resolve Salesperson Code -> User RecordId
+                string? spCode = bcCustomer.Salesperson_Code?.Trim();
+                string? mappedOwnerId = (!string.IsNullOrEmpty(spCode) &&
+                    salespersonToUserId.TryGetValue(spCode.ToUpper(), out var userId))
+                    ? userId
+                    : null;
 
                 // Map PostCode String to Database PostCodeId
                 int? mappedPostcodeId = null;
@@ -304,7 +317,11 @@ namespace Publisher_CRM.Services
                     existingAccount.CustomerRelationship = bcCustomer.Customer_Relationship;
                     existingAccount.Address = bcCustomer.Address;
                     existingAccount.Address2 = bcCustomer.Address_2;
-                    existingAccount.SalespersonCode = bcCustomer.Salesperson_Code;
+                    existingAccount.SalespersonCode = spCode;
+                    if (!string.IsNullOrEmpty(mappedOwnerId))
+                    {
+                        existingAccount.AccountOwner = mappedOwnerId;
+                    }
                     existingAccount.Location = bcCustomer.Location_Code;
                     existingAccount.Postcode = bcCustomer.Post_Code;
                     existingAccount.CompanyName = targetCompany;
@@ -335,7 +352,10 @@ namespace Publisher_CRM.Services
                         Status = bcCustomer.Customer_Status,
                         PanNo = bcCustomer.P_A_N_No,
                         GSTRegistrationNo = bcCustomer.GST_Registration_No,
-                        AccountOwner = "zcrm_876952000000348001",
+
+                        Overdue_Amount = bcCustomer.Overdue_Amount,
+                        Due_Amount = bcCustomer.Due_Amount,
+                        AccountOwner = mappedOwnerId ?? "zcrm_876952000000348001",
 
                         // Financial / Due & Location fields from BC
                         Due = bcCustomer.Due,
@@ -480,12 +500,16 @@ namespace Publisher_CRM.Services
         public string? Payment_Terms_Code { get; set; }
         public decimal? Balance_LCY { get; set; }
         public string? Area { get; set; }
-       
+
+        public decimal? Due_Amount { get; set; }
+
+        public decimal? Overdue_Amount { get; set; }
+
 
 
 
         // Leftover Account fields from BC JSON
-        
+
         public string? Freight_Terms { get; set; }
         public string? P_A_N_No { get; set; }
         public string? GST_Registration_No { get; set; }
@@ -519,7 +543,7 @@ namespace Publisher_CRM.Services
         public string? Mobile_NO_3 { get; set; }
         public string? Email_3 { get; set; }
 
-        
+
     }
 
     public class BCActivationCustomerPayload
@@ -535,7 +559,7 @@ namespace Publisher_CRM.Services
         public string? State_Code { get; set; }// 1st
         public string? Post_Code { get; set; }           // 2nd
         public string? City { get; set; }                // 3rd
-    
+
         public string? Salesperson_Code { get; set; }
         public string? Payment_Terms_Code { get; set; }
         public string? Reference_Origin { get; set; }
@@ -578,21 +602,21 @@ namespace Publisher_CRM.Services
         // --- Primary, Secondary & Third Contact Details (Exact BC JSON keys) ---
         public string? Contact { get; set; }
         public string? Position1 { get; set; }
- 
-    
+
+
         public string? Mobile_No_1 { get; set; }
-  
+
 
         public string? Contact_2 { get; set; }
         public string? Position2 { get; set; }
         public string? Mobile_No_2 { get; set; }
-     
+
 
         public string? Contact_3 { get; set; }
         public string? Position3 { get; set; }
         public string? Mobile_NO_3 { get; set; }
 
         public string? Customer_Status { get; set; }
-      
+
     }
 }

@@ -2,13 +2,11 @@
 @model Publisher_CRM.Models.Salescall
 @{
     ViewData["Title"] = "Log Sales Call Action";
-    
-    // Safely cast ViewBags to avoid null reference errors
+
     var usersList = ViewBag.OwnerList as List<SelectListItem> ?? new List<SelectListItem>();
-    var allUsers = ViewBag.AllUsers as List<Publisher_CRM.Models.Users> ?? new List<Publisher_CRM.Models.Users>();
     var accountsList = ViewBag.Accounts as List<string> ?? new List<string>();
     var eventsList = ViewBag.Events as List<SelectListItem> ?? new List<SelectListItem>();
-    
+
     string currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
 }
 
@@ -17,133 +15,531 @@
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 
 <style>
+    :root {
+        --sc-navy: #0f172a;
+        --sc-blue: #0284c7;
+        --sc-blue-dark: #0369a1;
+        --sc-blue-soft: #f0f9ff;
+        --sc-teal: #0d9488;
+        --sc-teal-soft: #f0fdfa;
+        --sc-bg: #f1f5f9;
+        --sc-surface: #ffffff;
+        --sc-border: #dbe4ee;
+        --sc-text: #1e293b;
+        --sc-muted: #64748b;
+    }
+
     body {
-        background-color: #f8fafc;
-        font-family: 'Segoe UI', sans-serif;
-        color: #334155;
+        background-color: var(--sc-bg);
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+        color: var(--sc-text);
     }
 
-    .crm-card {
-        background-color: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-        margin: 0 auto 2rem auto;
-        overflow: hidden;
-        max-width: 1300px;
-        border: 1px solid #e2e8f0;
+    .sc-wrapper {
+        max-width: 1360px;
+        margin: 1.5rem auto 3rem auto;
+        padding: 0 16px;
     }
 
-    .crm-header {
+    .sc-search-select {
+        position: relative;
+    }
+
+    .sc-search-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 1050;
         background: #ffffff;
-        padding: 20px 30px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+        max-height: 240px;
+        overflow-y: auto;
+        display: none;
+    }
+
+        .sc-search-dropdown.is-open {
+            display: block;
+        }
+
+    .sc-search-option {
+        padding: 9px 12px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: var(--sc-navy);
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+        .sc-search-option:hover,
+        .sc-search-option.is-active {
+            background: var(--sc-blue-soft);
+            color: var(--sc-blue-dark);
+        }
+
+    /* Top Command Header */
+    .sc-topbar {
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+        color: #ffffff;
+        border-radius: 14px;
+        padding: 18px 24px;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 16px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        margin-bottom: 20px;
+    }
+
+    .sc-topbar-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        display: grid;
+        place-items: center;
+        font-size: 1.25rem;
+        color: #38bdf8;
+    }
+
+    .sc-topbar h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+
+    .sc-topbar p {
+        margin: 2px 0 0 0;
+        font-size: 0.8rem;
+        color: #cbd5e1;
+    }
+
+    /* Section Cards */
+    .sc-card {
+        background: var(--sc-surface);
+        border: 1px solid var(--sc-border);
+        border-radius: 14px;
+        padding: 22px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .sc-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid #eef2f6;
+    }
+
+    .sc-card-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0;
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: var(--sc-navy);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .sc-step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: var(--sc-blue-soft);
+        color: var(--sc-blue);
+        font-size: 0.78rem;
+        font-weight: 800;
+        border: 1px solid #bae6fd;
+    }
+
+    .sc-label {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #475569;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+    }
+
+    .sc-input, .sc-select {
+        width: 100%;
+        border-radius: 9px;
+        border: 1px solid #cbd5e1;
+        padding: 9px 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--sc-navy);
+        background-color: #ffffff;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+        .sc-input:focus, .sc-select:focus {
+            outline: none;
+            border-color: var(--sc-blue);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+        }
+
+    /* Call Action Multi-Select Checkboxes */
+    .sc-action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .sc-action-tile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 15px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 11px;
+        background: #f8fafc;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        user-select: none;
+        margin: 0;
+    }
+
+        .sc-action-tile:hover {
+            border-color: #7dd3fc;
+            background: #f0f9ff;
+        }
+
+        .sc-action-tile.is-checked {
+            border-color: var(--sc-blue);
+            background: var(--sc-blue-soft);
+            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.1);
+        }
+
+        .sc-action-tile input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--sc-blue);
+            margin: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+    .sc-action-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #ffffff;
+        color: var(--sc-blue);
+        display: grid;
+        place-items: center;
+        font-size: 1rem;
+        border: 1px solid #e2e8f0;
+        flex-shrink: 0;
+    }
+
+    /* Select2 Styling Polish */
+    .select2-container--bootstrap-5 .select2-selection {
+        border-radius: 9px !important;
+        border: 1px solid #cbd5e1 !important;
+        min-height: 42px !important;
+        padding: 5px 10px !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+    }
+
+    .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+    .select2-container--bootstrap-5.select2-container--open .select2-selection {
+        border-color: var(--sc-blue) !important;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14) !important;
+    }
+
+    /* Checkbox List Containers (Associates) */
+    .sc-checklist-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: #f8fafc;
+        overflow: hidden;
+    }
+
+    .sc-checklist-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #ffffff;
         border-bottom: 1px solid #e2e8f0;
     }
 
-        .crm-header h2 {
-            margin: 0;
-            font-weight: 800;
-            font-size: 1.5rem;
-            color: #0f172a;
+        .sc-checklist-search input {
+            border: 0;
+            outline: none;
+            width: 100%;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--sc-navy);
         }
 
-    .section-title {
-        color: #4f46e5;
-        font-weight: 800;
-        font-size: 0.9rem;
-        margin-bottom: 1rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
+    .sc-checklist-scroll {
+        max-height: 250px;
+        overflow-y: auto;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
     }
 
-    .form-section {
-        background-color: #ffffff;
-        padding: 25px;
-        border-radius: 12px;
-        margin-bottom: 20px;
-        border: 1px solid #e2e8f0;
-    }
-
-    .form-label {
-        font-weight: 800;
-        color: #64748b;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.5rem;
-    }
-
-    .form-control, .form-select {
+    .sc-check-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 11px;
         border-radius: 8px;
-        border: 1px solid #cbd5e1;
-        padding: 10px 14px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        font-size: 0.84rem;
         font-weight: 600;
-        font-size: 0.9rem;
-        transition: all 0.2s;
+        color: var(--sc-text);
+        cursor: pointer;
+        transition: all 0.14s ease;
+        margin: 0;
     }
 
-        .form-control:focus, .form-select:focus {
-            border-color: #4f46e5;
-            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        .sc-check-item:hover {
+            border-color: #7dd3fc;
+            background: #f0f9ff;
         }
-    
-    /* Dynamic Routing Panels */
-    .routing-panel {
-        display: none;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 20px;
-        margin-top: 15px;
-        border-left: 4px solid #4f46e5;
+
+        .sc-check-item.is-selected {
+            border-color: var(--sc-blue);
+            background: var(--sc-blue-soft);
+            color: var(--sc-navy);
+            font-weight: 700;
+        }
+
+        .sc-check-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--sc-blue);
+            margin: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+    .sc-check-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
-    
-    /* Custom Scroll for Side-by-Side Panels */
-    .custom-scroll::-webkit-scrollbar {
+
+    /* Follow-up Multi-Add Section */
+    .sc-followup-box {
+        background: #f8fafc;
+        border: 1px dashed #94a3b8;
+        border-radius: 11px;
+        padding: 15px;
+    }
+
+    .sc-followup-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid var(--sc-blue);
+        border-radius: 9px;
+    }
+
+    /* Sticky Right Rail */
+    .sc-sticky-rail {
+        position: sticky;
+        top: 16px;
+    }
+
+    .sc-pill-count {
+        background: var(--sc-blue);
+        color: #fff;
+        font-size: 0.72rem;
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+
+    .sc-btn-save {
+        background: var(--sc-blue);
+        border: 1px solid var(--sc-blue);
+        color: #ffffff;
+        font-weight: 700;
+        border-radius: 10px;
+        padding: 11px 22px;
+        font-size: 0.92rem;
+        box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+        transition: background 0.15s;
+    }
+
+        .sc-btn-save:hover {
+            background: var(--sc-blue-dark);
+            color: #ffffff;
+        }
+
+    /* Custom Popup Overlay & Card */
+    .sc-popup-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(15, 23, 42, 0.52);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+        .sc-popup-backdrop.is-open {
+            display: flex;
+        }
+
+    .sc-popup-box {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 26px 24px 22px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+        animation: scPopIn 0.18s ease-out;
+    }
+
+    @@keyframes scPopIn {
+        from {
+            opacity: 0;
+            transform: scale(0.93);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .sc-popup-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        margin: 0 auto 14px;
+        display: grid;
+        place-items: center;
+        font-size: 1.65rem;
+    }
+
+        .sc-popup-icon.is-success {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .sc-popup-icon.is-warning {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .sc-popup-icon.is-error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+    /* Toast Notification */
+    .sc-toast {
+        position: fixed;
+        bottom: 22px;
+        right: 22px;
+        z-index: 2100;
+        background: #0f172a;
+        color: #ffffff;
+        padding: 11px 16px;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+        display: none;
+    }
+
+        .sc-toast.is-visible {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+    .sc-scroll::-webkit-scrollbar {
         width: 6px;
     }
 
-    .custom-scroll::-webkit-scrollbar-track {
+    .sc-scroll::-webkit-scrollbar-track {
         background: #f1f5f9;
-        border-radius: 4px;
     }
 
-    .custom-scroll::-webkit-scrollbar-thumb {
+    .sc-scroll::-webkit-scrollbar-thumb {
         background: #cbd5e1;
         border-radius: 4px;
     }
+
+    @@media (max-width: 576px) {
+        .sc-action-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 
-<div class="container my-4">
-    <div class="crm-card">
-        <div class="crm-header">
-            <div class="d-flex align-items-center gap-3">
-                <div class="rounded-lg bg-indigo-50 d-flex align-items-center justify-content-center text-indigo-600 border border-indigo-100 shadow-sm" style="width: 40px; height: 40px;">
-                    <i class="bi bi-telephone-outbound-fill fs-5"></i>
-                </div>
-                <h2 class="m-0">Log Action (Sales Call)</h2>
+<div class="sc-wrapper">
+    <!-- Top Header -->
+    <div class="sc-topbar">
+        <div class="d-flex align-items-center gap-3">
+            <div class="sc-topbar-icon">
+                <i class="bi bi-telephone-outbound-fill"></i>
             </div>
-            <a asp-action="Index" class="btn btn-light fw-bold rounded-lg px-4 shadow-sm text-dark border"><i class="bi bi-arrow-left me-2"></i>Back</a>
+            <div>
+                <h2>Log Sales Call Action</h2>
+                <p>Record customer interaction, select Enquiry or Order actions, and schedule multiple follow-ups</p>
+            </div>
         </div>
+        <a asp-action="Index" class="btn btn-outline-light fw-bold rounded-3 px-3 btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Calls
+        </a>
+    </div>
 
-        <div class="p-4">
-            <form id="salesCallForm" asp-action="Create" method="post" enctype="multipart/form-data">
-                <input type="hidden" name="EnquiryDataJson" id="EnquiryDataJson" value="" />
-                
-                <!-- SECTION 1: CORE ROUTING (The Brains) -->
-                <div class="form-section shadow-sm bg-indigo-50/10">
-                    <h4 class="section-title"><i class="bi bi-diagram-2 me-2"></i>1. Call Routing & Logistics</h4>
-                    <div class="row g-4">
-                        <div class="col-md-3">
-                            <label asp-for="CallDateTime" class="form-label">Date & Time <span class="text-danger">*</span></label>
-                            <input name="CallDateTime" type="datetime-local" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+    <form id="salesCallForm" asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="FollowUpsJson" id="FollowUpsJson" value="[]" />
+        <input type="hidden" name="RemarksJson" id="RemarksJson" value="[]" />
+        <input type="hidden" asp-for="Remarks" id="Remarks" />
+
+        <div class="row g-4">
+            <!-- LEFT MAIN WORKSPACE (8 Cols) -->
+            <div class="col-lg-8">
+
+                <!-- 1. CALL LOGISTICS & MULTI-SELECT CALL ACTION CHECKBOXES -->
+                <div class="sc-card">
+                    <div class="sc-card-head">
+                        <h4 class="sc-card-title"><span class="sc-step-badge">1</span> Call Logistics & Action</h4>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CallDateTime" class="sc-label">Date & Time <span class="text-danger">*</span></label>
+                            <input name="CallDateTime" type="datetime-local" class="sc-input" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
                         </div>
-                        
-                        <div class="col-md-3">
-                            <label asp-for="CallType" class="form-label">Call Type <span class="text-danger">*</span></label>
-                            <select asp-for="CallType" id="CallType" class="form-select border-indigo-300 text-indigo-700" required onchange="window.handleRouting()">
+
+                        <div class="col-md-6">
+                            <label asp-for="CallType" class="sc-label">Call Type <span class="text-danger">*</span></label>
+                            <select asp-for="CallType" id="CallType" class="sc-select" required onchange="window.handleRouting()">
                                 <option value="">Select Type...</option>
                                 <option value="Virtual">Virtual</option>
                                 <option value="Phone">Phone</option>
@@ -151,230 +547,203 @@
                             </select>
                         </div>
 
-                        <div class="col-md-3">
-                            <label asp-for="CallSubType" class="form-label">Call Action <span class="text-danger">*</span></label>
-                            <select asp-for="CallSubType" id="CallSubType" class="form-select border-teal-300 text-teal-700" required onchange="window.handleRouting()">
-                                <option value="">Select Action...</option>
-                                <option value="Enquiry">Enquiry</option>
-                                <option value="Order">Order</option>
-                                <option value="Complaint">Complaint</option>
-                                <option value="Merchandising">Merchandising</option>
-                            </select>
-                        </div>
-                        
-                        <!-- Dynamic Event Box (Only shows if Physical) -->
-                        <div class="col-md-3" id="eventRoutingBox" style="display:none;">
-                            <label class="form-label text-amber-600">Link to Event (Optional)</label>
-                            <select name="EventId" id="EventId" class="form-select border-amber-300" asp-items="eventsList" onchange="window.handleRouting()">
-                                <option value="">-- No Event --</option>
-                            </select>
-                            <small class="text-muted" style="font-size:10px;">Selecting an event makes Customer selection optional.</small>
-                        </div>
-                    </div>
-                </div>
+                        <!-- Dynamic Event Box (Shows when Physical) -->
+                        <div class="sc-card">
+                            <div class="sc-card-head">
+                                <h4 class="sc-card-title">
+                                    <span class="sc-step-badge">2</span> Customer <span class="text-danger req-star">*</span>
+                                </h4>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span id="eventWarningBadge" class="badge bg-warning text-dark d-none">Optional (Event Linked)</span>
+                                </div>
+                            </div>
 
-                <!-- SECTION 2: DYNAMIC ACTION PANELS -->
-                <div id="actionPanelsWrapper">
-                    
-                    <!-- ENQUIRY PANEL -->
-                    <div id="panelEnquiry" class="routing-panel">
-                        <h6 class="fw-bold text-indigo-700 mb-2"><i class="bi bi-file-earmark-text me-2"></i>Enquiry Master Open</h6>
-                        <p class="text-muted small mb-3">Open the Enquiry Master to select inventory and build an enquiry document for this call.</p>
-                        <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm px-4" id="btnEnquiryDoc"><i class="bi bi-search me-1"></i> Open Enquiry Master</button>
-                        <span id="enquiryStatusBadge" class="badge bg-success ms-3 d-none">Items Saved!</span>
-                    </div>
-
-                    <!-- ORDER PANEL -->
-                    <div id="panelOrder" class="routing-panel border-success">
-                        <h6 class="fw-bold text-success mb-3"><i class="bi bi-cart-check me-2"></i>Order Master</h6>
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <label asp-for="OrderType" class="form-label">Order Type <span class="text-danger">*</span></label>
-                                <select asp-for="OrderType" id="OrderTypeInput" class="form-select">
-                                    <option value="">Select Type...</option>
-                                    <option value="Stock">Stock</option>
-                                    <option value="OEM">OEM</option>
+                            <div>
+                                <label for="SelectedCustomers" class="sc-label">Select Customer</label>
+                                <select name="SelectedCustomers" id="SelectedCustomers" class="form-select">
+                                    <option value="">-- Select Customer --</option>
+                                    @foreach (var acc in accountsList)
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(acc))
+                                        {
+                                            <option value="@acc">@acc</option>
+                                        }
+                                    }
                                 </select>
+                                <small class="text-muted d-block mt-1">Click to browse or type to search and select a customer.</small>
                             </div>
-                            <div class="col-md-8 pt-4">
-                                <span class="text-muted small"><i class="bi bi-info-circle me-1"></i> Saving this record will automatically generate an Open Order in the Order Management module.</span>
+                        </div>
+
+                        <!-- Multi-Select Call Action Checkboxes (No extra sub-panels) -->
+                        <div class="col-12 mt-3">
+                            <label class="sc-label">Call Action <span class="text-danger">*</span> <span class="text-muted fw-normal text-lowercase">(select one or both)</span></label>
+                            <div class="sc-action-grid">
+                                <label class="sc-action-tile" id="tileEnquiry" for="chkActionEnquiry">
+                                    <input type="checkbox" name="SelectedCallActions" value="Enquiry" id="chkActionEnquiry" class="call-action-checkbox" />
+                                    <div class="sc-action-icon"><i class="bi bi-journal-text"></i></div>
+                                    <div>
+                                        <div class="fw-bold text-dark" style="font-size:0.9rem;">Enquiry</div>
+                                        <div class="text-muted" style="font-size:0.74rem;">Log potential enquiry opportunity</div>
+                                    </div>
+                                </label>
+
+                                <label class="sc-action-tile" id="tileOrder" for="chkActionOrder">
+                                    <input type="checkbox" name="SelectedCallActions" value="Order" id="chkActionOrder" class="call-action-checkbox" />
+                                    <div class="sc-action-icon text-success"><i class="bi bi-bag-check-fill"></i></div>
+                                    <div>
+                                        <div class="fw-bold text-dark" style="font-size:0.9rem;">Order</div>
+                                        <div class="text-muted" style="font-size:0.74rem;">Create open order for customer</div>
+                                    </div>
+                                </label>
                             </div>
                         </div>
                     </div>
-
-                    <!-- COMPLAINT PANEL -->
-                    <div id="panelComplaint" class="routing-panel border-danger">
-                        <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle me-2"></i>Complaint Master</h6>
-                        <p class="text-muted small">Saving this record will automatically escalate this interaction to the Complaints module. Ensure Remarks are thoroughly detailed below.</p>
-                    </div>
-
-                    <!-- MERCHANDISING PANEL -->
-                    <div id="panelMerchandising" class="routing-panel border-info">
-                        <h6 class="fw-bold text-info mb-3"><i class="bi bi-camera me-2"></i>Merchandising Table Check</h6>
-                        <div class="p-3 bg-white rounded border border-info">
-                            <label class="form-label text-dark">Upload Merchandising Photos <span class="text-danger">*</span></label>
-                            <input type="file" name="UploadedFiles" id="MerchFiles" class="form-control" multiple accept="image/*" />
-                            <small class="text-muted">You must upload at least one photo for a Merchandising check.</small>
-                        </div>
-                    </div>
-
                 </div>
 
-                <!-- SECTION 3: PERSONNEL & REMARKS -->
-                <div class="form-section shadow-sm mt-4">
-                    <h4 class="section-title"><i class="bi bi-people me-2"></i>2. Details & Personnel</h4>
-                    <div class="row g-4">
-                        <div class="col-md-12">
-                            <label asp-for="Remarks" class="form-label">Remarks / Meeting Notes <span class="text-danger">*</span></label>
-                            <textarea asp-for="Remarks" class="form-control" rows="3" placeholder="Enter essential notes about this action..." required></textarea>
+               
+
+                <!-- 3. MEETING NOTES & MULTIPLE FOLLOW-UPS -->
+                <div class="sc-card">
+                    <div class="sc-card-head">
+                        <h4 class="sc-card-title"><span class="sc-step-badge">3</span> Call Remarks & Follow-Ups</h4>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sc-pill-count"><span id="remarkTotalCount">0</span> Remarks</span>
+                            <span class="sc-pill-count"><span id="followUpTotalCount">0</span> Follow-Ups</span>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Add Remarks Box -->
+                    <div class="sc-followup-box mb-4">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-10">
+                                <label for="RemarkInput" class="sc-label">
+                                    <i class="bi bi-chat-left-text text-primary me-1"></i> Remarks / Meeting Notes <span class="text-danger">*</span>
+                                </label>
+                                <textarea id="RemarkInput" class="sc-input" rows="2" placeholder="Enter discussion point or remark and click + Add..."></textarea>
+                            </div>
+                            <div class="col-md-2 d-grid">
+                                <button type="button" class="btn btn-primary fw-bold py-2" id="btnAddRemark">
+                                    <i class="bi bi-plus-lg me-1"></i> Add
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="col-md-4">
-                            <label class="form-label">Sales Person <span class="text-danger">*</span></label>
-                            <select asp-for="Owner" class="form-select" asp-items="usersList" required>
+                        <!-- Live List of Added Remarks -->
+                        <div id="addedRemarksWrapper" class="mt-3 pt-3 border-top d-none">
+                            <div class="sc-label mb-2 text-primary">Added Remarks (<span id="remarkListLabelCount">0</span>)</div>
+                            <div id="addedRemarksList" class="d-flex flex-column gap-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="sc-followup-box">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label for="FollowUpDateInput" class="sc-label"><i class="bi bi-calendar-event text-primary me-1"></i> Follow-Up Date</label>
+                                <input type="date" id="FollowUpDateInput" class="sc-input" />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="FollowUpRemarkInput" class="sc-label"><i class="bi bi-chat-square-text text-primary me-1"></i> Follow-Up Remark</label>
+                                <input type="text" id="FollowUpRemarkInput" class="sc-input" placeholder="Write follow-up action note..." />
+                            </div>
+                            <div class="col-md-2 d-grid">
+                                <button type="button" class="btn btn-primary fw-bold py-2" id="btnAddFollowUp">
+                                    <i class="bi bi-plus-lg me-1"></i> Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live List of Added Follow-Ups -->
+                        <div id="addedFollowUpsWrapper" class="mt-3 pt-3 border-top d-none">
+                            <div class="sc-label mb-2 text-primary">Scheduled Follow-Ups (<span id="followUpListLabelCount">0</span>)</div>
+                            <div id="addedFollowUpsList" class="d-flex flex-column gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT SIDEBAR RAIL (4 Cols): SALES PERSON & ASSOCIATES CHECKBOXES -->
+            <div class="col-lg-4">
+                <div class="sc-sticky-rail">
+
+                    <div class="sc-card">
+                        <div class="sc-card-head">
+                            <h4 class="sc-card-title"><span class="sc-step-badge">4</span> Ownership & Team</h4>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="sc-label">Sales Person <span class="text-danger">*</span></label>
+                            <select asp-for="Owner" id="Owner" class="sc-select" asp-items="usersList" required>
                                 <option value="">Select Sales Person...</option>
                             </select>
                         </div>
-                        
-                        <div class="col-md-4">
-                            <label class="form-label">Associates</label>
-                            <!-- USING SELECT2 FOR ASSOCIATES -->
-                            <select name="SelectedAssociates" id="SelectedAssociates" class="form-select" multiple data-placeholder="Select Associates...">
-                                @foreach (var user in allUsers)
-                                {
-                                    <option value="@user.FirstName @user.LastName">@user.FirstName @user.LastName</option>
-                                }
-                            </select>
-                        </div>
-                        
-                        <div class="col-md-4">
-                            <label asp-for="FollowUpDate" class="form-label">Follow-Up Date</label>
-                            <input asp-for="FollowUpDate" type="date" class="form-control" />
-                        </div>
-                    </div>
-                </div>
 
-                <!-- SECTION 4: MULTI-SELECT CUSTOMERS & CONTACTS (Lazy Load UX) -->
-                <div class="form-section shadow-sm">
-                    <div class="d-flex justify-content-between align-items-end mb-3">
-                        <h4 class="section-title m-0"><i class="bi bi-building me-2"></i>3. Customer & Contact Mapping</h4>
-                        <span id="eventWarningBadge" class="badge bg-amber-100 text-amber-800 border border-amber-200 d-none"><i class="bi bi-info-circle me-1"></i>Event Selected: Customer is optional</span>
-                    </div>
-                    
-                    <div class="row g-4">
-                        <!-- Customers List (Lazy Load) -->
-                        <div class="col-md-6">
-                            <div class="bg-indigo-50/30 border border-indigo-100 rounded-2xl p-4 h-100 d-flex flex-column">
-                                <h6 class="font-extrabold text-indigo-700 text-uppercase tracking-wider text-xs mb-3"><i class="bi bi-shop me-2"></i>Customers <span class="text-danger req-star">*</span></h6>
-                                <input type="text" id="modalCustSearch" class="form-control rounded-lg shadow-sm border-indigo-200 mb-3 text-sm" placeholder="Search accounts (min 2 chars)..." onkeyup="window.searchBackendCustomers()">
-                                
-                                <div id="customerListContainer" onscroll="window.handleCustomerScroll()" class="flex-grow-1 custom-scroll bg-white rounded-xl border border-indigo-100 p-2" style="max-height: 250px; min-height: 250px; overflow-y: auto;">
-                                    <div id="custSearchHelp" class="text-center py-10 text-gray-400 font-bold text-sm">
-                                        <i class="bi bi-search fs-3 d-block mb-2 text-gray-300"></i>
-                                        Type at least 2 characters to search accounts...
-                                    </div>
-                                </div>
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="sc-label m-0">Associates</label>
+                                <span class="sc-pill-count"><span id="selectedAssociateCount">0</span> Selected</span>
                             </div>
-                        </div>
 
-                        <!-- Contacts List -->
-                        <div class="col-md-6">
-                            <div class="bg-teal-50/30 border border-teal-100 rounded-2xl p-4 h-100 d-flex flex-column">
-                                <h6 class="font-extrabold text-teal-700 text-uppercase tracking-wider text-xs mb-3"><i class="bi bi-person-lines-fill me-2"></i>Contacts</h6>
-                                <input type="text" id="modalContactSearch" class="form-control rounded-lg shadow-sm border-teal-200 mb-3 text-sm" placeholder="Search contacts within selected accounts..." onkeyup="window.filterContacts()">
-                                
-                                <div id="modalContactList" class="flex-grow-1 custom-scroll bg-white rounded-xl border border-teal-100 p-2" style="max-height: 250px; min-height: 250px; overflow-y: auto;">
-                                    <div class="text-center py-10 text-gray-400 font-bold text-sm">
-                                        <i class="bi bi-arrow-left-circle fs-3 d-block mb-2 text-gray-300"></i>
-                                        Select customers on the left to view their contacts.
-                                    </div>
+                            <div class="sc-checklist-box">
+                                <div class="sc-checklist-search">
+                                    <i class="bi bi-search text-muted"></i>
+                                    <input type="text" id="associateSearchInput" placeholder="Search users..." autocomplete="off" />
+                                </div>
+                                <div class="sc-checklist-scroll sc-scroll" id="associateCheckboxList">
+                                    @if (usersList.Any())
+                                    {
+                                        int userIdx = 0;
+                                        foreach (var u in usersList)
+                                        {
+                                            if (string.IsNullOrWhiteSpace(u.Text)) { continue; }
+                                            string uChkId = $"assoc_chk_{userIdx++}";
+                                            <label class="sc-check-item associate-item" for="@uChkId" data-name="@u.Text.ToLowerInvariant()">
+                                                <input type="checkbox" name="SelectedAssociates" value="@u.Text" id="@uChkId" class="associate-checkbox" />
+                                                <span class="sc-check-text">@u.Text</span>
+                                            </label>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted small p-2">No users found.</div>
+                                    }
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="text-end mt-4 pt-2 border-top">
-                    <a asp-action="Index" class="btn btn-light px-4 py-2 me-2 border fw-bold text-secondary shadow-sm">Cancel</a>
-                    <button type="submit" class="btn btn-primary fw-bold px-5 py-2 shadow-sm" id="btnSubmitForm"><i class="bi bi-check2-circle me-2"></i> Save Action</button>
+                    <!-- Submit Card -->
+                    <div class="sc-card bg-white">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="sc-btn-save" id="btnSubmitForm">
+                                <i class="bi bi-check2-circle me-2"></i> Save Sales Call Action
+                            </button>
+                            <a asp-action="Index" class="btn btn-light border fw-bold text-secondary py-2">Cancel</a>
+                        </div>
+                    </div>
+
                 </div>
-            </form>
+            </div>
         </div>
+    </form>
+</div>
+
+<!-- CLEAN CUSTOM POPUP MODAL -->
+<div class="sc-popup-backdrop" id="scPopupModal" role="dialog" aria-modal="true" aria-labelledby="scPopupTitle">
+    <div class="sc-popup-box">
+        <div class="sc-popup-icon is-success" id="scPopupIcon">
+            <i class="bi bi-check-lg" id="scPopupIconGlyph"></i>
+        </div>
+        <h5 class="fw-bold text-dark mb-2" id="scPopupTitle">Saved Successfully</h5>
+        <p class="text-muted small mb-4" id="scPopupMessage">Your sales call action has been recorded.</p>
+        <button type="button" class="btn btn-primary fw-bold px-4 py-2 w-100 rounded-3" id="scPopupOkBtn">OK</button>
     </div>
 </div>
 
-<!-- ================= ENQUIRY DOCUMENT MODAL ================= -->
-<div class="modal fade" id="enquiryDocModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-xl-down modal-xl modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-indigo-600 text-white border-0 py-3">
-                <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-text me-2"></i>Enquiry Master</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0 bg-light">
-                <!-- FILTER SECTION -->
-                <div class="p-3 bg-white border-bottom shadow-sm">
-                    <div class="d-flex flex-wrap gap-2 align-items-end">
-                        <div class="flex-grow-1" style="min-width: 150px;">
-                            <label class="form-label text-[10px] fw-bold text-muted text-uppercase mb-1">Brand Name</label>
-                            <select id="filterBrandName" class="form-select form-select-sm"><option value="">-- All Brands --</option></select>
-                        </div>
-                        <div class="flex-grow-1" style="min-width: 150px;">
-                            <label class="form-label text-[10px] fw-bold text-muted text-uppercase mb-1">Series Name</label>
-                            <select id="filterSeriesName" class="form-select form-select-sm"><option value="">-- All Series --</option></select>
-                        </div>
-                        <div class="flex-grow-1" style="min-width: 200px;">
-                            <label class="form-label text-[10px] fw-bold text-muted text-uppercase mb-1">Title</label>
-                            <input type="text" id="filterTitle" class="form-control form-control-sm" placeholder="Search title..." />
-                        </div>
-                        <div class="flex-grow-1" style="min-width: 150px;">
-                            <label class="form-label text-[10px] fw-bold text-muted text-uppercase mb-1">ISBN</label>
-                            <input type="text" id="filterIsbn" class="form-control form-control-sm" placeholder="Search ISBN..." />
-                        </div>
-                        <div>
-                            <button type="button" class="btn btn-sm btn-light border fw-bold shadow-sm" id="btnResetFilters">Reset</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- LOADING SPINNER -->
-                <div class="text-center py-5 d-none" id="loadingSpinner">
-                    <div class="spinner-border text-indigo-500" role="status"></div>
-                    <p class="mt-2 text-muted fw-bold text-sm">Loading enquiry master data...</p>
-                </div>
-
-                <!-- TABLE SECTION -->
-                <div class="table-responsive bg-white" style="max-height: 60vh;">
-                    <table class="table table-bordered table-hover align-middle mb-0 text-nowrap" id="enquiryTable" style="min-width: 1800px;">
-                        <thead class="table-light sticky-top shadow-sm" style="z-index: 5;">
-                            <tr class="align-middle text-center bg-white text-[11px] text-muted text-uppercase tracking-widest">
-                                <th style="width: 40px;"><input class="form-check-input" type="checkbox" id="selectAllEnquiries"></th>
-                                <th style="width: 120px;">Brand Name</th>
-                                <th style="width: 120px;">Series Name</th>
-                                <th style="width: 200px;">Title</th>
-                                <th style="width: 110px;">ISBN</th>
-                                <th style="width: 70px;">Cover</th>
-                                <th style="width: 80px;">Quantity</th>
-                                <th style="width: 100px;">Target Price</th>
-                                <th style="width: 100px;">Offered Price</th>
-                                <th style="width: 100px;">Unit Cost</th>
-                                <th style="width: 150px;">Specification</th>
-                                <th style="width: 150px;">Internal Remark</th>
-                                <th style="width: 150px;">External Remark</th>
-                            </tr>
-                        </thead>
-                        <tbody id="enquiryTableBody" class="bg-white text-sm">
-                            <tr><td colspan="13" class="text-center py-5 text-gray-400 fw-bold">Select filters and click load to display data</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer bg-light border-top py-2">
-                <button type="button" class="btn btn-light border fw-bold px-4" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-indigo fw-bold px-5 text-white shadow-sm" style="background-color: #4f46e5;" id="btnSaveEnquiry"><i class="bi bi-check2-circle me-1"></i> Save Selected Items</button>
-            </div>
-        </div>
-    </div>
+<!-- TOAST NOTIFICATION -->
+<div class="sc-toast" id="scToast">
+    <i class="bi bi-check-circle-fill text-info"></i>
+    <span id="scToastText"></span>
 </div>
 
 @section Scripts {
@@ -382,490 +751,315 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            
-            // 1. Auto-select logged in user if not selected
-            var currentUserId = '@currentUserId';
-            if (currentUserId && \$('#Owner').val() === '') {
-                        \$('#Owner').val(currentUserId);
-        }
+        (function () {
+            'use strict';
 
-                    // 2. Init Select2 for Associates
-                    \$('#SelectedAssociates').select2({
-            theme: 'bootstrap-5',
-            placeholder: 'Select Associates...',
-            allowClear: true,
-            width: '100%'
-        });
+            let followUpsList = [];
+            let remarksList = [];
+            let toastTimer = null;
 
-        // 3. Init Routing & Customers
-        window.handleRouting();
-            
-        window.accountSearchTerm = "";
-        window.loadAccounts(true);
-                });
+            function renderRemarks() {
+                const wrapper = document.getElementById('addedRemarksWrapper');
+                const listEl = document.getElementById('addedRemarksList');
+                document.getElementById('remarkTotalCount').textContent = remarksList.length;
+                document.getElementById('remarkListLabelCount').textContent = remarksList.length;
+                document.getElementById('RemarksJson').value = JSON.stringify(remarksList);
+                document.getElementById('Remarks').value = remarksList.join(' | ');
 
-        // ==========================================
-        // ROUTING ENGINE (The Brains)
-        // ==========================================
-        window.handleRouting = function () {
-            let type = \$('#CallType').val();
-            let subType = \$('#CallSubType').val();
-            let eventId = \$('#EventId').val();
-
-            // Show/Hide Event Box
-            if (type === 'Physical') {
-                        \$('#eventRoutingBox').slideDown(200);
-            } else {
-                        \$('#eventRoutingBox').slideUp(200);
-                        \$('#EventId').val('');
-                eventId = ''; // Reset
-            }
-
-            // Handle Mandatory Customer vs Optional (New Customer via Event)
-            if (eventId && type === 'Physical') {
-                $('.req-star').hide(); $('#eventWarningBadge').removeClass('d-none');
-                window.isCustomerMandatory = false;
-            } else {
-                $('.req-star').show(); $('#eventWarningBadge').addClass('d-none');
-                window.isCustomerMandatory = true;
-            }
-
-                    // Show/Hide Action Panels
-                    \$('.routing-panel').hide();
-            if (subType === 'Enquiry') \$('#panelEnquiry').fadeIn(200);
-            if (subType === 'Order') \$('#panelOrder').fadeIn(200);
-            if (subType === 'Complaint') \$('#panelComplaint').fadeIn(200);
-            if (subType === 'Merchandising') \$('#panelMerchandising').fadeIn(200);
-        };
-
-        // ==========================================
-        // CUSTOMER / CONTACT LAZY LOAD ENGINE
-        // ==========================================
-        window.custSearchTimer = null;
-        window.accountSkip = 0;
-        window.accountSearchTerm = "";
-        window.isLoadingAccounts = false;
-        window.hasMoreAccounts = true;
-
-        window.searchBackendCustomers = function () {
-            clearTimeout(window.custSearchTimer);
-            window.custSearchTimer = setTimeout(function () {
-                window.accountSearchTerm = \$('#modalCustSearch').val().trim().toLowerCase();
-                window.loadAccounts(true);
-            }, 400);
-        };
-
-        window.loadAccounts = function (reset = false) {
-            let container = \$('#customerListContainer');
-
-            if (reset) {
-                window.accountSkip = 0;
-                window.hasMoreAccounts = true;
-                container.find('.modal-cust-item:not(.selected-cust)').remove();
-            }
-
-            if (window.isLoadingAccounts || !window.hasMoreAccounts) return;
-            window.isLoadingAccounts = true;
-            
-            container.append('<div id="accLoading" class="text-center py-2 text-indigo-400"><div class="spinner-border spinner-border-sm"></div></div>');
-
-            // Fetches exactly 50 records from BeatRoute logic
-            let fetchUrl = '@Url.Action("SearchAccounts", "BeatRoute")' + '?searchTerm=' + encodeURIComponent(window.accountSearchTerm) + '&skip=' + window.accountSkip;
-            
-                    \$.get(fetchUrl, function (data) {
-                        \$('#accLoading').remove();
-                
-                if (data && data.length > 0) {
-                            \$('#custSearchHelp').hide();
-                    data.forEach(cust => {
-                        if (\$(`#modal_cust_${cust.accountId}`).length === 0) {
-                        container.append(`
-                                        <div class="modal-cust-item mb-1">
-                                            <div class="form-check custom-control px-3 py-2 hover:bg-indigo-50/50 rounded-lg transition-colors border border-transparent">
-                                                <input name="SelectedCustomers" class="form-check-input modal-customer-check cursor-pointer mt-1" type="checkbox" value="${cust.accountName.replace(/"/g, '&quot;')}" id="modal_cust_${cust.accountId}" onchange="window.handleModalCustomerChange(this)">
-                                                <label class="form-check-label font-bold text-gray-800 w-100 cursor-pointer text-sm leading-tight" for="modal_cust_${cust.accountId}">
-                                                    ${cust.accountName}
-                                                </label>
-                                            </div>
-                                        </div>
-                                    `);
-                    }
-                });
-                    
-            window.accountSkip += data.length;
-            if (data.length < 50) window.hasMoreAccounts = false;
-        } else {
-            window.hasMoreAccounts = false;
-            if (window.accountSkip === 0 && container.find('.modal-cust-item').length === 0) {
-                container.html('<div class="text-center py-10 text-gray-400 font-bold text-sm">No accounts found.</div>');
-            }
-        }
-        window.isLoadingAccounts = false;
-                    }).fail(function () {
-                        \$('#accLoading').remove();
-            window.isLoadingAccounts = false;
-        });
-                };
-
-        window.handleCustomerScroll = function () {
-            let el = document.getElementById('customerListContainer');
-            if (el.scrollTop + el.clientHeight >= el.scrollHeight - 10) {
-                window.loadAccounts();
-            }
-        };
-
-        window.handleModalCustomerChange = function (element) {
-            if (element.checked) {
-                $(element).closest('.custom-control').addClass('border-indigo-400 bg-indigo-50/50 shadow-sm'); $(element).closest('.modal-cust-item').addClass('selected-cust');
-            } else {
-                $(element).closest('.custom-control').removeClass('border-indigo-400 bg-indigo-50/50 shadow-sm'); $(element).closest('.modal-cust-item').removeClass('selected-cust');
-            }
-            window.fetchContactsForSelectedCustomers();
-        };
-
-        window.fetchContactsForSelectedCustomers = function () {
-            let selectedCustNames = [];
-                    \$('.modal-customer-check:checked').each(function () {
-                selectedCustNames.push(\$(this).val());
-            });
-
-            let contactContainer = \$('#modalContactList');
-            
-            if (selectedCustNames.length === 0) {
-                contactContainer.html('<div class="text-center py-10 text-gray-400 font-bold text-sm"><i class="bi bi-arrow-left-circle fs-3 d-block mb-2 text-gray-300"></i>Select customers on the left to view their contacts.</div>');
-                return;
-            }
-
-            contactContainer.html('<div class="text-center py-10"><div class="spinner-border text-teal-500"></div></div>');
-
-            let fetchUrl = '@Url.Action("GetContactsByAccountNames", "BeatRoute")' + '?accountNames=' + encodeURIComponent(selectedCustNames.join(','));
-
-                    \$.get(fetchUrl, function (data) {
-                contactContainer.empty();
-                if (!data || data.length === 0) {
-                    contactContainer.html('<div class="text-center py-10 text-amber-500 font-bold text-sm"><i class="bi bi-exclamation-circle fs-3 d-block mb-2 text-amber-300"></i>No contacts found for selected customers.</div>');
+                if (remarksList.length === 0) {
+                    wrapper.classList.add('d-none');
+                    listEl.innerHTML = '';
                     return;
                 }
-                
-                data.forEach(function (c) {
-                    contactContainer.append(`
-                                <div class="modal-contact-item mb-1">
-                                    <div class="form-check custom-control px-3 py-2 hover:bg-teal-50/50 rounded-lg transition-colors border border-transparent">
-                                        <input name="SelectedContacts" class="form-check-input modal-contact-check cursor-pointer mt-1" type="checkbox" value="${c.name.replace(/"/g, '&quot;')}" id="mcont_${c.id}" onchange="window.handleContactChange(this)">
-                                        <label class="form-check-label font-bold text-gray-800 w-100 cursor-pointer text-sm leading-tight" for="mcont_${c.id}">
-                                            ${c.name} <br><span class="text-[10px] text-gray-400 font-normal uppercase">${c.accountName}</span>
-                                        </label>
-                                    </div>
+
+                wrapper.classList.remove('d-none');
+                listEl.innerHTML = remarksList.map((text, idx) => `
+                <div class="sc-followup-item">
+                    <div>
+                        <span class="badge bg-secondary mb-1">Remark #${idx + 1}</span>
+                        <div class="small fw-semibold text-dark">${escHtml(text)}</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger border-0" data-remove-remark="${idx}" title="Remove remark">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('scToast');
+                document.getElementById('scToastText').textContent = msg;
+                el.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3000);
+            }
+
+            function showPopup(type, title, message, onOk) {
+                const modal = document.getElementById('scPopupModal');
+                const iconBox = document.getElementById('scPopupIcon');
+                const glyph = document.getElementById('scPopupIconGlyph');
+                const okBtn = document.getElementById('scPopupOkBtn');
+
+                iconBox.className = 'sc-popup-icon is-' + type;
+                if (type === 'success') {
+                    glyph.className = 'bi bi-check-circle-fill';
+                    okBtn.className = 'btn btn-success fw-bold px-4 py-2 w-100 rounded-3';
+                } else if (type === 'error') {
+                    glyph.className = 'bi bi-x-circle-fill';
+                    okBtn.className = 'btn btn-danger fw-bold px-4 py-2 w-100 rounded-3';
+                } else {
+                    glyph.className = 'bi bi-exclamation-triangle-fill';
+                    okBtn.className = 'btn btn-primary fw-bold px-4 py-2 w-100 rounded-3';
+                }
+
+                document.getElementById('scPopupTitle').textContent = title;
+                document.getElementById('scPopupMessage').textContent = message;
+                modal.classList.add('is-open');
+
+                okBtn.onclick = function () {
+                    modal.classList.remove('is-open');
+                    if (typeof onOk === 'function') onOk();
+                };
+            }
+
+            function escHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, m => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[m]));
+            }
+
+            function formatDisplayDate(ymd) {
+                if (!ymd) return 'No Date';
+                const parts = ymd.split('-');
+                if (parts.length !== 3) return ymd;
+                const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            function renderFollowUps() {
+                const wrapper = document.getElementById('addedFollowUpsWrapper');
+                const listEl = document.getElementById('addedFollowUpsList');
+                document.getElementById('followUpTotalCount').textContent = followUpsList.length;
+                document.getElementById('followUpListLabelCount').textContent = followUpsList.length;
+                document.getElementById('FollowUpsJson').value = JSON.stringify(followUpsList);
+
+                if (followUpsList.length === 0) {
+                    wrapper.classList.add('d-none');
+                    listEl.innerHTML = '';
+                    return;
+                }
+
+                wrapper.classList.remove('d-none');
+                listEl.innerHTML = followUpsList.map((item, idx) => `
+                            <div class="sc-followup-item">
+                                <div>
+                                    <span class="badge bg-primary mb-1">
+                                        <i class="bi bi-calendar-event me-1"></i>${escHtml(formatDisplayDate(item.followUpDate))}
+                                    </span>
+                                    <div class="small fw-semibold text-dark">${escHtml(item.remark || 'Follow-up scheduled')}</div>
                                 </div>
-                            `);
+                                <button type="button" class="btn btn-sm btn-outline-danger border-0" data-remove-fu="${idx}" title="Remove follow-up">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        `).join('');
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                const currentUserId = '@currentUserId';
+                if (currentUserId && $('#Owner').val() === '') {
+                    $('#Owner').val(currentUserId);
+                }
+
+                $('#SelectedCustomers').select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Click or type to search customers...',
+                    allowClear: true,
+                    width: '100%'
+                }).on('change', function () {
+                    const count = ($(this).val() || []).length;
+                    $('#selectedCustomerCount').text(count);
+                });
+
+                window.handleRouting();
+            });
+
+            // Call Action Checkboxes Highlight
+            $(document).on('change', '.call-action-checkbox', function () {
+                $('#tileEnquiry').toggleClass('is-checked', $('#chkActionEnquiry').is(':checked'));
+                $('#tileOrder').toggleClass('is-checked', $('#chkActionOrder').is(':checked'));
+            });
+
+            // Physical Event Routing
+            window.isCustomerMandatory = true;
+            window.handleRouting = function () {
+                const callType = $('#CallType').val();
+                let eventId = $('#EventId').val();
+
+                if (callType === 'Physical') {
+                    $('#eventRoutingBox').slideDown(180);
+                } else {
+                    $('#eventRoutingBox').slideUp(180);
+                    $('#EventId').val('');
+                    eventId = '';
+                }
+
+                if (eventId && callType === 'Physical') {
+                    $('.req-star').hide();
+                    $('#eventWarningBadge').removeClass('d-none');
+                    window.isCustomerMandatory = false;
+                } else {
+                    $('.req-star').show();
+                    $('#eventWarningBadge').addClass('d-none');
+                    window.isCustomerMandatory = true;
+                }
+            };
+
+            // Add Follow-Up Item
+            $('#btnAddFollowUp').on('click', function () {
+                const fDate = $('#FollowUpDateInput').val();
+                const fRemark = $('#FollowUpRemarkInput').val().trim();
+
+                if (!fDate && !fRemark) {
+                    showPopup('warning', 'Follow-Up Details Needed', 'Please select a Follow-Up Date or enter a Follow-Up Remark before adding.');
+                    return;
+                }
+
+                followUpsList.push({
+                    followUpDate: fDate || null,
+                    remark: fRemark || 'Follow-up scheduled'
+                });
+
+                $('#FollowUpDateInput').val('');
+                $('#FollowUpRemarkInput').val('');
+                renderFollowUps();
+                showToast('Follow-up added (' + followUpsList.length + ' total)');
+            });
+
+            // Add Remark Item
+            $('#btnAddRemark').on('click', function () {
+                const text = $('#RemarkInput').val().trim();
+                if (!text) {
+                    showPopup('warning', 'Remark Needed', 'Please enter a remark before clicking Add.');
+                    return;
+                }
+                remarksList.push(text);
+                $('#RemarkInput').val('');
+                renderRemarks();
+                showToast('Remark added (' + remarksList.length + ' total)');
+            });
+
+            $(document).on('click', '[data-remove-remark]', function () {
+                const index = Number($(this).data('remove-remark'));
+                if (!Number.isNaN(index)) {
+                    remarksList.splice(index, 1);
+                    renderRemarks();
+                }
+            });
+
+            $(document).on('click', '[data-remove-fu]', function () {
+                const index = Number($(this).data('remove-fu'));
+                if (!Number.isNaN(index)) {
+                    followUpsList.splice(index, 1);
+                    renderFollowUps();
+                }
+            });
+
+            // Associates Checkboxes & Search
+            $(document).on('change', '.associate-checkbox', function () {
+                $(this).closest('.sc-check-item').toggleClass('is-selected', this.checked);
+                $('#selectedAssociateCount').text($('.associate-checkbox:checked').length);
+            });
+
+            $('#associateSearchInput').on('input', function () {
+                const term = $(this).val().toLowerCase().trim();
+                $('.associate-item').each(function () {
+                    const name = $(this).data('name') || '';
+                    $(this).toggle(!term || name.includes(term));
                 });
             });
-        };
 
-        window.handleContactChange = function (element) {
-            if (element.checked) \$(element).closest('.custom-control').addClass('border-teal-400 bg-teal-50/50 shadow-sm');
-                    else \$(element).closest('.custom-control').removeClass('border-teal-400 bg-teal-50/50 shadow-sm');
-        };
+            // Form Submission with Clean Popup Confirmation
+            $('#salesCallForm').on('submit', async function (e) {
+                e.preventDefault();
 
-        window.filterContacts = function () {
-            let term = \$('#modalContactSearch').val().toLowerCase();
-                    \$('.modal-contact-item').each(function () {
-                let text = $(this).text().toLowerCase(); $(this).css('display', text.includes(term) ? 'block' : 'none');
-            });
-        };
-
-                // ==========================================
-                // FORM SUBMISSION VALIDATION
-                // ==========================================
-                \$('#salesCallForm').on('submit', function (e) {
-            let subType = \$('#CallSubType').val();
-            
-            // Merchandising Validation
-            if (subType === 'Merchandising') {
-                let files = \$('#MerchFiles')[0].files;
-                if (files.length === 0) {
-                    alert("Merchandising Check requires at least one photo upload.");
-                    e.preventDefault();
+                const checkedActions = $('.call-action-checkbox:checked').length;
+                if (checkedActions === 0) {
+                    showPopup('warning', 'Call Action Required', 'Please select at least one Call Action (Enquiry or Order).');
                     return false;
                 }
-            }
 
-            // Order Validation
-            if (subType === 'Order' && !\$('#OrderTypeInput').val()) {
-            alert("Please specify the Order Type.");
-            e.preventDefault();
-            return false;
-        }
-
-        // Customer Validation
-        if (window.isCustomerMandatory) {
-            let checkedCusts = \$('.modal-customer-check:checked').length;
-            if (checkedCusts === 0) {
-                alert("Please select at least one Customer to log this action.");
-                e.preventDefault();
-                return false;
-            }
-        }
-
-                    \$('#btnSubmitForm').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
-                });
-
-        // ==========================================
-        // ENQUIRY MASTER MODAL & API LOGIC
-        // ==========================================
-        let allEnquiryData = [];
-        let filteredEnquiryData = [];
-
-                \$('#btnEnquiryDoc').click(function () {
-                    \$('#enquiryDocModal').modal('show');
-
-                    \$('#filterBrandName, #filterSeriesName, #filterTitle').select2({
-            theme: 'bootstrap-5',
-            placeholder: "-- Select --",
-            allowClear: true,
-            width: '100%',
-            dropdownParent: \$('#enquiryDocModal')
-        });
-
-            if (allEnquiryData.length === 0) loadEnquiryDataFromAPI();
-        });
-
-        function loadEnquiryDataFromAPI() {
-                    \$('#loadingSpinner').removeClass('d-none');
-                    \$('#enquiryTableBody').empty();
-
-                    \$.ajax({
-            url: '/SalesCall/GetMarketingData',
-            type: 'GET',
-            dataType: 'json',
-            success: function (response) {
-                let rawData = response.data ? response.data : response;
-                allEnquiryData = [];
-
-                rawData.forEach(item => {
-                    if (item.titles && Array.isArray(item.titles) && item.titles.length > 0) {
-                        item.titles.forEach(nestedTitle => {
-                            allEnquiryData.push({
-                                id: nestedTitle.titleId || nestedTitle.isbn || '',
-                                brandName: (item.brandName || item.BrandName || '').trim(),
-                                seriesName: (item.seriesName || item.SeriesName || '').trim(),
-                                title: (nestedTitle.titleName || '').trim(),
-                                isbn: (nestedTitle.isbn || '').trim(),
-                                category: item.category || item.Category || '',
-                                targetPrice: nestedTitle.targetPrice || item.targetPrice || '',
-                                unitCost: nestedTitle.unitCost || item.unitCost || '',
-                                rawItem: nestedTitle,
-                                parentItem: item
-                            });
-                        });
-                    } else {
-                        allEnquiryData.push({
-                            id: item.id || item.Id || item.isbn || '',
-                            brandName: (item.brandName || item.BrandName || '').trim(),
-                            seriesName: (item.seriesName || item.SeriesName || '').trim(),
-                            title: (item.title || item.titleName || item.Title || '').trim(),
-                            isbn: (item.isbn || item.ISBN || '').trim(),
-                            category: item.category || item.Category || '',
-                            targetPrice: item.targetPrice || item.TargetPrice || '',
-                            unitCost: item.unitCost || item.UnitCost || '',
-                            rawItem: item,
-                            parentItem: item
-                        });
-                    }
-                });
-
-                filteredEnquiryData = allEnquiryData;
-                updateDropdownOptions();
-                renderEnquiryTable(filteredEnquiryData);
-                            \$('#loadingSpinner').addClass('d-none');
-            },
-            error: function (xhr, status, error) {
-                console.error('API Error:', error);
-                            \$('#enquiryTableBody').html('<tr><td colspan="13" class="text-center py-4 text-danger fw-bold">Failed to load API data. Make sure the backend server (192.168.0.88) is running.</td></tr>');
-                            \$('#loadingSpinner').addClass('d-none');
-            }
-        });
-        }
-
-                \$('#filterBrandName, #filterSeriesName, #filterTitle').on('change', function () {
-            applyFiltersAndUpdateCascades();
-        });
-
-                \$('#filterIsbn').on('keyup', function () {
-            applyFiltersAndUpdateCascades();
-        });
-
-        function applyFiltersAndUpdateCascades() {
-            let selectedBrands = \$('#filterBrandName').val() || [];
-            let selectedSeries = \$('#filterSeriesName').val() || [];
-            let selectedTitles = \$('#filterTitle').val() || [];
-            let isbnText = \$('#filterIsbn').val().toLowerCase().trim();
-
-            filteredEnquiryData = allEnquiryData.filter(item => {
-                let bMatch = selectedBrands.length === 0 || selectedBrands.includes(item.brandName);
-                let sMatch = selectedSeries.length === 0 || selectedSeries.includes(item.seriesName);
-                let tMatch = selectedTitles.length === 0 || selectedTitles.includes(item.title);
-                let iMatch = isbnText === '' || item.isbn.toLowerCase().includes(isbnText);
-                return bMatch && sMatch && tMatch && iMatch;
-            });
-
-            renderEnquiryTable(filteredEnquiryData);
-            updateDropdownOptions(selectedBrands, selectedSeries, selectedTitles);
-        }
-
-        function updateDropdownOptions(selectedBrands = [], selectedSeries = [], selectedTitles = []) {
-            let seriesContextData = allEnquiryData;
-            if (selectedBrands.length > 0) seriesContextData = seriesContextData.filter(d => selectedBrands.includes(d.brandName));
-
-            let titleContextData = seriesContextData;
-            if (selectedSeries.length > 0) titleContextData = titleContextData.filter(d => selectedSeries.includes(d.seriesName));
-
-            let allBrands = [...new Set(allEnquiryData.map(d => d.brandName).filter(Boolean))].sort();
-            let cascadedSeries = [...new Set(seriesContextData.map(d => d.seriesName).filter(Boolean))].sort();
-            let cascadedTitles = [...new Set(titleContextData.map(d => d.title).filter(Boolean))].sort();
-
-            function fillSelect(elementId, optionsArray, currentSelections) {
-                let select = \$(elementId);
-                let html = '';
-                optionsArray.forEach(opt => html += `<option value="${opt}">${opt}</option>`);
-
-                select.off('change');
-                select.html(html).val(currentSelections).trigger('change.select2');
-                select.on('change', function () { applyFiltersAndUpdateCascades(); });
-            }
-
-            fillSelect('#filterBrandName', allBrands, selectedBrands);
-            fillSelect('#filterSeriesName', cascadedSeries, selectedSeries);
-            fillSelect('#filterTitle', cascadedTitles, selectedTitles);
-        }
-
-        $('#btnResetFilters').click(function () {
-            $('#filterBrandName, #filterSeriesName, #filterTitle').val(null).trigger('change.select2');
-            $('#filterIsbn').val('');
-            applyFiltersAndUpdateCascades();
-        });
-
-        function extractCoverData(rawItem, parentItem) {
-            let coverUrl = '';
-            let fileName = '';
-            let assets = [];
-            
-            if (rawItem && Array.isArray(rawItem.titleAssets)) assets = rawItem.titleAssets;
-            else if (rawItem && Array.isArray(rawItem.TitleAssets)) assets = rawItem.TitleAssets;
-
-            if (assets.length > 0) {
-                let coverAsset = assets.find(a => a.assetCategory && a.assetCategory.toLowerCase().trim() === 'front_cover');
-                if (coverAsset) {
-                    coverUrl = coverAsset.viewUrl || coverAsset.ViewUrl || '';
-                    fileName = coverAsset.fileName || coverAsset.FileName || '';
-                }
-            }
-
-            if (coverUrl && coverUrl.startsWith('/')) coverUrl = 'http://192.168.0.88:8080' + coverUrl;
-            return { url: coverUrl, file: fileName };
-        }
-
-        function renderEnquiryTable(data) {
-            let tbody = $('#enquiryTableBody');
-
-            if (data.length === 0) {
-                tbody.html('<tr><td colspan="13" class="text-center py-4 text-muted">No records found matching criteria.</td></tr>');
-                return;
-            }
-
-            let savedData = [];
-            try {
-                let existingJson = $('#EnquiryDataJson').val();
-                if (existingJson) savedData = JSON.parse(existingJson);
-            } catch (e) { }
-
-            let rowsHtml = '';
-
-            data.forEach((item, index) => {
-                let coverData = extractCoverData(item.rawItem, item.parentItem);
-                let safeId = (item.id || item.isbn || 'none').toString().replace(/[^a-zA-Z0-9]/g, '');
-                
-                let imgHtml = `<span class="badge bg-secondary text-white p-2 shadow-sm" style="font-size:8px;">No Cover</span>`;
-                if (coverData.url) {
-                    if (coverData.file.includes('.pdf')) imgHtml = `<a href="${coverData.url}" target="_blank" class="badge bg-danger text-white">PDF</a>`;
-                    else imgHtml = `<a href="${coverData.url}" target="_blank" class="badge bg-info text-white">Image</a>`;
-                }
-
-                let specValue = item.specification || (item.rawItem && item.rawItem.specification) || '';
-
-                let savedItem = savedData.find(x => x.id == (item.id || ''));
-                let isChecked = savedItem ? 'checked' : '';
-                let rowClass = savedItem ? 'table-warning' : '';
-
-                let qty = savedItem ? savedItem.enquiryDetails.quantity : 1;
-                let targetPrice = savedItem ? savedItem.enquiryDetails.targetPrice : (item.targetPrice || '');
-                let offeredPrice = savedItem ? savedItem.enquiryDetails.offeredPrice : '';
-                let unitCost = savedItem ? savedItem.enquiryDetails.unitCost : (item.unitCost || '');
-                let intRemark = savedItem ? savedItem.enquiryDetails.internalRemark : '';
-                let extRemark = savedItem ? savedItem.enquiryDetails.externalRemark : '';
-
-                rowsHtml += `
-                        <tr class="align-middle ${rowClass}">
-                            <td><div class="form-check"><input class="form-check-input row-checkbox" type="checkbox" value="${item.id}" ${isChecked}></div></td>
-                            <td class="text-wrap">${item.brandName || '-'}</td>
-                            <td class="text-wrap">${item.seriesName || '-'}</td>
-                            <td class="text-wrap fw-bold text-indigo-700">${item.title || '-'}</td>
-                            <td class="font-mono text-muted">${item.isbn || '-'}</td>
-                            <td class="text-center">${imgHtml}</td>
-                            <td><input type="number" class="form-control form-control-sm qty-input" min="1" value="${qty}" style="width: 70px;"></td>
-                            <td><input type="number" class="form-control form-control-sm target-price-input" step="0.01" value="${targetPrice}" style="width: 90px;"></td>
-                            <td><input type="number" class="form-control form-control-sm price-input" step="0.01" value="${offeredPrice}" style="width: 90px;"></td>
-                            <td><input type="number" class="form-control form-control-sm unit-cost-input" step="0.01" value="${unitCost}" style="width: 90px;"></td>
-                            <td><input type="text" class="form-control form-control-sm spec-input" value="${specValue}"></td>
-                            <td><input type="text" class="form-control form-control-sm int-remark-input" value="${intRemark}"></td>
-                            <td><input type="text" class="form-control form-control-sm ext-remark-input" value="${extRemark}"></td>
-                        </tr>`;
-            });
-
-            tbody.html(rowsHtml);
-        }
-
-        $('#btnSaveEnquiry').click(function () {
-            let selectedPayload = [];
-
-            $('.row-checkbox:checked').each(function () {
-                let itemId = $(this).val();
-                let item = filteredEnquiryData.find(x => (x.id || x.isbn) == itemId);
-
-                if (item) {
-                    let $row = $(this).closest('tr');
-                    let imgData = extractCoverData(item.rawItem, item.parentItem);
-
-                    selectedPayload.push({
-                        id: item.id || '',
-                        brandName: item.brandName || '',
-                        seriesName: item.seriesName || '',
-                        title: item.title || '',
-                        isbn: item.isbn || '',
-                        category: item.category || '',
-                        coverImageUrl: imgData.url,
-                        enquiryDetails: {
-                            quantity: parseInt($row.find('.qty-input').val()) || 1,
-                            targetPrice: parseFloat($row.find('.target-price-input').val()) || 0,
-                            offeredPrice: parseFloat($row.find('.price-input').val()) || 0,
-                            unitCost: parseFloat($row.find('.unit-cost-input').val()) || 0,
-                            specification: $row.find('.spec-input').val() || '',
-                            internalRemark: $row.find('.int-remark-input').val() || '',
-                            externalRemark: $row.find('.ext-remark-input').val() || ''
-                        }
+                const selectedCustomers = $('#SelectedCustomers').val() || [];
+                if (window.isCustomerMandatory && selectedCustomers.length === 0) {
+                    showPopup('warning', 'Customer Required', 'Please select at least one Customer before saving.', function () {
+                        $('#SelectedCustomers').select2('open');
                     });
+                    return false;
+                }
+
+                // 👇 REPLACE THE OLD selectedCustomers CHECK WITH THIS BLOCK
+                // Single-select customer check
+                const selectedCustomer = ($('#SelectedCustomers').val() || '').trim();
+                if (window.isCustomerMandatory && !selectedCustomer) {
+                    showPopup('warning', 'Customer Required', 'Please select a Customer before saving.', function () {
+                        $('#SelectedCustomers').select2('open');
+                    });
+                    return false;
+                }
+
+                // Auto-capture any typed remark even if user didn't click "+ Add"
+                const pendingRemarkText = $('#RemarkInput').val().trim();
+                if (pendingRemarkText) {
+                    remarksList.push(pendingRemarkText);
+                    $('#RemarkInput').val('');
+                    renderRemarks();
+                }
+
+                if (remarksList.length === 0) {
+                    showPopup('warning', 'Remark Required', 'Please add at least one Remark before saving.');
+                    return false;
+                }
+
+                // Auto-capture any typed follow-up even if user didn't click "+ Add"
+                const pendingDate = $('#FollowUpDateInput').val();
+                const pendingRemark = $('#FollowUpRemarkInput').val().trim();
+                if (pendingDate || pendingRemark) {
+                    followUpsList.push({
+                        followUpDate: pendingDate || null,
+                        remark: pendingRemark || 'Follow-up scheduled'
+                    });
+                    $('#FollowUpDateInput').val('');
+                    $('#FollowUpRemarkInput').val('');
+                    renderFollowUps();
+                }
+
+                const submitBtn = $('#btnSubmitForm');
+                submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
+
+                try {
+                    const formData = new FormData(this);
+                    const response = await fetch(this.action, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Server returned status ' + response.status);
+                    }
+
+                    showPopup(
+                        'success',
+                        'Sales Call Saved!',
+                        'Your sales call action' + (followUpsList.length > 0 ? ` and ${followUpsList.length} follow-up(s)` : '') + ' have been saved successfully.',
+                        function () {
+                            window.location.assign('@Url.Action("Index", "SalesCall")');
+                        }
+                    );
+                } catch (err) {
+                    submitBtn.prop('disabled', false).html('<i class="bi bi-check2-circle me-2"></i> Save Sales Call Action');
+                    showPopup('error', 'Save Failed', 'Could not save the sales call. Please check your connection and try again.');
                 }
             });
-
-            if (selectedPayload.length === 0) {
-                alert("Please select at least one item by checking the box on the left.");
-                return;
-            }
-
-            $('#EnquiryDataJson').val(JSON.stringify(selectedPayload));
-            $('#enquiryStatusBadge').removeClass('d-none');
-            $('#enquiryDocModal').modal('hide');
-        });
+        })();
     </script>
 }

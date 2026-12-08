@@ -868,58 +868,58 @@
             border-color: #bcd1ff;
         }
 
-        .cm-log-item.cm-issue-open {
-    border-left: 4px solid #f59e0b;
-    background: #fffbeb;
-    border-color: #fde68a;
-}
+    .cm-log-item.cm-issue-open {
+        border-left: 4px solid #f59e0b;
+        background: #fffbeb;
+        border-color: #fde68a;
+    }
 
-.cm-log-item.cm-issue-ho {
-    border-left: 4px solid #dc2626;
-    background: #fef2f2;
-    border-color: #fecaca;
-}
+    .cm-log-item.cm-issue-ho {
+        border-left: 4px solid #dc2626;
+        background: #fef2f2;
+        border-color: #fecaca;
+    }
 
-.cm-issue-solution {
-    margin-top: 10px;
-    padding: 9px 11px;
-    border-radius: 8px;
-    background: #dcfce7;
-    border: 1px solid #86efac;
-    border-left: 4px solid #16a34a;
-    color: #14532d;
-    font-size: 11.8px;
-    font-weight: 600;
-}
+    .cm-issue-solution {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        border-left: 4px solid #16a34a;
+        color: #14532d;
+        font-size: 11.8px;
+        font-weight: 600;
+    }
 
-.cm-solution-row {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px dashed #e2e8f0;
-}
+    .cm-solution-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
 
-.cm-solution-input {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 9px;
-    font-size: 11.5px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #fff;
-}
+    .cm-solution-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 9px;
+        font-size: 11.5px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+    }
 
-.cm-solution-save {
-    padding: 6px 11px;
-    font-size: 11.5px;
-    font-weight: 700;
-    border: 0;
-    border-radius: 8px;
-    background: #16a34a;
-    color: #fff;
-    white-space: nowrap;
-}
+    .cm-solution-save {
+        padding: 6px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 0;
+        border-radius: 8px;
+        background: #16a34a;
+        color: #fff;
+        white-space: nowrap;
+    }
 
     /* Floating Row Actions Menu */
     .cm-action-popover {
@@ -1059,7 +1059,7 @@
         align-items: center;
         gap: 12px;
     }
-    
+   
     .cm-card-title {
         font-size: 15px;
         font-weight: 800;
@@ -1095,7 +1095,7 @@
         .cm-mobile-cell.border-bottom {
             border-bottom: 1px solid #f1f4fa;
         }
-    
+   
     .cm-mobile-cell-flex {
         display: flex;
         align-items: center;
@@ -1196,7 +1196,7 @@
     .cm-mobile-view-controls {
         display: none !important;
     }
-    
+   
     .cm-icon-btn-outline {
         width: 34px;
         height: 34px;
@@ -1219,7 +1219,7 @@
             border-color: #0754f8;
             color: #fff;
         }
-    
+   
     .cm-view-switch-box {
         display: flex;
         background: #f4f7fe;
@@ -1273,7 +1273,7 @@
         overflow: auto;
         flex: 1;
     }
-    
+   
     .cm-log-item {
         padding: 13px;
         margin-bottom: 9px;
@@ -1300,7 +1300,7 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-    
+   
     .cm-panel-bottom {
         padding: 15px;
         border-top: 1px solid #e7edfa;
@@ -1475,7 +1475,7 @@
             margin: 0 !important;
             padding: 0 !important;
         }
-        
+       
         .cm-mobile-view-controls {
             grid-column: 2;
             grid-row: 2;
@@ -1574,8 +1574,8 @@
     }
 
     /* =====================================================================
-               UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
-               ===================================================================== */
+                   UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+                   ===================================================================== */
 
     /* 1. Page canvas & crisp standard font rendering */
     .cm-page {
@@ -2106,25 +2106,60 @@
 
     <div class="cm-shell filters-open" id="cmShell">
         <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
-        
+       
+        <!-- Sidebar Filters -->
         <!-- Sidebar Filters -->
         <aside class="cm-filters" id="cmFilterPanel" aria-label="Filters">
             <div class="cm-filter-head"><strong>Search filters...</strong><button type="button" id="cmCloseFilters" class="cm-icon-plain"><i class="bi bi-x-lg"></i></button></div>
             <label class="cm-filter-search"><i class="bi bi-search"></i><input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" /></label>
+
             <div class="cm-filter-body custom-scroll" id="cmFilterBody">
                 <details class="cm-filter-section" open>
-                    <summary>Call Type <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="filterCallType">Loading...</div>
+                    <summary>Customer Name <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <input type="search"
+                               id="filterCustomerSearch"
+                               class="cm-date"
+                               list="filterCustomerList"
+                               placeholder="Type customer name..."
+                               autocomplete="off" />
+                        <datalist id="filterCustomerList"></datalist>
+                    </div>
                 </details>
+
                 <details class="cm-filter-section" open>
-                    <summary>Sub Type <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="filterSubType">Loading...</div>
+                    <summary>Follow-Up Date <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="small text-muted fw-bold mb-0" for="filterFollowUpFrom">From</label>
+                        <input type="date" id="filterFollowUpFrom" class="cm-date" />
+                        <label class="small text-muted fw-bold mb-0 mt-1" for="filterFollowUpTo">To</label>
+                        <input type="date" id="filterFollowUpTo" class="cm-date" />
+                    </div>
                 </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Call Action <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterCallAction">
+                        <label class="cm-choice"><input type="checkbox" name="cmCallAction" value="Enquiry" />Enquiry</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmCallAction" value="Order" />Order</label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Call Type <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterCallType">
+                        <label class="cm-choice"><input type="checkbox" name="cmCallType" value="Virtual" />Virtual</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmCallType" value="Phone" />Phone</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmCallType" value="Physical" />Physical</label>
+                    </div>
+                </details>
+
                 <details class="cm-filter-section" open>
                     <summary>Owner <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options" id="filterOwner">Loading...</div>
                 </details>
             </div>
+
             <div class="cm-filter-footer">
                 <button type="button" class="cm-btn" id="cmFilterReset"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
                 <button type="button" class="cm-btn cm-btn-primary" id="cmFilterApply">Apply</button>
@@ -2135,14 +2170,14 @@
         <section class="cm-results" id="cmResults" data-mode="auto" aria-label="Sales Calls list">
             <h2 class="cm-visually-hidden" id="cmCurrentTitle">All Calls</h2>
             <div id="cmDataError" class="cm-notice cm-hidden" role="alert"></div>
-            
+           
             <div class="cm-table-scroller" id="cmTableScroll">
                 <table id="cmTable" class="table" aria-label="Sales Calls"></table>
             </div>
-            
+           
             <div class="cm-card-list" id="cmCardList" aria-live="polite"></div>
             <div id="cmEmptyState" class="cm-empty cm-hidden">No calls match this view and your filters.</div>
-            
+           
             <div class="cm-footer">
                 <span id="cmShowing" aria-live="polite">Loading calls...</span>
                 <div class="cm-pagination" id="cmPagination" aria-label="Calls pagination"></div>
@@ -2225,20 +2260,35 @@
                 deleteBulk: '@Url.Action("DeleteBulk", "SalesCall")',
                 edit: '@Url.Action("Edit", "SalesCall")',
                 // Dummy/Placeholders for sliders (replace with actual backend endpoints)
-               remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Sales Call" })',
-              remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Sales Call" })',
-               issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "SalesCall" })',
-               issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "SalesCall" })',
-               issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
+                remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Sales Call" })',
+                remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Sales Call" })',
+                issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "SalesCall" })',
+                issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "SalesCall" })',
+                issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
                 followUpsGet: '@Url.Action("GetBySalesCall", "Followup")',
-               followUpAdd: '@Url.Action("Save", "Followup")'
+                followUpAdd: '@Url.Action("Save", "Followup")'
             };
             const root = document.getElementById('cmPage');
             const shell = document.getElementById('cmShell');
             const results = document.getElementById('cmResults');
             const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
-            
-            const state = { rows: [], tab: 'All', table: null, selected: new Set(), panelCallId: null, filter: { callType: [], subType: [], owner: [] }, currentMode: 'auto', busy: false };
+            const state = {
+                rows: [],
+                tab: 'All',
+                table: null,
+                selected: new Set(),
+                panelCallId: null,
+                filter: {
+                    customer: '',
+                    followUpFrom: '',
+                    followUpTo: '',
+                    callAction: [],
+                    callType: [],
+                    owner: []
+                },
+                currentMode: 'auto',
+                busy: false
+            };
             const $table = $('#cmTable');
             let searchTimer;
             let toastTimer;
@@ -2250,7 +2300,7 @@
             function txt(obj, keys, fallback = '') { return s(first(obj, keys, fallback)).trim(); }
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
             function truthy(v) { return v === true || v === 1 || ['1', 'true', 'yes'].includes(s(v).toLowerCase()); }
-            
+           
             function editUrl(row) { return E.edit.replace(/\/$/, '') + '/' + encodeURIComponent(row.id); }
             function urlWithId(url, id) { const joiner = url.includes('?') ? '&' : '?'; return url + joiner + 'callId=' + encodeURIComponent(s(id)); }
 
@@ -2283,17 +2333,17 @@
                 if (!dateString || dateString === '-' || dateString === '—') {
                     return `<div class="cm-status-cell"><i class="bi bi-bookmark cm-ellipsis" aria-hidden="true" style="font-size: 13.5px;"></i><span class="cm-pill cm-pill-closed">None</span></div>`;
                 }
-                
+               
                 const fDate = new Date(dateString);
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
                 fDate.setHours(0, 0, 0, 0);
-                
+               
                 const diffDays = Math.ceil((fDate - today) / (1000 * 60 * 60 * 24));
-                
+               
                 let pillClass = 'cm-follow-past';
                 let iconColor = '#dc2626'; // Red for Past Due
-                
+               
                 if (diffDays < 0) {
                     pillClass = 'cm-follow-past';
                     iconColor = '#dc2626';
@@ -2313,7 +2363,7 @@
 
                 // Format the date for the pill text (e.g., 20 Nov 2026)
                 const displayDate = fDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                
+               
                 return `<div class="cm-status-cell"><i class="bi bi-bookmark-fill" aria-hidden="true" style="color: ${iconColor}; font-size: 13.5px;"></i><span class="cm-pill ${pillClass}">${displayDate}</span></div>`;
             }
 
@@ -2332,11 +2382,11 @@
 
             function menuContents(r) {
                 return `<div class="cm-menu-heading">Call ID #${esc(r.id)} - ${esc(r.accountName)}</div>
-                                ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.id)}
-                                ${action('issues', 'Issues', 'exclamation-circle', r.issueCount, r.id)}
-                                ${action('followups', 'Follow Ups', 'calendar-check', r.followUpCount, r.id)}
-                                <div class="cm-menu-divider"></div>
-                                <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Call</span></a>`;
+                                        ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.id)}
+                                        ${action('issues', 'Issues', 'exclamation-circle', r.issueCount, r.id)}
+                                        ${action('followups', 'Follow Ups', 'calendar-check', r.followUpCount, r.id)}
+                                        <div class="cm-menu-divider"></div>
+                                        <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Call</span></a>`;
             }
 
             const actionPopover = document.getElementById('cmActionPopover');
@@ -2393,16 +2443,43 @@
             function columnsForTab() {
                 // We define ownerCol locally here to fetch the 'owner' data property
                 const ownerCol = () => fieldColumn('Owner', 'owner', { width: '160px' });
-                
+               
                 // Added ownerCol immediately after dateCol
                 return [checkboxCol(), idCol(), followUpCol(), nameCol(), dateCol(), ownerCol(), enqCol(), ordCol(), rmkCol(), actionsCol()];
             }
 
+            function toYmd(val) {
+                const str = s(val).trim();
+                if (!str || str === '-' || str === '—') return '';
+                return str.slice(0, 10); // Extracts yyyy-MM-dd from "yyyy-MM-dd HH:mm" or "yyyy-MM-dd"
+            }
+
             function matchFilters(row) {
-                const f = state.filter;
-                if (f.callType.length && !f.callType.includes(row.callType)) return false;
-                if (f.subType.length && !f.subType.includes(row.callSubType)) return false;
-                if (f.owner.length && !f.owner.includes(row.owner)) return false;
+                const f = state.filter || {};
+
+                // 1. Customer Name (type & search)
+                const custQuery = typeof f.customer === 'string' ? f.customer.trim().toLowerCase() : '';
+                if (custQuery && !s(row.accountName).toLowerCase().includes(custQuery)) return false;
+
+                // 2. Follow-Up Date calendar range
+                if (f.followUpFrom || f.followUpTo) {
+                    const fuYmd = toYmd(row.followUpDate);
+                    if (!fuYmd) return false;
+                    if (f.followUpFrom && fuYmd < f.followUpFrom) return false;
+                    if (f.followUpTo && fuYmd > f.followUpTo) return false;
+                }
+
+                // 3. Call Action (Enquiry / Order)
+                if (f.callAction?.length) {
+                    const matchEnquiry = f.callAction.includes('Enquiry') && row.potentialOrder;
+                    const matchOrder = f.callAction.includes('Order') && row.hasOrder;
+                    if (!matchEnquiry && !matchOrder) return false;
+                }
+
+                // 4. Call Type & Owner
+                if (f.callType?.length && !f.callType.includes(row.callType)) return false;
+                if (f.owner?.length && !f.owner.includes(row.owner)) return false;
+
                 return true;
             }
 
@@ -2414,50 +2491,50 @@
 
             function card(r) {
                 return `<article class="cm-card" data-account-id="${attr(r.id)}">
-                            <div class="cm-card-header-row">
-                                <span class="cm-card-id-text">ID #${esc(r.id)}</span>
-                                <div class="cm-card-actions-right">
-                                    <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.id)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.id)) ? 'checked' : ''}/>
-                                    ${actions(r)}
-                                </div>
-                            </div>
-                            <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3>
-                            <div class="cm-card-status-row">
-                                ${getFollowUpIcon(r.followUpDate)}
-                            </div>
-                            <div class="cm-mobile-grid">
-                                <div class="cm-mobile-cell border-right border-bottom">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-calendar4-week"></i> Date</div>
-                                        <div class="cm-mobile-cell-value">${esc(r.callDateTime)}</div>
+                                    <div class="cm-card-header-row">
+                                        <span class="cm-card-id-text">ID #${esc(r.id)}</span>
+                                        <div class="cm-card-actions-right">
+                                            <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.id)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.id)) ? 'checked' : ''}/>
+                                            ${actions(r)}
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-bottom ps-2">
-                                    <div class="cm-mobile-cell-stacked">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Owner</div>
-                                        <div class="cm-mobile-cell-value">${esc(r.owner)}</div>
+                                    <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3>
+                                    <div class="cm-card-status-row">
+                                        ${getFollowUpIcon(r.followUpDate)}
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-right border-bottom pt-2">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-question-circle"></i> Enquiry</div>
-                                        <div class="cm-mobile-cell-value">${getBoolPill(r.potentialOrder)}</div>
+                                    <div class="cm-mobile-grid">
+                                        <div class="cm-mobile-cell border-right border-bottom">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-calendar4-week"></i> Date</div>
+                                                <div class="cm-mobile-cell-value">${esc(r.callDateTime)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-bottom ps-2">
+                                            <div class="cm-mobile-cell-stacked">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Owner</div>
+                                                <div class="cm-mobile-cell-value">${esc(r.owner)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-right border-bottom pt-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-question-circle"></i> Enquiry</div>
+                                                <div class="cm-mobile-cell-value">${getBoolPill(r.potentialOrder)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-bottom pt-2 ps-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-bag-check"></i> Order</div>
+                                                <div class="cm-mobile-cell-value">${getBoolPill(r.hasOrder)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell pt-2" style="grid-column: 1 / -1;">
+                                            <div class="cm-mobile-cell-stacked">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-chat-text"></i> Remark</div>
+                                                <div class="cm-mobile-cell-value" style="white-space: normal; overflow: visible;">${esc(r.remarks)}</div>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-bottom pt-2 ps-2">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-bag-check"></i> Order</div>
-                                        <div class="cm-mobile-cell-value">${getBoolPill(r.hasOrder)}</div>
-                                    </div>
-                                </div>
-                                <div class="cm-mobile-cell pt-2" style="grid-column: 1 / -1;">
-                                    <div class="cm-mobile-cell-stacked">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-chat-text"></i> Remark</div>
-                                        <div class="cm-mobile-cell-value" style="white-space: normal; overflow: visible;">${esc(r.remarks)}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </article>`;
+                                </article>`;
             }
 
             function renderCards() { const items = tableRowsOnPage(); document.getElementById('cmCardList').innerHTML = items.map(card).join(''); }
@@ -2540,20 +2617,101 @@
             }
 
             function populateDynamicFilters() {
-                const groups = [['filterCallType', 'cmCallType', 'callType'], ['filterSubType', 'cmCallSubType', 'callSubType'], ['filterOwner', 'cmOwner', 'owner']];
-                for (const [container, name, field] of groups) {
-                    const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
-                    const html = options.length ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('') : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
-                    document.getElementById(container).innerHTML = html;
+                // Always include Virtual, Phone, Physical + any other DB values
+                const callTypes = [...new Set([
+                    'Virtual', 'Phone', 'Physical',
+                    ...state.rows.map(r => r.callType).filter(v => v && v !== '—' && v !== '-')
+                ])];
+                const callTypeEl = document.getElementById('filterCallType');
+                if (callTypeEl) {
+                    callTypeEl.innerHTML = callTypes
+                        .map(v => `<label class="cm-choice"><input type="checkbox" name="cmCallType" value="${attr(v)}" />${esc(v)}</label>`)
+                        .join('');
                 }
+
+                // Owner checkboxes
+                const owners = [...new Set(state.rows.map(r => r.owner).filter(v => v && v !== '—' && v !== '-'))]
+                    .sort((a, b) => a.localeCompare(b));
+                const ownerEl = document.getElementById('filterOwner');
+                if (ownerEl) {
+                    ownerEl.innerHTML = owners.length
+                        ? owners.map(v => `<label class="cm-choice"><input type="checkbox" name="cmOwner" value="${attr(v)}" />${esc(v)}</label>`).join('')
+                        : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
+                }
+
+                // Customer Name autocomplete suggestions
+                const customers = [...new Set(state.rows.map(r => r.accountName).filter(v => v && v !== '—' && v !== '-'))]
+                    .sort((a, b) => a.localeCompare(b));
+                const custListEl = document.getElementById('filterCustomerList');
+                if (custListEl) {
+                    custListEl.innerHTML = customers.map(v => `<option value="${attr(v)}"></option>`).join('');
+                }
+
                 reflectFilters();
             }
 
-            function readFilterUi() { const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value); return { callType: get('cmCallType'), subType: get('cmCallSubType'), owner: get('cmOwner') }; }
-            function reflectFilters() { const names = { callType: 'cmCallType', subType: 'cmCallSubType', owner: 'cmOwner' }; for (const [k, name] of Object.entries(names)) { document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value)); } updateFilterCount(); }
-            function updateFilterCount() { const f = state.filter; const total = f.callType.length + f.subType.length + f.owner.length; document.getElementById('cmFilterCount').textContent = total; }
-            function clearFilter() { state.filter = { callType: [], subType: [], owner: [] }; reflectFilters(); state.table?.draw(); }
-            
+            function readFilterUi() {
+                const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+                return {
+                    customer: (document.getElementById('filterCustomerSearch')?.value || '').trim(),
+                    followUpFrom: document.getElementById('filterFollowUpFrom')?.value || '',
+                    followUpTo: document.getElementById('filterFollowUpTo')?.value || '',
+                    callAction: get('cmCallAction'),
+                    callType: get('cmCallType'),
+                    owner: get('cmOwner')
+                };
+            }
+            function reflectFilters() {
+                const f = state.filter || {};
+                const custVal = typeof f.customer === 'string' ? f.customer : '';
+
+                const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+                setVal('filterCustomerSearch', custVal);
+                setVal('filterFollowUpFrom', f.followUpFrom);
+                setVal('filterFollowUpTo', f.followUpTo);
+
+                const names = {
+                    callAction: 'cmCallAction',
+                    callType: 'cmCallType',
+                    owner: 'cmOwner'
+                };
+                for (const [k, name] of Object.entries(names)) {
+                    const list = Array.isArray(f[k]) ? f[k] : [];
+                    document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => {
+                        input.checked = list.includes(input.value);
+                    });
+                }
+                updateFilterCount();
+            }
+            function updateFilterCount() {
+                const f = state.filter || {};
+                const hasCust = typeof f.customer === 'string' && f.customer.trim() !== '';
+                const total =
+                    (hasCust ? 1 : 0) +
+                    (f.followUpFrom ? 1 : 0) +
+                    (f.followUpTo ? 1 : 0) +
+                    (f.callAction?.length || 0) +
+                    (f.callType?.length || 0) +
+                    (f.owner?.length || 0);
+                const badge = document.getElementById('cmFilterCount');
+                if (badge) badge.textContent = total;
+            }
+
+
+            function clearFilter() {
+                state.filter = {
+                    customer: '',
+                    followUpFrom: '',
+                    followUpTo: '',
+                    callAction: [],
+                    callType: [],
+                    owner: []
+                };
+                localStorage.removeItem(SAVED_FILTER_KEY);
+                reflectFilters();
+                state.table?.draw();
+            }
+           
             function openFilters(open, focusSearch = false) {
                 shell.classList.add('filters-ready');
                 shell.classList.toggle('filters-open', open);
@@ -2576,59 +2734,59 @@
             }
 
             function panelAccount(id) { return state.rows.find(r => s(r.id) === s(id)); }
-            
-           function logHtml(item, type) {
-    const id = first(item, ['id', 'Id']);
-    const date = first(item, ['createdAt', 'createdAtUtc', 'createdOn', 'date']);
-    const author = txt(item, ['createdBy', 'CreatedBy', 'userName', 'UserName'], 'System');
-   const content = txt(item, type === 'issues'
-    ? ['issue', 'Issue', 'description', 'Description', 'text']
-    : ['remark', 'Remark', 'text', 'description']);
+           
+            function logHtml(item, type) {
+                const id = first(item, ['id', 'Id']);
+                const date = first(item, ['createdAt', 'createdAtUtc', 'createdOn', 'date']);
+                const author = txt(item, ['createdBy', 'CreatedBy', 'userName', 'UserName'], 'System');
+                const content = txt(item, type === 'issues'
+                    ? ['issue', 'Issue', 'description', 'Description', 'text']
+                    : ['remark', 'Remark', 'text', 'description']);
 
-    const nextFollowUp = type === 'followups' ? first(item, ['followUpDate', 'FollowUpDate']) : null;
-const followUpBadge = nextFollowUp
-    ? `<div class="mb-2"><span class="cm-pill cm-pill-approved"><i class="bi bi-calendar-event me-1"></i>Next Follow Up: ${esc(new Date(nextFollowUp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))}</span></div>`
-    : '';
-    const status = txt(item, ['status', 'Status']);
-    const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution', 'remarks', 'Remarks']);
-    const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
+                const nextFollowUp = type === 'followups' ? first(item, ['followUpDate', 'FollowUpDate']) : null;
+                const followUpBadge = nextFollowUp
+                    ? `<div class="mb-2"><span class="cm-pill cm-pill-approved"><i class="bi bi-calendar-event me-1"></i>Next Follow Up: ${esc(new Date(nextFollowUp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))}</span></div>`
+                    : '';
+                const status = txt(item, ['status', 'Status']);
+                const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution', 'remarks', 'Remarks']);
+                const isHo = item.isRaisedByHo === true || item.IsRaisedByHo === true;
 
-    const isResolved = type === 'issues' && (
-        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
-    );
+                const isResolved = type === 'issues' && (
+                    ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+                );
 
-    const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
-    const hoTag = (type === 'issues' && isHo)
-        ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
-        : '';
-    const statusBadge = type === 'issues'
-        ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
-        : '';
+                const issueClass = type === 'issues' ? (isHo ? ' cm-issue-ho' : ' cm-issue-open') : '';
+                const hoTag = (type === 'issues' && isHo)
+                    ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+                    : '';
+                const statusBadge = type === 'issues'
+                    ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+                    : '';
 
-    let solutionBlock = '';
-    if (type === 'issues') {
-        if (solution) {
-            solutionBlock = `<div class="cm-issue-solution">
-                                <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
-                             </div>`;
-        } else {
-            solutionBlock = `<div class="cm-solution-row">
-                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
-                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
-                             </div>`;
-        }
-    }
+                let solutionBlock = '';
+                if (type === 'issues') {
+                    if (solution) {
+                        solutionBlock = `<div class="cm-issue-solution">
+                                        <i class="bi bi-check-circle-fill me-1"></i><strong>Resolution:</strong> ${esc(solution)}
+                                     </div>`;
+                    } else {
+                        solutionBlock = `<div class="cm-solution-row">
+                                        <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write resolution..." />
+                                        <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                                     </div>`;
+                    }
+                }
 
-   return `<div class="cm-log-item${issueClass}">
-            <div class="cm-log-meta">
-                <span>${hoTag}<i class="bi bi-clock"></i> ${esc(date ? new Date(date).toLocaleString() : '—')}</span>
-                <span>${esc(author)}${statusBadge}</span>
-            </div>
-            ${followUpBadge}
-            <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-            ${solutionBlock}
-        </div>`;
-}
+                return `<div class="cm-log-item${issueClass}">
+                    <div class="cm-log-meta">
+                        <span>${hoTag}<i class="bi bi-clock"></i> ${esc(date ? new Date(date).toLocaleString() : '—')}</span>
+                        <span>${esc(author)}${statusBadge}</span>
+                    </div>
+                    ${followUpBadge}
+                    <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                    ${solutionBlock}
+                </div>`;
+            }
 
             async function loadPanel(type, id) {
                 let containerId = 'cmRemarksList', url = E.remarksGet;
@@ -2638,9 +2796,9 @@ const followUpBadge = nextFollowUp
                 const container = document.getElementById(containerId);
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading activity...</div></div>';
                 try {
-                  const paramName = (type === 'remarks' || type === 'issues') ? 'accountId' : 'salesCallId';
-const sep = url.includes('?') ? '&' : '?';
-const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)), { type: 'GET', dataType: 'json' });
+                    const paramName = (type === 'remarks' || type === 'issues') ? 'accountId' : 'salesCallId';
+                    const sep = url.includes('?') ? '&' : '?';
+                    const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)), { type: 'GET', dataType: 'json' });
                     let items = Array.isArray(res) ? res : res.data || [];
                     container.innerHTML = items.length ? items.map(x => logHtml(x, type)).join('') : `<div class="cm-empty"><i class="bi bi-inbox" style="font-size:26px"></i><p class="mt-2 mb-0">No history found.</p></div>`;
                 } catch (e) { container.innerHTML = `<div class="cm-panel-error"><strong>Could not load.</strong><p class="mb-0 mt-2">Check server endpoint.</p></div>`; }
@@ -2651,58 +2809,58 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
                 let titleId = 'cmRemarksAccount', targetOff = 'cmRemarksSlider', inputId = 'cmRemarkText';
                 if (type === 'issues') { titleId = 'cmIssuesAccount'; targetOff = 'cmIssuesSlider'; inputId = 'cmIssueText'; }
                 if (type === 'followups') { titleId = 'cmFollowUpAccount'; targetOff = 'cmFollowUpSlider'; inputId = 'cmFollowUpText'; document.getElementById('cmFollowUpDate').value = ''; }
-                
+               
                 document.getElementById(titleId).textContent = `#${row.id} · ${row.accountName}`;
                 document.getElementById(inputId).value = '';
                 bootstrap.Offcanvas.getOrCreateInstance(document.getElementById(targetOff)).show();
                 loadPanel(type, id);
             }
 
-           async function savePanel(type) {
-    const id = state.panelCallId; if (id == null) return;
-    let textboxId = 'cmRemarkText', btnId = 'cmRemarkSubmit', url = E.remarkAdd, name = 'remark';
-    if (type === 'issues') { textboxId = 'cmIssueText'; btnId = 'cmIssueSubmit'; url = E.issueAdd; name = 'issue'; }
-    if (type === 'followups') { textboxId = 'cmFollowUpText'; btnId = 'cmFollowUpSubmit'; url = E.followUpAdd; name = 'followUpText'; }
+            async function savePanel(type) {
+                const id = state.panelCallId; if (id == null) return;
+                let textboxId = 'cmRemarkText', btnId = 'cmRemarkSubmit', url = E.remarkAdd, name = 'remark';
+                if (type === 'issues') { textboxId = 'cmIssueText'; btnId = 'cmIssueSubmit'; url = E.issueAdd; name = 'issue'; }
+                if (type === 'followups') { textboxId = 'cmFollowUpText'; btnId = 'cmFollowUpSubmit'; url = E.followUpAdd; name = 'followUpText'; }
 
-    const textbox = document.getElementById(textboxId);
-    const button = document.getElementById(btnId);
-    const text = textbox.value.trim();
+                const textbox = document.getElementById(textboxId);
+                const button = document.getElementById(btnId);
+                const text = textbox.value.trim();
 
-    if (!text) { textbox.focus(); return; }
-    button.disabled = true;
-    try {
-        if (type === 'followups') {
-    const fDate = document.getElementById('cmFollowUpDate').value;
-    const payload = {
-        moduleName: 'SalesCall',
-        salesCallId: Number(id),
-        followUpDate: fDate ? fDate : null,
-        remark: text
-    };
-            const res = await request(url, {
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(payload),
-                dataType: 'json'
-            });
-            if (res?.success === false) throw new Error(res.message || 'Server rejected the save.');
-        } else {
-            const data = { accountId: id, [name]: text };
-            if (antiforgery) data.__RequestVerificationToken = antiforgery;
-            const res = await request(url, { type: 'POST', data, dataType: 'json' });
-            if (res?.success === false) throw new Error(res.error || 'Server rejected the save.');
-        }
+                if (!text) { textbox.focus(); return; }
+                button.disabled = true;
+                try {
+                    if (type === 'followups') {
+                        const fDate = document.getElementById('cmFollowUpDate').value;
+                        const payload = {
+                            moduleName: 'SalesCall',
+                            salesCallId: Number(id),
+                            followUpDate: fDate ? fDate : null,
+                            remark: text
+                        };
+                        const res = await request(url, {
+                            type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(payload),
+                            dataType: 'json'
+                        });
+                        if (res?.success === false) throw new Error(res.message || 'Server rejected the save.');
+                    } else {
+                        const data = { accountId: id, [name]: text };
+                        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                        const res = await request(url, { type: 'POST', data, dataType: 'json' });
+                        if (res?.success === false) throw new Error(res.error || 'Server rejected the save.');
+                    }
 
-        textbox.value = '';
-        notify('Saved successfully.');
-        await loadPanel(type, id);
-        await loadRows(true);
-    } catch (e) {
-        notify('Could not save. Confirm endpoint.', true);
-    } finally {
-        button.disabled = false;
-    }
-}
+                    textbox.value = '';
+                    notify('Saved successfully.');
+                    await loadPanel(type, id);
+                    await loadRows(true);
+                } catch (e) {
+                    notify('Could not save. Confirm endpoint.', true);
+                } finally {
+                    button.disabled = false;
+                }
+            }
 
             // Event Bindings
             document.getElementById('cmTabs').addEventListener('click', e => { const tab = e.target.closest('[data-tab]'); if (tab) changeTab(tab.dataset.tab); });
@@ -2710,9 +2868,28 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
             document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
             document.getElementById('cmFilterScrim').addEventListener('click', () => openFilters(false));
             document.getElementById('cmFilterApply').addEventListener('click', () => { state.filter = readFilterUi(); updateFilterCount(); state.table?.draw(); if (window.matchMedia('(max-width:850px)').matches) openFilters(false); else notify('Filters applied.'); });
+
+            // 👇 PASTE THE SAVED FILTER BLOCK RIGHT HERE
+            const SAVED_FILTER_KEY = 'salescall_saved_filters_v1';
+
+            try {
+                const saved = JSON.parse(localStorage.getItem(SAVED_FILTER_KEY) || 'null');
+                if (saved && typeof saved === 'object') {
+                    state.filter = { ...state.filter, ...saved };
+                }
+            } catch { }
+
+            document.getElementById('cmSaveFilter').addEventListener('click', () => {
+                state.filter = readFilterUi();
+                localStorage.setItem(SAVED_FILTER_KEY, JSON.stringify(state.filter));
+                updateFilterCount();
+                state.table?.draw();
+                notify('Filters saved.');
+            });
+
             document.getElementById('cmFilterReset').addEventListener('click', clearFilter);
             document.getElementById('cmClearFilters').addEventListener('click', () => { clearFilter(); document.getElementById('cmLocalSearch').value = ''; state.table?.search('').draw(); });
-            
+           
             document.getElementById('cmFilterFind').addEventListener('input', e => {
                 const value = e.target.value.trim().toLowerCase();
                 document.querySelectorAll('.cm-filter-section').forEach(section => {
@@ -2726,14 +2903,14 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
             });
 
             document.getElementById('cmLocalSearch').addEventListener('input', e => { clearTimeout(searchTimer); const q = e.target.value; searchTimer = setTimeout(() => state.table?.search(q).draw(), 180); });
-            
+           
             document.getElementById('cmTableMode').addEventListener('click', () => setMode('table'));
             document.getElementById('cmCardMode').addEventListener('click', () => setMode('grid'));
             document.getElementById('cmViewListMenu').addEventListener('click', () => setMode('table'));
             document.getElementById('cmViewGridMenu').addEventListener('click', () => setMode('grid'));
             document.getElementById('cmViewSearchMenu').addEventListener('click', () => document.getElementById('cmSearchToggle').click());
             document.getElementById('cmViewReloadMenu').addEventListener('click', () => document.getElementById('cmReload').click());
-            
+           
             const cmInlineSearch = document.getElementById('cmInlineSearch');
             const cmSearchToggle = document.getElementById('cmSearchToggle');
             document.getElementById('cmSearchToggle').addEventListener('click', () => {
@@ -2742,7 +2919,7 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
                 cmSearchToggle.setAttribute('aria-expanded', String(open));
                 if (open) document.getElementById('cmLocalSearch').focus();
             });
-            
+           
             document.addEventListener('pointerdown', event => {
                 if (cmInlineSearch.classList.contains('is-open') && !cmInlineSearch.contains(event.target)) { cmInlineSearch.classList.remove('is-open'); cmSearchToggle.setAttribute('aria-expanded', 'false'); }
             });
@@ -2751,7 +2928,7 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
             document.getElementById('cmPagination').addEventListener('click', e => { const btn = e.target.closest('[data-pg]'); if (btn && !btn.disabled) state.table?.page(Number(btn.dataset.pg)).draw('page'); });
             document.getElementById('cmExportBtn').addEventListener('click', exportCsv);
             document.getElementById('cmReload').addEventListener('click', () => loadRows(true));
-            
+           
             document.getElementById('cmDeleteSelected').addEventListener('click', async function () {
                 const ids = [...state.selected].map(Number).filter(Number.isSafeInteger);
                 if (!ids.length) return;
@@ -2767,7 +2944,7 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
 
             root.addEventListener('change', e => { const input = e.target.closest('.cm-row-checkbox'); if (input) { const id = s(input.dataset.id); if (input.checked) state.selected.add(id); else state.selected.delete(id); document.querySelectorAll('.cm-row-checkbox').forEach(cb => { if (cb.dataset.id === id) cb.checked = input.checked; }); renderFooter(); } });
             $table.on('change', '#cmSelectPage', function () { for (const row of tableRowsOnPage()) { const id = s(row.id); if (this.checked) state.selected.add(id); else state.selected.delete(id); } renderFooter(); });
-            
+           
             $table.on('click', 'tbody tr', function (e) {
                 if ($(e.target).closest('a,button,input,label,select,textarea').length) return;
                 const record = state.table?.row(this).data(); if (record) window.location.assign(editUrl(record));
@@ -2793,35 +2970,35 @@ const res = await request(url + sep + paramName + '=' + encodeURIComponent(s(id)
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
             document.getElementById('cmFollowUpForm').addEventListener('submit', e => { e.preventDefault(); savePanel('followups'); });
             document.getElementById('cmIssuesList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-save-solution]');
-    if (!btn) return;
+                const btn = e.target.closest('[data-save-solution]');
+                if (!btn) return;
 
-    const issueId = btn.dataset.saveSolution;
-    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
-    const solution = input?.value.trim() || '';
+                const issueId = btn.dataset.saveSolution;
+                const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+                const solution = input?.value.trim() || '';
 
-    if (!solution) {
-        input?.focus();
-        return;
-    }
+                if (!solution) {
+                    input?.focus();
+                    return;
+                }
 
-    btn.disabled = true;
-    try {
-        const data = { issueId, solution };
-        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                btn.disabled = true;
+                try {
+                    const data = { issueId, solution };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
 
-        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
-        if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
+                    const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Could not save resolution.');
 
-        notify('Resolution saved.');
-        await loadPanel('issues', state.panelCallId);
-        await loadRows(true);
-    } catch (err) {
-        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
-        btn.disabled = false;
-    }
-});
-            
+                    notify('Resolution saved.');
+                    await loadPanel('issues', state.panelCallId);
+                    await loadRows(true);
+                } catch (err) {
+                    notify(s(err?.responseJSON?.message || err?.message || 'Failed to save resolution.'), true);
+                    btn.disabled = false;
+                }
+            });
+           
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!actionPopover.hidden) { closeActionPopover(true); return; } if (window.matchMedia('(max-width:850px)').matches && shell.classList.contains('filters-open')) openFilters(false); } });
 
             const mobileQuery = window.matchMedia('(max-width:850px)');

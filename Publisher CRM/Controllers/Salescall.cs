@@ -102,10 +102,20 @@ namespace Publisher_CRM.Controllers
     .GroupBy(i => i.SalesCallId!.Value)
     .ToDictionaryAsync(g => g.Key, g => g.Count());
 
-            var followUpCounts = await _context.Followups
-    .Where(f => f.SalesCallId != null)
-    .GroupBy(f => f.SalesCallId!.Value)
-    .ToDictionaryAsync(g => g.Key, g => g.Count());
+            var followUpRecords = await _context.Followups
+                .Where(f => f.SalesCallId != null)
+                .ToListAsync();
+
+            var followUpCounts = followUpRecords
+                .GroupBy(f => f.SalesCallId!.Value)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var latestFollowUpDates = followUpRecords
+                .Where(f => f.FollowUpDate != null)
+                .GroupBy(f => f.SalesCallId!.Value)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Id).First().FollowUpDate);
+
+
 
             var calls = callsData.Select(s =>
             {
@@ -114,6 +124,9 @@ namespace Publisher_CRM.Controllers
 
                 var teamUser = usersList.FirstOrDefault(u => !string.IsNullOrEmpty(s.TeamMember) && u.RecordId.Trim() == s.TeamMember.Trim());
                 string mappedTeamMember = teamUser != null ? $"{teamUser.FirstName} {teamUser.LastName}".Trim() : (s.TeamMember ?? "-");
+
+                var effectiveFollowUpDate = (latestFollowUpDates.TryGetValue(s.Id, out var latestFDate) ? latestFDate : null)
+                    ?? s.FollowUpDate;
 
                 // Inside GetSalesCallsList, update the return new { ... } block to this:
                 return new
@@ -231,16 +244,27 @@ namespace Publisher_CRM.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [FromForm] Salescall model,
-            int? EventId,
-            string? EnquiryDataJson,
-            List<string> SelectedCustomers,
-            List<string> SelectedContacts,
-            List<string> SelectedAssociates)
+              [FromForm] Salescall model,
+              int? EventId,
+              string? FollowUpsJson,
+              List<string> SelectedCallActions,
+              List<string> SelectedCustomers,
+              List<string> SelectedAssociates)
         {
-            model.AccountName = SelectedCustomers != null && SelectedCustomers.Any() ? string.Join(", ", SelectedCustomers) : null;
-            model.Contacts = SelectedContacts != null && SelectedContacts.Any() ? string.Join(", ", SelectedContacts) : null;
-            model.Associates = SelectedAssociates != null && SelectedAssociates.Any() ? string.Join(", ", SelectedAssociates) : null;
+            bool hasEnquiryAction = SelectedCallActions != null && SelectedCallActions.Contains("Enquiry");
+            bool hasOrderAction = SelectedCallActions != null && SelectedCallActions.Contains("Order");
+
+            model.CallSubType = SelectedCallActions != null && SelectedCallActions.Any()
+                ? string.Join(", ", SelectedCallActions)
+                : null;
+
+            model.AccountName = SelectedCustomers != null && SelectedCustomers.Any()
+                ? string.Join(", ", SelectedCustomers)
+                : null;
+
+            model.Associates = SelectedAssociates != null && SelectedAssociates.Any()
+                ? string.Join(", ", SelectedAssociates)
+                : null;
 
             if (model.CallType != "Physical" || !EventId.HasValue)
             {
@@ -250,14 +274,41 @@ namespace Publisher_CRM.Controllers
                 }
             }
 
+            if (!hasEnquiryAction && !hasOrderAction)
+            {
+                ModelState.AddModelError("CallSubType", "Please select at least one Call Action (Enquiry or Order).");
+            }
+
             string currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(model.Owner)) model.Owner = currentUserId;
             string safeOwner = model.Owner ?? "1";
+
+            // Parse multiple follow-ups from JSON
+            var followUpEntries = new List<FollowUpItemDto>();
+            if (!string.IsNullOrWhiteSpace(FollowUpsJson))
+            {
+                try
+                {
+                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                    followUpEntries = JsonSerializer.Deserialize<List<FollowUpItemDto>>(FollowUpsJson, options) ?? new List<FollowUpItemDto>();
+                }
+                catch { }
+            }
+
+            if (!model.FollowUpDate.HasValue && followUpEntries.Any(f => f.followUpDate.HasValue))
+            {
+                model.FollowUpDate = followUpEntries
+                    .Where(f => f.followUpDate.HasValue)
+                    .OrderBy(f => f.followUpDate!.Value)
+                    .Select(f => f.followUpDate)
+                    .FirstOrDefault();
+            }
 
             ModelState.Remove("UploadedFiles");
             ModelState.Remove("SalesCallName");
             ModelState.Remove("AccountName");
             ModelState.Remove("EnquiryItems");
+            ModelState.Remove("CallSubType");
 
             if (ModelState.IsValid)
             {
@@ -267,159 +318,86 @@ namespace Publisher_CRM.Controllers
                     model.SalesCallName = $"{accountLabel} - {DateTime.Now:yyyy-MM-dd HH:mm}";
                     model.EventId = EventId;
 
-                    if (model.CallSubType == "Order") model.HasOrder = true;
-                    if (model.CallSubType == "Complaint") model.IsComplaint = true;
-                    if (model.CallSubType == "Merchandising") model.MerchandisingCheck = true;
-                    if (model.CallSubType == "Enquiry") model.PotentialOrder = true;
-
-                    if (!model.HasOrder && !model.PotentialOrder) model.OrderType = null;
+                    model.HasOrder = hasOrderAction;
+                    model.PotentialOrder = hasEnquiryAction;
+                    model.OrderType = null;
                     if (!model.PotentialOrder) model.SampleRequired = false;
 
                     _context.Salescall.Add(model);
                     await _context.SaveChangesAsync();
 
-                    // A. ENQUIRY ITEMS
-                    if (model.CallSubType == "Enquiry" && !string.IsNullOrWhiteSpace(EnquiryDataJson))
+                    // Save all added Follow-Ups to Followups table
+                    if (followUpEntries.Any())
                     {
-                        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                        options.Converters.Add(new NumberToStringConverter());
-                        var enquiryItems = System.Text.Json.JsonSerializer.Deserialize<List<EnquiryPayloadDto>>(EnquiryDataJson, options);
-
-                        if (enquiryItems != null && enquiryItems.Any())
+                        foreach (var fu in followUpEntries)
                         {
-                            foreach (var item in enquiryItems)
-                            {
-                                if (item == null) continue;
-                                var newEnquiryItem = new SalesCallEnquiryItem
-                                {
-                                    SalesCallId = model.Id,
-                                    BrandName = item.brandName,
-                                    SeriesName = item.seriesName,
-                                    Title = item.title,
-                                    Isbn = item.isbn,
-                                    Category = item.category,
-                                    Quantity = (int)(item.enquiryDetails?.quantity ?? 1),
-                                    TargetPrice = item.enquiryDetails?.targetPrice ?? 0,
-                                    OfferedPrice = item.enquiryDetails?.offeredPrice ?? 0,
-                                    UnitCost = item.enquiryDetails?.unitCost ?? 0,
-                                    Specification = item.enquiryDetails?.specification,
-                                    InternalRemark = item.enquiryDetails?.internalRemark,
-                                    ExternalRemark = item.enquiryDetails?.externalRemark
-                                };
-                                _context.Set<SalesCallEnquiryItem>().Add(newEnquiryItem);
-                            }
-                            await _context.SaveChangesAsync();
-                        }
-                    }
+                            if (!fu.followUpDate.HasValue && string.IsNullOrWhiteSpace(fu.remark)) continue;
 
-                    // B. COMPLAINT
-                    if (model.CallSubType == "Complaint" && SelectedCustomers != null && SelectedCustomers.Any())
-                    {
-                        foreach (var customer in SelectedCustomers)
-                        {
-                            var newComplaint = new Complaints
+                            _context.Followups.Add(new Followup
                             {
-                                AccountName = customer,
-                                ComplaintsOwner = safeOwner,
-                                ComplaintRemark = model.Remarks,
-                                SalesCall = model.SalesCallName
-                            };
-                            _context.Set<Complaints>().Add(newComplaint);
+                                ModuleName = "SalesCall",
+                                SalesCallId = model.Id,
+                                FollowUpDate = fu.followUpDate,
+                                Remark = !string.IsNullOrWhiteSpace(fu.remark)
+                                    ? fu.remark.Trim()
+                                    : (model.Remarks?.Trim() ?? "Follow-up scheduled")
+                            });
                         }
                         await _context.SaveChangesAsync();
                     }
 
-                    // C. ORDER (Updated to new OrderManagementViewModel fields)
-                    if (model.CallSubType == "Order" && SelectedCustomers != null && SelectedCustomers.Any())
+                    // Create Open Orders if Order checkbox was checked
+                    if (hasOrderAction && SelectedCustomers != null && SelectedCustomers.Any())
                     {
+                        int index = 1;
                         foreach (var customer in SelectedCustomers)
                         {
-                            var newOrder = new OrderManagementViewModel
+                            _context.Set<OrderManagementViewModel>().Add(new OrderManagementViewModel
                             {
                                 RecordId = Guid.NewGuid().ToString(),
-                                OrderId = "ORD-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
-                                AccountNameId = customer,
+                                OrderId = $"ORD-{DateTime.Now:yyyyMMddHHmmss}-{index++}", // Unique Order No
+                                AccountNameId = customer.Trim(),                         // Customer
                                 SalesCallId = model.Id,
-                                OrderManagementOwnerId = safeOwner,
-                                Stage = "Open",
-                                TentativeDispatchDate = DateTime.Now.AddDays(7),
-                                OrderValue = 0m,
-                                Currency = "INR",
-                                OrderType = model.OrderType,
-                                CreatedTime = DateTime.Now,
+                                OrderManagementOwnerId = safeOwner,                      // Owner
+                                Stage = "Draft",                                         // Order Status = Draft
+                                CreatedTime = DateTime.Now,                              // Date and Time
                                 ModifiedTime = DateTime.Now
-                            };
-                            _context.Set<OrderManagementViewModel>().Add(newOrder);
+                            });
                         }
                         await _context.SaveChangesAsync();
                     }
 
-                    // D. ENQUIRY / LEAD (Updated to new LeadViewModel fields)
-                    if (model.PotentialOrder && SelectedCustomers != null && SelectedCustomers.Any())
+                    // Create Open Enquiries/Leads if Enquiry checkbox was checked
+                    if (hasEnquiryAction && SelectedCustomers != null && SelectedCustomers.Any())
                     {
-                        var ownerUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == safeOwner);
-                        bool isWholeSalesCall = ownerUser != null && ownerUser.SalesCallAssign == "Whole SalesCall";
-
-                        if (!isWholeSalesCall)
+                        int index = 1;
+                        foreach (var customer in SelectedCustomers)
                         {
-                            foreach (var customer in SelectedCustomers)
+                            string cleanCustomer = customer.Trim();
+
+                            var existingLead = await _context.Set<LeadViewModel>()
+                                .FirstOrDefaultAsync(l => l.AccountNameId == cleanCustomer && l.SalesCallId == model.Id);
+
+                            if (existingLead == null)
                             {
-                                var existingLead = await _context.Set<LeadViewModel>()
-                                    .FirstOrDefaultAsync(l => l.AccountNameId == customer && l.SalesCallId == model.Id);
-
-                                if (existingLead == null)
+                                _context.Set<LeadViewModel>().Add(new LeadViewModel
                                 {
-                                    var newLead = new LeadViewModel
-                                    {
-                                        RecordId = Guid.NewGuid().ToString(),
-                                        EnquiryId = "ENQ-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
-                                        AccountNameId = customer,
-                                        SalesCallId = model.Id,
-                                        LeadOwnerId = safeOwner,
-                                        Stage = "Open",
-                                        EnquiryType = "Sales Call",
-                                        Currency = "INR",
-                                        CreatedTime = DateTime.Now,
-                                        ModifiedTime = DateTime.Now
-                                    };
-                                    _context.Set<LeadViewModel>().Add(newLead);
-                                }
-                            }
-                            await _context.SaveChangesAsync();
-                        }
-                    }
-
-                    // E. MERCHANDISING
-                    if (model.CallSubType == "Merchandising" && model.UploadedFiles != null && model.UploadedFiles.Any())
-                    {
-                        if (!Directory.Exists(_uploadBasePath)) Directory.CreateDirectory(_uploadBasePath);
-
-                        foreach (var file in model.UploadedFiles)
-                        {
-                            if (file != null && file.Length > 0)
-                            {
-                                string uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
-                                string fullPhysicalPath = Path.Combine(_uploadBasePath, uniqueFileName);
-
-                                using (var stream = new FileStream(fullPhysicalPath, FileMode.Create))
-                                {
-                                    await file.CopyToAsync(stream);
-                                }
-
-                                var fileRecord = new Files
-                                {
-                                    ModuleName = "SalesCall",
-                                    RecordId = model.Id.ToString(),
-                                    FileName = file.FileName,
-                                    FilePath = fullPhysicalPath
-                                };
-                                _context.File.Add(fileRecord);
+                                    RecordId = Guid.NewGuid().ToString(),
+                                    EnquiryId = $"ENQ-{DateTime.Now:yyyyMMddHHmmss}-{index++}",
+                                    AccountNameId = cleanCustomer,                       // Customer
+                                    SalesCallId = model.Id,
+                                    LeadOwnerId = safeOwner,                             // Owner
+                                    Stage = "Draft",                                     // Status = Draft
+                                    CreatedTime = DateTime.Now,                          // Created Date and Time
+                                    ModifiedTime = DateTime.Now
+                                });
                             }
                         }
                         await _context.SaveChangesAsync();
                     }
 
-                    // EVENT
+
+                    // Update Event count if Physical Event linked
                     if (EventId.HasValue && model.CallType == "Physical")
                     {
                         var existingEvent = await _context.EventMaster.FindAsync(EventId.Value);
@@ -443,11 +421,17 @@ namespace Publisher_CRM.Controllers
 
             var usersFromDbList = _context.Users.Where(u => !string.IsNullOrEmpty(u.RecordId)).ToList();
             ViewBag.OwnerList = usersFromDbList.Select(u => new SelectListItem { Value = u.RecordId.Trim(), Text = $"{u.FirstName} {u.LastName}".Trim() }).ToList();
-            ViewBag.Users = usersFromDbList.Select(u => new SelectListItem { Text = $"{u.FirstName} {u.LastName}".Trim(), Value = u.RecordId.Trim() }).ToList();
+            ViewBag.Users = ViewBag.OwnerList;
             ViewBag.Accounts = _context.Account.Select(a => a.AccountName).ToList();
             ViewBag.Events = _context.EventMaster.Select(e => new SelectListItem { Text = e.EventName, Value = e.Id.ToString() }).ToList();
 
             return View(model);
+        }
+
+        public class FollowUpItemDto
+        {
+            public DateTime? followUpDate { get; set; }
+            public string? remark { get; set; }
         }
 
         // ==========================================
@@ -511,25 +495,52 @@ namespace Publisher_CRM.Controllers
             ViewBag.SavedEnquiriesJson = JsonSerializer.Serialize(savedEnquiries);
             ViewBag.Attachments = await _context.File.Where(f => f.ModuleName == "SalesCall" && f.RecordId == salesCall.Id.ToString()).ToListAsync();
 
+            var followUpHistory = await _context.Followups
+                .Where(f => f.SalesCallId == salesCall.Id)
+                .OrderByDescending(f => f.Id)
+                .ToListAsync();
+
+            ViewBag.FollowUpHistory = followUpHistory;
+
+            var latestFollowUp = followUpHistory.FirstOrDefault();
+            if (latestFollowUp != null)
+            {
+                if (!salesCall.FollowUpDate.HasValue)
+                    salesCall.FollowUpDate = latestFollowUp.FollowUpDate;
+
+                ViewBag.LatestFollowUpRemark = latestFollowUp.Remark;
+            }
+
             return View(salesCall);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-            int id,
-            [FromForm] Salescall model,
-            int? EventId,
-            string? EnquiryDataJson,
-            List<string> SelectedCustomers,
-            List<string> SelectedContacts,
-            List<string> SelectedAssociates)
+              int id,
+              [FromForm] Salescall model,
+              int? EventId,
+              string? FollowUpsJson,
+              List<string> SelectedCallActions,
+              List<string> SelectedCustomers,
+              List<string> SelectedAssociates)
         {
             if (model == null || id != model.Id) return NotFound();
 
-            model.AccountName = SelectedCustomers != null && SelectedCustomers.Any() ? string.Join(", ", SelectedCustomers) : null;
-            model.Contacts = SelectedContacts != null && SelectedContacts.Any() ? string.Join(", ", SelectedContacts) : null;
-            model.Associates = SelectedAssociates != null && SelectedAssociates.Any() ? string.Join(", ", SelectedAssociates) : null;
+            bool hasEnquiryAction = SelectedCallActions != null && SelectedCallActions.Contains("Enquiry");
+            bool hasOrderAction = SelectedCallActions != null && SelectedCallActions.Contains("Order");
+
+            model.CallSubType = SelectedCallActions != null && SelectedCallActions.Any()
+                ? string.Join(", ", SelectedCallActions)
+                : null;
+
+            model.AccountName = SelectedCustomers != null && SelectedCustomers.Any()
+                ? string.Join(", ", SelectedCustomers)
+                : null;
+
+            model.Associates = SelectedAssociates != null && SelectedAssociates.Any()
+                ? string.Join(", ", SelectedAssociates)
+                : null;
 
             if (model.CallType != "Physical" || !EventId.HasValue)
             {
@@ -539,121 +550,113 @@ namespace Publisher_CRM.Controllers
                 }
             }
 
+            if (!hasEnquiryAction && !hasOrderAction)
+            {
+                ModelState.AddModelError("CallSubType", "Please select at least one Call Action (Enquiry or Order).");
+            }
+
             string currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(model.Owner)) model.Owner = currentUserId;
             string safeOwner = model.Owner ?? "1";
+
+            var followUpEntries = new List<FollowUpItemDto>();
+            if (!string.IsNullOrWhiteSpace(FollowUpsJson))
+            {
+                try
+                {
+                    var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                    followUpEntries = JsonSerializer.Deserialize<List<FollowUpItemDto>>(FollowUpsJson, options) ?? new List<FollowUpItemDto>();
+                }
+                catch { }
+            }
 
             ModelState.Remove("UploadedFiles");
             ModelState.Remove("SalesCallName");
             ModelState.Remove("AccountName");
             ModelState.Remove("EnquiryItems");
+            ModelState.Remove("CallSubType");
 
             if (ModelState.IsValid)
             {
                 try
                 {
-                    model.EventId = EventId;
+                    var existingCall = await _context.Salescall.FindAsync(id);
+                    if (existingCall == null) return NotFound();
 
-                    if (model.CallSubType == "Order") model.HasOrder = true;
-                    if (model.CallSubType == "Complaint") model.IsComplaint = true;
-                    if (model.CallSubType == "Merchandising") model.MerchandisingCheck = true;
-                    if (model.CallSubType == "Enquiry") model.PotentialOrder = true;
+                    existingCall.CallDateTime = model.CallDateTime;
+                    existingCall.CallType = model.CallType;
+                    existingCall.CallSubType = model.CallSubType;
+                    existingCall.EventId = EventId;
+                    existingCall.Owner = safeOwner;
+                    existingCall.Associates = model.Associates;
+                    existingCall.AccountName = model.AccountName;
+                    existingCall.Remarks = model.Remarks?.Trim();
+                    existingCall.HasOrder = hasOrderAction;
+                    existingCall.PotentialOrder = hasEnquiryAction;
+                    existingCall.OrderType = null;
 
-                    if (!model.HasOrder && !model.PotentialOrder) model.OrderType = null;
-                    if (!model.PotentialOrder) model.SampleRequired = false;
-
-                    _context.Update(model);
-                    await _context.SaveChangesAsync();
-
-                    // Update Enquiries
-                    if (model.CallSubType == "Enquiry" && !string.IsNullOrWhiteSpace(EnquiryDataJson))
+                    if (followUpEntries.Any(f => f.followUpDate.HasValue))
                     {
-                        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-                        options.Converters.Add(new NumberToStringConverter());
-                        var enquiryItems = System.Text.Json.JsonSerializer.Deserialize<List<EnquiryPayloadDto>>(EnquiryDataJson, options);
-
-                        if (enquiryItems != null)
-                        {
-                            var existingItems = _context.Set<SalesCallEnquiryItem>().Where(e => e.SalesCallId == model.Id);
-                            _context.Set<SalesCallEnquiryItem>().RemoveRange(existingItems);
-
-                            foreach (var item in enquiryItems)
-                            {
-                                if (item == null) continue;
-                                var newEnquiryItem = new SalesCallEnquiryItem
-                                {
-                                    SalesCallId = model.Id,
-                                    BrandName = item.brandName,
-                                    SeriesName = item.seriesName,
-                                    Title = item.title,
-                                    Isbn = item.isbn,
-                                    Category = item.category,
-                                    Quantity = (int)(item.enquiryDetails?.quantity ?? 1),
-                                    TargetPrice = item.enquiryDetails?.targetPrice ?? 0,
-                                    OfferedPrice = item.enquiryDetails?.offeredPrice ?? 0,
-                                    UnitCost = item.enquiryDetails?.unitCost ?? 0,
-                                    Specification = item.enquiryDetails?.specification,
-                                    InternalRemark = item.enquiryDetails?.internalRemark,
-                                    ExternalRemark = item.enquiryDetails?.externalRemark
-                                };
-                                _context.Set<SalesCallEnquiryItem>().Add(newEnquiryItem);
-                            }
-                            await _context.SaveChangesAsync();
-                        }
+                        existingCall.FollowUpDate = followUpEntries
+                            .Where(f => f.followUpDate.HasValue)
+                            .OrderByDescending(f => f.followUpDate!.Value)
+                            .Select(f => f.followUpDate)
+                            .FirstOrDefault();
                     }
 
-                    // Complaints
-                    if (model.CallSubType == "Complaint" && SelectedCustomers != null && SelectedCustomers.Any())
+                    await _context.SaveChangesAsync();
+
+                    // Insert all newly added Follow-Ups into Followups table
+                    if (followUpEntries.Any())
                     {
-                        foreach (var customer in SelectedCustomers)
+                        foreach (var fu in followUpEntries)
                         {
-                            var existing = await _context.Set<Complaints>().FirstOrDefaultAsync(c => c.AccountName == customer && c.SalesCall == model.SalesCallName);
-                            if (existing == null)
+                            if (!fu.followUpDate.HasValue && string.IsNullOrWhiteSpace(fu.remark)) continue;
+
+                            _context.Followups.Add(new Followup
                             {
-                                var newComplaint = new Complaints
-                                {
-                                    AccountName = customer,
-                                    ComplaintsOwner = safeOwner,
-                                    ComplaintRemark = model.Remarks,
-                                    SalesCall = model.SalesCallName
-                                };
-                                _context.Set<Complaints>().Add(newComplaint);
-                            }
+                                ModuleName = "SalesCall",
+                                SalesCallId = existingCall.Id,
+                                FollowUpDate = fu.followUpDate,
+                                Remark = !string.IsNullOrWhiteSpace(fu.remark)
+                                    ? fu.remark.Trim()
+                                    : (existingCall.Remarks ?? "Follow-up scheduled")
+                            });
                         }
                         await _context.SaveChangesAsync();
                     }
 
-                    // Orders
-                    if (model.CallSubType == "Order" && SelectedCustomers != null && SelectedCustomers.Any())
+                    // Create Open Orders if Order checkbox is selected
+                    if (hasOrderAction && SelectedCustomers != null && SelectedCustomers.Any())
                     {
                         foreach (var customer in SelectedCustomers)
                         {
-                            var existing = await _context.Set<OrderManagementViewModel>().FirstOrDefaultAsync(o => o.AccountNameId == customer && o.SalesCallId == model.Id);
+                            var existing = await _context.Set<OrderManagementViewModel>()
+                                .FirstOrDefaultAsync(o => o.AccountNameId == customer && o.SalesCallId == existingCall.Id);
+
                             if (existing == null)
                             {
-                                var newOrder = new OrderManagementViewModel
+                                _context.Set<OrderManagementViewModel>().Add(new OrderManagementViewModel
                                 {
                                     RecordId = Guid.NewGuid().ToString(),
                                     OrderId = "ORD-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
                                     AccountNameId = customer,
-                                    SalesCallId = model.Id,
+                                    SalesCallId = existingCall.Id,
                                     OrderManagementOwnerId = safeOwner,
                                     Stage = "Open",
                                     TentativeDispatchDate = DateTime.Now.AddDays(7),
                                     OrderValue = 0m,
                                     Currency = "INR",
-                                    OrderType = model.OrderType,
                                     CreatedTime = DateTime.Now,
                                     ModifiedTime = DateTime.Now
-                                };
-                                _context.Set<OrderManagementViewModel>().Add(newOrder);
+                                });
                             }
                         }
                         await _context.SaveChangesAsync();
                     }
 
-                    // Lead Integration
-                    if (model.PotentialOrder && SelectedCustomers != null && SelectedCustomers.Any())
+                    // Create Open Enquiries/Leads if Enquiry checkbox is selected
+                    if (hasEnquiryAction && SelectedCustomers != null && SelectedCustomers.Any())
                     {
                         var ownerUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == safeOwner);
                         bool isWholeSalesCall = ownerUser != null && ownerUser.SalesCallAssign == "Whole SalesCall";
@@ -662,56 +665,28 @@ namespace Publisher_CRM.Controllers
                         {
                             foreach (var customer in SelectedCustomers)
                             {
-                                var existingLead = await _context.Set<LeadViewModel>().FirstOrDefaultAsync(l => l.AccountNameId == customer && l.SalesCallId == model.Id);
+                                var existingLead = await _context.Set<LeadViewModel>()
+                                    .FirstOrDefaultAsync(l => l.AccountNameId == customer && l.SalesCallId == existingCall.Id);
+
                                 if (existingLead == null)
                                 {
-                                    var newLead = new LeadViewModel
+                                    _context.Set<LeadViewModel>().Add(new LeadViewModel
                                     {
                                         RecordId = Guid.NewGuid().ToString(),
                                         EnquiryId = "ENQ-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
                                         AccountNameId = customer,
-                                        SalesCallId = model.Id,
+                                        SalesCallId = existingCall.Id,
                                         LeadOwnerId = safeOwner,
                                         Stage = "Open",
                                         EnquiryType = "Sales Call",
                                         Currency = "INR",
                                         CreatedTime = DateTime.Now,
                                         ModifiedTime = DateTime.Now
-                                    };
-                                    _context.Set<LeadViewModel>().Add(newLead);
+                                    });
                                 }
                             }
                             await _context.SaveChangesAsync();
                         }
-                    }
-
-                    // Merchandising
-                    if (model.CallSubType == "Merchandising" && model.UploadedFiles != null && model.UploadedFiles.Any())
-                    {
-                        if (!Directory.Exists(_uploadBasePath)) Directory.CreateDirectory(_uploadBasePath);
-                        foreach (var file in model.UploadedFiles)
-                        {
-                            if (file != null && file.Length > 0)
-                            {
-                                string uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
-                                string fullPhysicalPath = Path.Combine(_uploadBasePath, uniqueFileName);
-
-                                using (var stream = new FileStream(fullPhysicalPath, FileMode.Create))
-                                {
-                                    await file.CopyToAsync(stream);
-                                }
-
-                                var fileRecord = new Files
-                                {
-                                    ModuleName = "SalesCall",
-                                    RecordId = model.Id.ToString(),
-                                    FileName = file.FileName,
-                                    FilePath = fullPhysicalPath
-                                };
-                                _context.File.Add(fileRecord);
-                            }
-                        }
-                        await _context.SaveChangesAsync();
                     }
 
                     TempData["SuccessMessage"] = "Sales Call updated successfully!";
@@ -723,14 +698,12 @@ namespace Publisher_CRM.Controllers
                 }
             }
 
-            var usersFromDbList = _context.Users.Where(u => !string.IsNullOrEmpty(u.RecordId)).ToList();
+            var usersFromDbList = _context.Users.Where(u => !string.IsNullOrEmpty(u.RecordId)).OrderBy(u => u.FirstName).ToList();
             ViewBag.OwnerList = usersFromDbList.Select(u => new SelectListItem { Value = u.RecordId.Trim(), Text = $"{u.FirstName} {u.LastName}".Trim() }).ToList();
-            ViewBag.Users = usersFromDbList.Select(u => new SelectListItem { Text = $"{u.FirstName} {u.LastName}".Trim(), Value = u.RecordId.Trim() }).ToList();
-            ViewBag.Accounts = _context.Account.Select(a => a.AccountName).ToList();
+            ViewBag.Users = ViewBag.OwnerList;
+            ViewBag.Accounts = _context.Account.Where(a => !string.IsNullOrEmpty(a.AccountName)).Select(a => a.AccountName.Trim()).Distinct().OrderBy(a => a).ToList();
             ViewBag.Events = _context.EventMaster.Select(e => new SelectListItem { Text = e.EventName, Value = e.Id.ToString() }).ToList();
-
-            ViewBag.SavedEnquiriesJson = "[]";
-            ViewBag.Attachments = await _context.File.Where(f => f.ModuleName == "SalesCall" && f.RecordId == model.Id.ToString()).ToListAsync();
+            ViewBag.FollowUpHistory = await _context.Followups.Where(f => f.SalesCallId == model.Id).OrderByDescending(f => f.Id).ToListAsync();
 
             return View(model);
         }
