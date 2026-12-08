@@ -247,6 +247,7 @@ namespace Publisher_CRM.Controllers
               [FromForm] Salescall model,
               int? EventId,
               string? FollowUpsJson,
+              string? RemarksJson,
               List<string> SelectedCallActions,
               List<string> SelectedCustomers,
               List<string> SelectedAssociates)
@@ -295,6 +296,27 @@ namespace Publisher_CRM.Controllers
                 catch { }
             }
 
+            // 👇 PASTE YOUR REMARK PARSING BLOCK RIGHT HERE
+            var remarkEntries = new List<string>();
+            if (!string.IsNullOrWhiteSpace(RemarksJson))
+            {
+                try
+                {
+                    remarkEntries = JsonSerializer.Deserialize<List<string>>(RemarksJson) ?? new List<string>();
+                    remarkEntries = remarkEntries.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList();
+                }
+                catch { }
+            }
+            if (!remarkEntries.Any() && !string.IsNullOrWhiteSpace(model.Remarks))
+            {
+                remarkEntries.Add(model.Remarks.Trim());
+            }
+            if (remarkEntries.Any())
+            {
+                model.Remarks = string.Join(" | ", remarkEntries);
+            }
+            // 👆 END OF BLOCK
+
             if (!model.FollowUpDate.HasValue && followUpEntries.Any(f => f.followUpDate.HasValue))
             {
                 model.FollowUpDate = followUpEntries
@@ -325,6 +347,47 @@ namespace Publisher_CRM.Controllers
 
                     _context.Salescall.Add(model);
                     await _context.SaveChangesAsync();
+
+                    // 👇 PASTE YOUR REMARK SAVE BLOCK RIGHT HERE
+                    if (remarkEntries.Any())
+                    {
+                        var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == currentUserId);
+                        string createdByName = currentUser != null
+                            ? $"{currentUser.FirstName} {currentUser.LastName}".Trim()
+                            : (User.Identity?.Name ?? "System");
+
+                        foreach (var remarkText in remarkEntries)
+                        {
+                            _context.Remarks.Add(new Remark
+                            {
+                                SalesCallId = model.Id, // Automatically sets ModuleName = "Sales Call"
+                                Remarks = remarkText,
+                                CreatedAt = DateTime.Now,
+                                CreatedBy = createdByName
+                            });
+                        }
+                        await _context.SaveChangesAsync();
+                    }
+
+                    // Save Remark into the Remarks table using the Remark model
+                    if (!string.IsNullOrWhiteSpace(model.Remarks))
+                    {
+                        var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == currentUserId);
+                        string createdByName = currentUser != null
+                            ? $"{currentUser.FirstName} {currentUser.LastName}".Trim()
+                            : (User.Identity?.Name ?? "System");
+
+                        _context.Remarks.Add(new Remark
+                        {
+                            SalesCallId = model.Id, // Automatically sets ModuleName = "Sales Call"
+                            Remarks = model.Remarks.Trim(),
+                            CreatedAt = DateTime.Now,
+                            CreatedBy = createdByName
+                        });
+                        await _context.SaveChangesAsync();
+                    }
+
+
 
                     // Save all added Follow-Ups to Followups table
                     if (followUpEntries.Any())
@@ -502,6 +565,11 @@ namespace Publisher_CRM.Controllers
 
             ViewBag.FollowUpHistory = followUpHistory;
 
+            ViewBag.RemarkHistory = await _context.Remarks
+    .Where(r => r.SalesCallId == salesCall.Id)
+    .OrderByDescending(r => r.Id)
+    .ToListAsync();
+
             var latestFollowUp = followUpHistory.FirstOrDefault();
             if (latestFollowUp != null)
             {
@@ -521,6 +589,7 @@ namespace Publisher_CRM.Controllers
               [FromForm] Salescall model,
               int? EventId,
               string? FollowUpsJson,
+              string? RemarksJson, // 👈 ADD THIS
               List<string> SelectedCallActions,
               List<string> SelectedCustomers,
               List<string> SelectedAssociates)
@@ -570,6 +639,17 @@ namespace Publisher_CRM.Controllers
                 catch { }
             }
 
+            var remarkEntries = new List<string>();
+            if (!string.IsNullOrWhiteSpace(RemarksJson))
+            {
+                try
+                {
+                    remarkEntries = JsonSerializer.Deserialize<List<string>>(RemarksJson) ?? new List<string>();
+                    remarkEntries = remarkEntries.Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).ToList();
+                }
+                catch { }
+            }
+
             ModelState.Remove("UploadedFiles");
             ModelState.Remove("SalesCallName");
             ModelState.Remove("AccountName");
@@ -605,6 +685,27 @@ namespace Publisher_CRM.Controllers
                     }
 
                     await _context.SaveChangesAsync();
+
+                    // 👇 PASTE YOUR REMARK INSERT BLOCK RIGHT HERE
+                    if (remarkEntries.Any())
+                    {
+                        var currentUser = await _context.Users.FirstOrDefaultAsync(u => u.RecordId == currentUserId);
+                        string createdByName = currentUser != null
+                            ? $"{currentUser.FirstName} {currentUser.LastName}".Trim()
+                            : (User.Identity?.Name ?? "System");
+
+                        foreach (var remarkText in remarkEntries)
+                        {
+                            _context.Remarks.Add(new Remark
+                            {
+                                SalesCallId = existingCall.Id, // Automatically sets ModuleName = "Sales Call"
+                                Remarks = remarkText,
+                                CreatedAt = DateTime.Now,
+                                CreatedBy = createdByName
+                            });
+                        }
+                        await _context.SaveChangesAsync();
+                    }
 
                     // Insert all newly added Follow-Ups into Followups table
                     if (followUpEntries.Any())
