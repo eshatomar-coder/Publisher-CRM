@@ -1,65 +1,17 @@
-﻿@using System.Text.Json
-@{
+﻿@{
     ViewData["Title"] = "Beat Plans";
-
-    // MOCK DATA: Replace with actual Model mapping from your controller
-    // Daily Plan Data
-    var dailyPlanJson = JsonSerializer.Serialize(new[] {
-        new {
-            id = 1,
-            dateTime = "2026-11-21 10:30",
-            customerName = "Brainbees Solutions Ltd",
-            city = "New Delhi",
-            contactName = "Anish Kohli",
-            lastSalesCallDate = "2026-11-10",
-            lastOrderValue = 15000,
-            lastOrderDate = "2026-10-25",
-            source = "Direct"
-        },
-        new {
-            id = 2,
-            dateTime = "2026-11-21 14:00",
-            customerName = "Monkey Tales",
-            city = "Noida",
-            contactName = "Sanjeev Srivastava",
-            lastSalesCallDate = "2026-11-15",
-            lastOrderValue = 5000,
-            lastOrderDate = "2026-11-01",
-            source = "Referral"
-        }
-    });
-
-    // Monthly Plan Data
-    var monthlyPlanJson = JsonSerializer.Serialize(new[] {
-        new {
-            id = 101,
-            month = "November 2026",
-            date = "2026-11-21",
-            zone = "Delhi North East",
-            noOfCustomers = 5,
-            customersList = new[] { "Brainbees Solutions Ltd", "Monkey Tales", "Maa Kali International" },
-            noOfSalesCalls = 12,
-            city = "New Delhi"
-        },
-        new {
-            id = 102,
-            month = "November 2026",
-            date = "2026-11-22",
-            zone = "Noida Central",
-            noOfCustomers = 3,
-            customersList = new[] { "Indian Retail Hospitality", "Deerika" },
-            noOfSalesCalls = 8,
-            city = "Noida"
-        }
-    });
+    var planRowsJson = ViewBag.PlanRowsJson as string ?? "[]";
+    var routeCatalogJson = ViewBag.RouteCatalogJson as string ?? "[]";
+    var todayIso = ViewBag.TodayIso as string ?? DateTime.Today.ToString("yyyy-MM-dd");
+    var currentUserId = ViewBag.CurrentUserId as string ?? "";
 }
 
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
 
 <style>
-    /* SalesONE / Account / Index: Consolidated Single-Topbar Layout */
+    /* SalesONE / BeatRoute / Plan: Consolidated Single-Topbar Layout */
     .cm-page {
-        --cm-blue: #0754f8;
+        --cm-blue: #1a56f0;
         --cm-ink: #10224d;
         --cm-muted: #7380a0;
         --cm-line: #e4eafb;
@@ -72,10 +24,11 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 12px 16px 12px;
+        padding: 10px 14px 12px;
         color: var(--cm-ink);
         font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-        background: radial-gradient(ellipse 46% 22% at 49% 4%, #ebf0ff, transparent 100%), #f5f7ff;
+        background: #eef3fc;
+        -webkit-font-smoothing: antialiased;
     }
 
         .cm-page *, .cm-page *::before, .cm-page *::after {
@@ -100,7 +53,7 @@
         display: none !important;
     }
 
-    .cm-visually-hidden, .cm-caption.visually-hidden {
+    .cm-visually-hidden {
         position: absolute !important;
         width: 1px !important;
         height: 1px !important;
@@ -120,13 +73,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0;
-        min-height: 54px;
-        padding: 6px 12px;
+        min-height: 50px;
+        padding: 5px 14px;
         background: #fff;
-        border: 1px solid #e6ecfa;
-        border-radius: 14px;
-        box-shadow: 0 3px 14px rgba(24, 56, 130, .05);
+        border: 1px solid #e4eaf6;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
         overflow: visible;
     }
 
@@ -137,32 +89,32 @@
         gap: 6px;
         padding-right: 14px;
         margin-right: 14px;
-        border-right: 1px solid #ebeffb;
+        border-right: 1px solid #e6ebf5;
     }
 
     .cm-btn {
-        min-height: 36px;
+        min-height: 34px;
         border: 1px solid #e4ebfc;
         background: #fff;
-        color: #152b57;
-        border-radius: 10px;
-        padding: 6px 11px;
-        font-size: 12px;
-        font-weight: 700;
+        color: #1e293b;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12.6px;
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
+        gap: 6px;
         text-decoration: none !important;
-        transition: background .16s, border-color .16s, box-shadow .16s, color .16s;
+        transition: background .15s, border-color .15s, color .15s;
         white-space: nowrap;
         line-height: 1.1;
     }
 
         .cm-btn:hover {
-            background: #f2f6ff;
+            background: #f1f5ff;
             border-color: #c7d8ff;
-            color: #0754f8;
+            color: #1d4ed8;
         }
 
         .cm-btn[disabled] {
@@ -176,49 +128,47 @@
             margin-left: -1px;
         }
 
-    .cm-filter-trigger {
-        background: #eef3ff;
-        border-color: #dde7ff;
+    .cm-toolbar .cm-btn {
+        border-color: transparent;
+        background: transparent;
     }
 
-    .cm-btn-quiet {
-        background: #f5f7ff;
-        border-color: #e7edfc;
-    }
-
-    .cm-btn-primary {
-        color: #fff !important;
-        border-color: #0754f8;
-        background: #0754f8;
-        padding: 7px 14px;
-        min-height: 37px;
-        box-shadow: 0 4px 12px rgba(7, 84, 248, .22);
-    }
-
-        .cm-btn-primary:hover {
-            background: #0040dd;
-            border-color: #0040dd;
-            color: #fff !important;
+        .cm-toolbar .cm-btn:hover {
+            background: #f1f5ff;
+            border-color: transparent;
+            color: #1d4ed8;
         }
 
-    .cm-btn-danger {
-        border-color: #ffcad1;
-        background: #fff0f2;
-        color: #ad2a41;
+    .cm-toolbar .cm-filter-trigger {
+        background: #f1f5fe;
+        border-color: #e4ecfc;
+        padding: 6px 11px;
+        font-weight: 700;
     }
 
-        .cm-btn-danger:hover {
-            border-color: #ee9faa;
-            background: #ffe2e7;
-            color: #9e1730;
+    .cm-btn-primary, .cm-toolbar .cm-btn-primary {
+        background: #1a56f0 !important;
+        border-color: #1a56f0 !important;
+        color: #fff !important;
+        padding: 7px 14px;
+        min-height: 36px;
+        border-radius: 9px;
+        font-weight: 600;
+        box-shadow: 0 3px 10px rgba(26, 86, 240, .24);
+    }
+
+        .cm-btn-primary:hover, .cm-toolbar .cm-btn-primary:hover {
+            background: #1446cc !important;
+            border-color: #1446cc !important;
+            color: #fff !important;
         }
 
     .cm-count {
         border-radius: 999px;
-        background: #0754f8;
+        background: #1d4ed8;
         color: #fff;
-        font-size: 10px;
-        font-weight: 800;
+        font-size: 10.5px;
+        font-weight: 700;
         padding: 2px 6px;
         min-width: 19px;
         text-align: center;
@@ -226,12 +176,12 @@
     }
 
     .cm-clear {
-        padding: 6px 5px;
+        padding: 6px 6px;
         background: transparent;
         border: 0;
-        color: #0754f8;
-        font-size: 12px;
-        font-weight: 750;
+        color: #1d4ed8;
+        font-size: 12.6px;
+        font-weight: 600;
         white-space: nowrap;
     }
 
@@ -239,13 +189,20 @@
             text-decoration: underline;
         }
 
-    /* Tabs inside single top bar */
+    .cm-toolbar-tabs-wrapper {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
     .cm-tabs {
         flex: 1 1 auto;
         min-width: 0;
         display: flex;
         align-items: center;
-        gap: 16px;
+        gap: 20px;
         overflow-x: auto;
         scrollbar-width: none;
     }
@@ -261,52 +218,51 @@
         justify-content: center;
         gap: 7px;
         height: 40px;
-        padding: 0 4px;
-        color: #50628d;
+        padding: 0 2px;
+        color: #475569;
         background: transparent;
         border: 0;
         border-bottom: 2.5px solid transparent;
-        font-size: 12.5px;
-        font-weight: 700;
+        font-size: 13px;
+        font-weight: 600;
         white-space: nowrap;
         transition: color .15s, border-color .15s;
     }
 
         .cm-tab:hover {
-            color: #0754f8;
+            color: #1a56f0;
         }
 
         .cm-tab.active {
-            color: #0754f8;
-            border-bottom-color: #0754f8;
-            font-weight: 800;
+            color: #1a56f0;
+            border-bottom-color: #1a56f0;
+            font-weight: 700;
         }
 
     .cm-tab-count {
-        background: #eaeffb;
-        color: #4a5d87;
+        background: #eef2fa;
+        color: #475569;
         padding: 2px 7px;
         border-radius: 999px;
-        font-size: 10px;
-        font-weight: 800;
+        font-size: 10.5px;
+        font-weight: 700;
         line-height: 1.3;
     }
 
     .cm-tab.active .cm-tab-count {
-        background: #0754f8;
+        background: #1a56f0;
         color: #fff;
     }
 
-    /* Right action buttons inside single top bar */
     .cm-toolbar-end {
         flex: 0 0 auto;
         position: relative;
         display: flex;
         align-items: center;
-        gap: 7px;
-        padding-left: 14px;
+        gap: 4px;
+        padding-left: 12px;
         margin-left: 12px;
-        border-left: 1px solid #ebeffb;
+        border-left: 1px solid #e6ebf5;
     }
 
     .cm-hero-dropdown {
@@ -339,11 +295,10 @@
     }
 
         .cm-view-dropdown .dropdown-item:hover {
-            color: #0754f8;
+            color: #1a56f0;
             background: #f1f5ff;
         }
 
-    /* Floating search box triggered from View -> Search customers */
     .cm-inline-search {
         position: static;
     }
@@ -405,16 +360,16 @@
     }
 
     .cm-filters {
-        flex: 0 0 242px;
-        width: 242px;
+        flex: 0 0 248px;
+        width: 248px;
         height: 100%;
         min-height: 0;
         display: flex;
         flex-direction: column;
         background: #fff;
-        border: 1px solid #e5ebfb;
-        border-radius: 14px;
-        box-shadow: 0 4px 14px rgba(25, 57, 132, .05);
+        border: 1px solid #e4eaf6;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04);
         overflow: hidden;
     }
 
@@ -451,12 +406,12 @@
         display: flex;
         align-items: center;
         gap: 9px;
-        margin: 10px 13px 6px;
-        padding: 8px 10px;
-        border: 1px solid #e7edfb;
-        border-radius: 10px;
-        background: #f8faff;
-        color: #7082ad;
+        margin: 4px 14px 4px;
+        padding: 10px 2px 9px;
+        border: 0;
+        border-bottom: 1px solid #eaeff8;
+        background: transparent;
+        color: #64748b;
     }
 
         .cm-filter-search input {
@@ -465,9 +420,9 @@
             background: transparent;
             min-width: 0;
             flex: 1;
-            width: 100%;
-            font-size: 12px;
-            color: #273b64;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
         }
 
     .cm-filter-body {
@@ -479,22 +434,13 @@
     }
 
     .cm-filter-section {
-        border-bottom: 1px solid #f0f3fc;
-        padding: 10px 0;
+        border-bottom: 1px solid #f1f4fa;
+        padding: 11px 0;
     }
 
         .cm-filter-section:last-child {
             border-bottom: 0;
         }
-
-        .cm-filter-section.is-disabled {
-            opacity: .62;
-        }
-
-            .cm-filter-section.is-disabled .cm-choice,
-            .cm-filter-section.is-disabled .cm-choice input {
-                cursor: not-allowed;
-            }
 
         .cm-filter-section summary {
             display: flex;
@@ -502,9 +448,9 @@
             justify-content: space-between;
             list-style: none;
             cursor: pointer;
-            color: #102250;
-            font-size: 12.5px;
-            font-weight: 800;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 700;
             margin-bottom: 9px;
         }
 
@@ -522,6 +468,40 @@
             transform: rotate(180deg);
         }
 
+    /* Date Range Preset Chips */
+    .cm-preset-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 10px;
+    }
+
+    .cm-preset-chip {
+        border: 1px solid #e2e8f5;
+        background: #f8faff;
+        color: #334155;
+        border-radius: 7px;
+        padding: 5px 7px;
+        font-size: 11.2px;
+        font-weight: 600;
+        text-align: center;
+        transition: all .14s;
+        white-space: nowrap;
+    }
+
+        .cm-preset-chip:hover {
+            border-color: #93b6ff;
+            color: #1a56f0;
+            background: #eef4ff;
+        }
+
+        .cm-preset-chip.active {
+            background: #1a56f0;
+            border-color: #1a56f0;
+            color: #fff;
+            font-weight: 700;
+        }
+
     .cm-filter-options {
         display: flex;
         flex-direction: column;
@@ -532,66 +512,66 @@
         display: flex;
         align-items: center;
         gap: 9px;
-        font-size: 12px;
-        font-weight: 550;
-        color: #263b64;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #334155;
         min-height: 20px;
         cursor: pointer;
     }
 
-        .cm-choice input {
-            width: 15px;
-            height: 15px;
-            accent-color: #0754f8;
-            margin: 0;
-            flex: none;
-        }
-
-    .cm-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        flex: none;
-    }
-
     .cm-date {
         width: 100%;
-        max-width: 100%;
-        padding: 7px 9px;
-        border: 1px solid #e2e9fc;
+        padding: 6px 9px;
+        border: 1px solid #dce4f5;
         border-radius: 8px;
         font-size: 12px;
-        color: #1e335c;
-    }
-
-    .cm-disabled-date {
-        background: #f1f4fb !important;
-        cursor: not-allowed;
-    }
-
-    .cm-filter-note {
-        color: #7282a2;
-        font-size: 10px;
-        line-height: 1.45;
-        background: #f6f8ff;
-        border-radius: 8px;
-        padding: 7px 9px;
+        color: #1e293b;
+        background: #fff;
     }
 
     .cm-filter-footer {
         flex: 0 0 auto;
         display: flex;
-        gap: 8px;
-        padding: 10px 12px;
+        gap: 10px;
+        padding: 10px 14px;
         background: #fff;
-        border-top: 1px solid #edf1fc;
+        border-top: 1px solid #eef2f9;
     }
 
         .cm-filter-footer .cm-btn {
             flex: 1;
-            min-width: 0;
-            min-height: 38px;
-            padding: 8px 10px;
+            min-height: 36px;
+            border-radius: 9px;
+            font-size: 12.5px;
+        }
+
+        .cm-filter-footer #cmFilterReset {
+            background: #f4f7fe;
+            border-color: #e2e9f8;
+            color: #1e40af;
+        }
+
+    /* Custom Checkboxes */
+    .cm-choice input[type="checkbox"],
+    #cmTable input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px !important;
+        height: 15px !important;
+        border: 1.5px solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        background: #fff !important;
+        cursor: pointer;
+        display: inline-grid;
+        place-content: center;
+        flex: none;
+        margin: 0;
+    }
+
+        .cm-choice input[type="checkbox"]:checked,
+        #cmTable input[type="checkbox"]:checked {
+            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat !important;
+            border-color: #1a56f0 !important;
         }
 
     /* ================= RESULTS CARD & TABLE ================= */
@@ -603,21 +583,10 @@
         display: flex;
         flex-direction: column;
         background: #fff;
-        border: 1px solid #e5ebfb;
-        border-radius: 14px;
-        box-shadow: 0 4px 16px rgba(33, 65, 153, .05);
+        border: 1px solid #e4eaf6;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, .04);
         overflow: hidden;
-    }
-
-    .cm-notice {
-        margin: 10px 14px 0;
-        padding: 9px 12px;
-        border-radius: 10px;
-        background: #fff6df;
-        color: #805700;
-        font-size: 11px;
-        font-weight: 700;
-        border: 1px solid #ffe9af;
     }
 
     .cm-table-scroller {
@@ -626,21 +595,18 @@
         height: 0;
         width: 100%;
         overflow: auto !important;
-        overflow-x: auto !important; /* Force horizontal scroll */
         overscroll-behavior: contain;
         position: relative;
         isolation: isolate;
     }
 
-        /* Force a thicker, distinct scrollbar specifically for the data table */
         .cm-table-scroller::-webkit-scrollbar {
             width: 8px;
-            height: 12px; /* Thicker horizontal scrollbar */
+            height: 10px;
         }
 
         .cm-table-scroller::-webkit-scrollbar-track {
             background: #f1f5f9;
-            border-top: 1px solid #e2e8f0;
         }
 
         .cm-table-scroller::-webkit-scrollbar-thumb {
@@ -649,86 +615,74 @@
             border: 2px solid #f1f5f9;
         }
 
-            .cm-table-scroller::-webkit-scrollbar-thumb:hover {
-                background: #94a3b8;
-            }
-
-    .cm-page .cm-table-scroller .table > :not(caption) > * > * {
-        box-shadow: none;
-    }
-
     #cmTable {
         width: 100% !important;
-        min-width: 1140px !important;
+        min-width: 980px !important;
         margin: 0 !important;
         border-collapse: separate !important;
         border-spacing: 0 !important;
         table-layout: fixed;
-        font-size: 12px;
+        font-size: 12.2px;
     }
 
         #cmTable thead th {
             position: sticky;
             top: 0;
-            z-index: 5;
-            height: 40px !important;
-            padding: 8px 10px !important;
-            background: #f3f6ff;
-            color: #293c69;
-            font-size: 11.2px;
-            font-weight: 800;
+            z-index: 10;
+            height: 38px !important;
+            padding: 6px 10px !important;
+            background: #f5f8fe !important;
+            color: #1e293b !important;
+            font-size: 11.8px !important;
+            font-weight: 700 !important;
             text-align: left;
-            letter-spacing: -.01em;
-            border-top: 0;
-            border-bottom: 1px solid #e3e9fa;
-            border-right: 0;
+            border-bottom: 1px solid #e2e8f4 !important;
+            border-right: 1px solid #eaeff8 !important;
             white-space: nowrap;
             vertical-align: middle;
         }
 
-            /* Reserve right padding for DataTables sort icons so header text never overlaps */
-            #cmTable thead th.sorting,
-            #cmTable thead th.sorting_asc,
-            #cmTable thead th.sorting_desc {
-                padding-right: 24px !important;
+            #cmTable thead th:last-child {
+                border-right: 0 !important;
             }
 
-                #cmTable thead th.sorting::before, #cmTable thead th.sorting::after,
-                #cmTable thead th.sorting_asc::before, #cmTable thead th.sorting_asc::after,
-                #cmTable thead th.sorting_desc::before, #cmTable thead th.sorting_desc::after {
-                    opacity: .35;
-                    right: 7px !important;
-                }
-
         #cmTable tbody td {
-            height: 36px !important;
-            padding: 6px 10px !important;
+            height: 40px !important;
+            padding: 5px 10px !important;
             background: #fff;
-            border-right: 0;
-            border-bottom: 1px solid #eff2fa;
+            border-bottom: 1px solid #edf1f8 !important;
+            border-right: 1px solid #f1f4fa !important;
             vertical-align: middle;
-            color: #182b53;
-            font-size: 12px;
-            font-weight: 600;
-            line-height: 1.2;
+            color: #1e293b;
+            font-size: 12.2px;
+            font-weight: 500;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        #cmTable tbody tr {
-            cursor: pointer;
-        }
-
-            #cmTable tbody tr:hover td {
-                background: #f6f9ff;
+            #cmTable tbody td:last-child {
+                border-right: 0 !important;
             }
 
-        /* Sticky Left Columns */
+        #cmTable tbody tr:hover td {
+            background: #f6f9ff !important;
+        }
+
+        /* Highlight Today's Row & Past Rows */
+        #cmTable tbody tr.cm-row-today td {
+            background: #eef4ff !important;
+            border-top: 1.5px solid #93b6ff !important;
+            border-bottom: 1.5px solid #93b6ff !important;
+        }
+
+        #cmTable tbody tr.cm-row-past td {
+            color: #64748b;
+            background: #fafbfe;
+        }
+
         #cmTable th.cm-col-check, #cmTable td.cm-col-check {
             width: 42px !important;
-            min-width: 42px !important;
-            max-width: 42px !important;
             text-align: center;
             position: sticky;
             left: 0;
@@ -736,188 +690,130 @@
         }
 
         #cmTable th.cm-col-status, #cmTable td.cm-col-status {
-            width: 142px !important;
-            min-width: 142px !important;
-            max-width: 142px !important;
+            width: 120px !important;
             position: sticky;
             left: 42px;
             z-index: 7;
         }
 
-        #cmTable th.cm-col-name, #cmTable td.cm-col-name {
-            width: 240px !important;
-            min-width: 240px !important;
-            max-width: 240px !important;
+        #cmTable th.cm-col-date, #cmTable td.cm-col-date {
+            width: 190px !important;
             position: sticky;
-            left: 184px;
+            left: 162px;
             z-index: 7;
         }
 
-        #cmTable th.cm-col-id, #cmTable td.cm-col-id {
-            width: 58px !important;
-            min-width: 58px !important;
-            max-width: 58px !important;
-            text-align: center;
-        }
-
-        /* Prevent 12 Month Business column from squeezing */
-        #cmTable th.text-end, #cmTable td.text-end {
-            width: 160px !important;
-            min-width: 160px !important;
-            text-align: right;
-        }
-
-        /* Sticky Right Actions Column */
         #cmTable th.cm-col-actions, #cmTable td.cm-col-actions {
             width: 72px !important;
-            min-width: 72px !important;
-            max-width: 72px !important;
             position: sticky;
             right: 0;
             z-index: 8;
             text-align: center;
-            border-left: 1px solid #edf1fb;
+            border-left: 1px solid #eaeff8 !important;
             overflow: visible;
         }
 
-        #cmTable thead th.cm-col-check,
-        #cmTable thead th.cm-col-status,
-        #cmTable thead th.cm-col-name,
-        #cmTable thead th.cm-col-actions {
+        #cmTable thead th.cm-col-check, #cmTable thead th.cm-col-status, #cmTable thead th.cm-col-date, #cmTable thead th.cm-col-actions {
             z-index: 12;
-            background: #f3f6ff;
         }
 
-        #cmTable input[type="checkbox"] {
-            margin: 0;
-            width: 15px;
-            height: 15px;
-            accent-color: #0754f8;
-            vertical-align: middle;
-        }
-
-        #cmTable .cm-name {
-            display: inline-block;
-            max-width: 100%;
-            color: #0754f8;
-            text-decoration: none;
-            font-weight: 780;
-            font-size: 12px;
-            line-height: 1.2;
-            letter-spacing: -.015em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            vertical-align: middle;
-        }
-
-            #cmTable .cm-name:hover {
-                text-decoration: underline;
-            }
-
-    .cm-status-cell {
-        display: flex;
+    .cm-today-tag {
+        display: inline-flex;
         align-items: center;
-        gap: 8px;
-    }
-
-    .cm-bookmark {
-        color: #ff8a00;
-        font-size: 14px;
-        flex: none;
+        padding: 1px 7px;
+        margin-left: 6px;
+        border-radius: 999px;
+        background: #1a56f0;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
     }
 
     .cm-pill {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 10.8px;
-        line-height: 1.1;
-        min-width: 72px;
-        font-weight: 760;
+        padding: 3px 10px;
+        border-radius: 6px;
+        min-width: 82px;
+        font-size: 11.2px;
+        font-weight: 700;
+        line-height: 1.25;
         white-space: nowrap;
-        border: 1px solid transparent;
     }
 
-    .cm-pill-potential {
-        background: #dff9e8;
-        color: #047137;
+    .cm-pill-planned {
+        background: #dcfce7;
+        color: #15803d;
     }
 
-    .cm-pill-active {
-        background: #fff1d8;
-        color: #a85c00;
+    .cm-pill-unplanned {
+        background: #f1f5f9;
+        color: #64748b;
+        border: 1px solid #e2e8f0;
     }
 
-    .cm-pill-inactive {
-        background: #dcf0ff;
-        color: #0564ce;
+    .cm-inline-plan-btn {
+        border: 1px dashed #93b6ff;
+        background: #f5f8ff;
+        color: #1a56f0;
+        border-radius: 7px;
+        padding: 3px 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all .14s;
     }
 
-    .cm-pill-dormant {
-        background: #e9e0ff;
-        color: #673bd1;
+        .cm-inline-plan-btn:hover {
+            background: #1a56f0;
+            border-color: #1a56f0;
+            color: #fff;
+        }
+
+    .cm-cust-count-btn {
+        border: 1px solid #dbe4f8;
+        background: #f4f7ff;
+        color: #1a56f0;
+        border-radius: 999px;
+        padding: 3px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all .14s;
     }
 
-    .cm-pill-new {
-        background: #ffe5e9;
-        color: #cf233e;
-    }
-
-    .cm-pill-closed {
-        background: #e8edf6;
-        color: #425779;
-    }
-
-    .cm-pill-pending {
-        background: #dfedff;
-        color: #0754f8;
-    }
-
-    .cm-pill-approved {
-        background: #d9f8e2;
-        color: #09702e;
-    }
-
-    .cm-pill-hold {
-        background: #ffe2e5;
-        color: #ba1b31;
-    }
-
-    .cm-pill-draft {
-        background: #fff2d6;
-        color: #ae6100;
-    }
-
-    .cm-pill-review {
-        background: #e5eaff;
-        color: #3c4c9b;
-    }
+        .cm-cust-count-btn:hover {
+            background: #1a56f0;
+            border-color: #1a56f0;
+            color: #fff;
+        }
 
     .cm-ellipsis {
-        color: #8d9cb9;
+        color: #94a3b8;
     }
 
     .cm-more {
         display: inline-grid;
         place-items: center;
-        width: 36px;
-        height: 26px;
-        background: #f4f7ff;
-        border: 1px solid #e3e9fc;
-        border-radius: 9px;
-        color: #18366a;
-        font-size: 17px;
-        line-height: 1;
+        width: 30px;
+        height: 24px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: #64748b;
+        font-size: 16px;
         padding: 0;
     }
 
         .cm-more:hover, .cm-more[aria-expanded="true"] {
-            color: #0754f8;
-            background: #e9f0ff;
-            border-color: #bcd1ff;
+            background: #eef3ff;
+            border-color: #d8e4ff;
+            color: #1d4ed8;
         }
 
     /* Floating Row Actions Menu */
@@ -932,8 +828,6 @@
         border-radius: 13px;
         background: #fff;
         box-shadow: 0 16px 46px rgba(20, 44, 93, .22);
-        max-height: min(70dvh, 440px);
-        overflow: auto;
     }
 
         .cm-action-popover[hidden] {
@@ -941,15 +835,15 @@
         }
 
     .cm-menu-heading {
-        padding: 9px 10px 10px;
+        padding: 8px 10px 9px;
         font-size: 11px;
         font-weight: 800;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
         color: #233968;
         border-bottom: 1px solid #edf2fb;
         margin-bottom: 5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .cm-menu-divider {
@@ -962,13 +856,12 @@
         color: #23457a;
         display: inline-flex;
         align-items: center;
-        justify-content: flex-start;
         width: 100%;
         border: 0;
         border-radius: 8px;
         background: transparent;
-        padding: 9px 10px;
-        min-height: 36px;
+        padding: 8px 10px;
+        min-height: 34px;
         gap: 10px;
         text-align: left;
         font-size: 12px;
@@ -978,33 +871,25 @@
 
         .cm-action:hover {
             background: #edf4ff;
-            color: #0754f8;
+            color: #1a56f0;
         }
+
+        .cm-action.is-danger {
+            color: #b91c1c;
+        }
+
+            .cm-action.is-danger:hover {
+                background: #fef2f2;
+                color: #991b1b;
+            }
 
         .cm-action i {
-            width: 17px;
+            width: 16px;
             text-align: center;
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
-    .cm-action-label {
-        display: block;
-        flex: 1;
-    }
-
-    .cm-action-count {
-        margin-left: auto;
-        font-size: 10px;
-        border-radius: 6px;
-        background: #e6ecfb;
-        padding: 2px 6px;
-    }
-
-    .cm-action-send {
-        color: #0754f8;
-    }
-
-    /* ================= CARD VIEW (Updated Grid UI) ================= */
+    /* ================= CARD VIEW ================= */
     .cm-card-list {
         display: none;
         flex: 1 1 auto;
@@ -1031,54 +916,37 @@
 
     .cm-card {
         border: 1px solid #e2eafb;
-        border-radius: 14px;
+        border-radius: 12px;
         background: #fff;
         padding: 14px;
-        box-shadow: 0 3px 8px rgba(28, 68, 151, .05);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
         display: flex;
         flex-direction: column;
-        cursor: pointer;
     }
+
+        .cm-card.cm-row-today {
+            border-color: #1a56f0;
+            background: #f5f8ff;
+        }
 
     .cm-card-header-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 2px;
+        margin-bottom: 6px;
     }
 
-    .cm-card-id-text {
-        font-size: 11px;
-        color: #94a3b8;
-        font-weight: 700;
-    }
-
-    .cm-card-actions-right {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-    
     .cm-card-title {
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 800;
-        margin: 0 0 8px 0;
-        line-height: 1.2;
-    }
-
-        .cm-card-title a {
-            color: #1a56f0;
-            text-decoration: none;
-        }
-
-    .cm-card-status-row {
-        margin-bottom: 2px;
+        margin: 0 0 8px;
+        color: #0f172a;
     }
 
     .cm-mobile-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        margin-top: 12px;
+        margin-top: 8px;
         border-top: 1px solid #f1f4fa;
     }
 
@@ -1094,7 +962,7 @@
         .cm-mobile-cell.border-bottom {
             border-bottom: 1px solid #f1f4fa;
         }
-    
+
     .cm-mobile-cell-flex {
         display: flex;
         align-items: center;
@@ -1102,27 +970,14 @@
         gap: 4px;
     }
 
-    .cm-mobile-cell-stacked {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        align-items: flex-start;
-    }
-
     .cm-mobile-cell-title {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         font-size: 11px;
         color: #64748b;
         font-weight: 600;
-        white-space: nowrap;
     }
-
-        .cm-mobile-cell-title i {
-            font-size: 13px;
-            color: #94a3b8;
-        }
 
     .cm-mobile-cell-value {
         font-size: 11.5px;
@@ -1136,185 +991,276 @@
     /* ================= FOOTER & PAGINATION ================= */
     .cm-empty, .cm-loading {
         text-align: center;
-        padding: 45px 20px;
+        padding: 40px 20px;
         color: #7382a4;
+        font-size: 13px;
+        font-weight: 600;
     }
-
-        .cm-loading i {
-            font-size: 22px;
-            margin-bottom: 10px;
-            color: #0754f8;
-        }
 
     .cm-footer {
         flex: 0 0 auto;
-        position: relative;
-        z-index: 15;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        flex-wrap: nowrap;
-        min-height: 48px;
-        padding: 8px 14px;
+        min-height: 44px;
+        padding: 6px 14px;
         background: #fff;
-        border-top: 1px solid #e8edfa;
-        color: #3e5081;
+        border-top: 1px solid #e6ebf5;
+        color: #475569;
         font-size: 12px;
-        font-weight: 650;
+        font-weight: 500;
     }
-
-        .cm-footer #cmShowing {
-            flex: 1 1 auto;
-            white-space: nowrap;
-            font-size: 11.8px;
-        }
-
-        .cm-footer label {
-            white-space: nowrap;
-            font-size: 11.5px;
-            margin: 0;
-        }
 
     .cm-pagination {
-        flex: 0 0 auto;
         display: flex;
         align-items: center;
-        flex-wrap: nowrap;
-        gap: 5px;
+        gap: 4px;
     }
 
-    /* View Controls UI */
-    .cm-toolbar-tabs-wrapper {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        align-items: center;
+    .cm-page-btn {
+        width: 30px;
+        height: 30px;
+        border: 0;
+        background: transparent;
+        color: #334155;
+        font-size: 12.5px;
+        font-weight: 600;
+        border-radius: 8px;
     }
 
-    .cm-mobile-view-controls {
-        display: none !important;
-    }
-    
-    .cm-icon-btn-outline {
-        width: 34px;
-        height: 34px;
-        border: 1px solid #e4eaf6;
-        border-radius: 9px;
-        background: #fff;
-        color: #64748b;
-        display: inline-grid;
-        place-items: center;
-        font-size: 16px;
-    }
-
-        .cm-icon-btn-outline:hover {
-            background: #f4f7fe;
-            color: #0754f8;
-        }
-
-        .cm-icon-btn-outline.active {
-            background: #0754f8;
-            border-color: #0754f8;
+        .cm-page-btn.current {
+            background: #1a56f0;
             color: #fff;
+            font-weight: 700;
         }
-    
-    .cm-view-switch-box {
-        display: flex;
-        background: #f4f7fe;
-        border: 1px solid #e4eaf6;
-        border-radius: 10px;
-        padding: 3px;
-        gap: 2px;
+
+    .cm-footer label {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 4px 8px 4px 10px;
+        background: #fff;
+        font-size: 12px;
+        font-weight: 600;
     }
 
-        .cm-view-switch-box .cm-icon-btn-outline {
-            width: 28px;
-            height: 28px;
-            border-radius: 7px;
-            border: none;
-            background: transparent;
-            font-size: 14px;
-        }
+    .cm-page-size {
+        border: 0;
+        background: transparent;
+        font-size: 12px;
+        font-weight: 700;
+        color: #0f172a;
+        outline: none;
+        cursor: pointer;
+    }
 
-            .cm-view-switch-box .cm-icon-btn-outline.active {
-                background: #0754f8;
-                color: #fff;
-            }
-
-    /* ================= OFFCANVAS & TOAST ================= */
+    /* ================= OFFCANVAS (CUSTOMER-WISE DETAILS + REMARKS + INSIGHTS) ================= */
     .cm-offcanvas {
-        width: min(470px, 100vw) !important;
+        width: min(540px, 100vw) !important;
         border: 0 !important;
         box-shadow: -10px 0 40px rgba(12, 37, 83, .18);
     }
 
         .cm-offcanvas .offcanvas-header {
-            padding: 18px 19px;
+            padding: 16px 18px;
             border-bottom: 1px solid #e7ecf9;
             background: #f8faff;
         }
 
         .cm-offcanvas .offcanvas-title {
-            font-size: 17px;
+            font-size: 16px;
             color: #102754;
-            font-weight: 850;
+            font-weight: 800;
         }
 
     .cm-panel-account {
         color: #607395;
         font-size: 12px;
-        margin-top: 4px;
+        font-weight: 600;
+        margin-top: 3px;
+    }
+
+    .cm-panel-toolbar {
+        padding: 10px 15px;
+        border-bottom: 1px solid #edf2fb;
+        background: #fff;
     }
 
     .cm-panel-list {
-        padding: 15px;
+        padding: 14px 15px;
         overflow: auto;
         flex: 1;
+        background: #f8faff;
     }
-    
+
+    .cm-cust-detail-card {
+        background: #fff;
+        border: 1px solid #e3eaf8;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, .03);
+    }
+
+    .cm-cust-detail-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .cm-cust-detail-name {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.3;
+    }
+
+    .cm-profile-wrap {
+        min-width: 128px;
+        text-align: right;
+        flex: none;
+    }
+
+    .cm-profile-label {
+        font-size: 10.8px;
+        font-weight: 700;
+        color: #475569;
+        display: flex;
+        justify-content: flex-end;
+        gap: 4px;
+        margin-bottom: 4px;
+    }
+
+    .cm-profile-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: #e8eef9;
+        overflow: hidden;
+    }
+
+    .cm-profile-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width .25s ease;
+    }
+
+        .cm-profile-fill.high {
+            background: #16a34a;
+        }
+
+        .cm-profile-fill.mid {
+            background: #f59e0b;
+        }
+
+        .cm-profile-fill.low {
+            background: #dc2626;
+        }
+
+    .cm-cust-detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #f1f4fa;
+    }
+
+    .cm-mini-btn {
+        border: 1px solid #dce5f7;
+        background: #f8faff;
+        color: #1e3a8a;
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none !important;
+        transition: all .14s;
+    }
+
+        .cm-mini-btn:hover {
+            background: #1a56f0;
+            border-color: #1a56f0;
+            color: #fff;
+        }
+
+        .cm-mini-btn .cm-badge-num {
+            background: #e2ebff;
+            color: #1a56f0;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+        }
+
+        .cm-mini-btn:hover .cm-badge-num {
+            background: rgba(255,255,255,.22);
+            color: #fff;
+        }
+
+    .cm-back-link {
+        border: 0;
+        background: #eef3ff;
+        color: #1a56f0;
+        border-radius: 7px;
+        padding: 4px 9px;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 6px;
+    }
+
+        .cm-back-link:hover {
+            background: #dce8ff;
+        }
+
     .cm-log-item {
-        padding: 13px;
+        padding: 12px;
         margin-bottom: 9px;
         border: 1px solid #e7edfc;
-        border-radius: 12px;
+        border-radius: 11px;
         background: #fff;
     }
 
     .cm-log-meta {
         display: flex;
-        flex-wrap: wrap;
         justify-content: space-between;
         gap: 6px;
         color: #7f8ca8;
-        font-size: 10px;
-        margin-bottom: 8px;
+        font-size: 10.5px;
+        margin-bottom: 6px;
         font-weight: 700;
     }
 
     .cm-log-text {
-        font-size: 12px;
+        font-size: 12.2px;
         color: #1c3159;
         font-weight: 600;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-    
+
     .cm-panel-bottom {
-        padding: 15px;
+        padding: 14px 15px;
         border-top: 1px solid #e7edfa;
-        background: #f9fbff;
+        background: #fff;
     }
 
         .cm-panel-bottom textarea {
-            border-radius: 11px;
-            font-size: 13px;
-            min-height: 85px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            min-height: 80px;
             resize: vertical;
         }
 
         .cm-panel-bottom .cm-btn {
-            margin-top: 9px;
+            margin-top: 8px;
             width: 100%;
         }
 
@@ -1327,6 +1273,315 @@
         font-size: 12px;
     }
 
+    /* ================= CHOOSE ZONE MODAL (cm-* Parity) ================= */
+    #planZoneModal .modal-dialog {
+        max-width: 860px;
+    }
+
+    .cm-modal-content {
+        border: 1px solid #dbe4f8 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 22px 60px rgba(15, 23, 42, .22) !important;
+        background: #fff;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .cm-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        background: #f8faff;
+        border-bottom: 1px solid #e6ecf8;
+        border-radius: 14px 14px 0 0;
+    }
+
+    .cm-modal-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }
+
+    .cm-modal-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #e9f0ff;
+        color: #1a56f0;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        flex: none;
+    }
+
+    .cm-modal-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+
+    .cm-modal-subtitle {
+        margin: 2px 0 0;
+        font-size: 11.8px;
+        font-weight: 500;
+        color: #64748b;
+    }
+
+    .cm-modal-body {
+        padding: 18px 20px;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .cm-field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+    }
+
+    .cm-field-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: 5px;
+    }
+
+        .cm-field-label .req {
+            color: #dc2626;
+        }
+
+    .cm-input {
+        width: 100%;
+        height: 38px;
+        padding: 0 11px;
+        border: 1px solid #d9e2f3;
+        border-radius: 9px;
+        background: #fff;
+        color: #0f172a;
+        font-size: 12.6px;
+        font-weight: 600;
+    }
+
+        .cm-input:focus {
+            outline: none;
+            border-color: #1a56f0;
+            box-shadow: 0 0 0 3px rgba(26, 86, 240, .14);
+        }
+
+    .cm-picker-box {
+        border: 1px solid #e3eaf8;
+        border-radius: 12px;
+        background: #f8faff;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .cm-picker-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #fff;
+        border-bottom: 1px solid #e8eef9;
+    }
+
+    .cm-picker-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cm-picker-title {
+        font-size: 12.8px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .cm-picker-badge {
+        display: inline-flex;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e9f0ff;
+        color: #1a56f0;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cm-picker-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 240px;
+        justify-content: flex-end;
+    }
+
+    .cm-picker-search {
+        position: relative;
+        flex: 1 1 180px;
+        max-width: 250px;
+    }
+
+        .cm-picker-search i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .cm-picker-search input {
+            width: 100%;
+            height: 32px;
+            padding: 0 10px 0 30px;
+            border: 1px solid #dce4f5;
+            border-radius: 8px;
+            background: #f8faff;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+            .cm-picker-search input:focus {
+                outline: none;
+                border-color: #1a56f0;
+                background: #fff;
+            }
+
+    .cm-picker-link {
+        border: 0;
+        background: transparent;
+        padding: 4px 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #1a56f0;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+        .cm-picker-link:hover {
+            background: #eef4ff;
+        }
+
+        .cm-picker-link.is-muted {
+            color: #64748b;
+        }
+
+    .cm-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px;
+        max-height: 310px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .cm-cust-tile {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 9px 10px;
+        background: #fff;
+        border: 1px solid #e3eaf8;
+        border-radius: 9px;
+        cursor: pointer;
+        user-select: none;
+        min-width: 0;
+        transition: border-color .14s, background .14s;
+    }
+
+        .cm-cust-tile:hover {
+            border-color: #b7cdfc;
+            background: #f5f8ff;
+        }
+
+        .cm-cust-tile.is-checked {
+            border-color: #1a56f0;
+            background: #eef4ff;
+        }
+
+        .cm-cust-tile.cm-search-hidden {
+            display: none !important;
+        }
+
+        .cm-cust-tile input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            margin: 2px 0 0;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            flex: none;
+            cursor: pointer;
+        }
+
+            .cm-cust-tile input[type="checkbox"]:checked {
+                background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat;
+                border-color: #1a56f0;
+            }
+
+    .cm-cust-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #1e293b;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .cm-cust-tile.is-checked .cm-cust-name {
+        color: #0f2d7a;
+        font-weight: 700;
+    }
+
+    .cm-picker-empty {
+        padding: 30px 16px;
+        text-align: center;
+        color: #64748b;
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .cm-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 20px;
+        background: #f8faff;
+        border-top: 1px solid #e6ecf8;
+        border-radius: 0 0 14px 14px;
+    }
+
+    .cm-modal-footer-meta {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .cm-modal-footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Toast */
     .cm-toast {
         position: fixed;
         bottom: 20px;
@@ -1336,10 +1591,10 @@
         color: #fff;
         background: #132d58;
         box-shadow: 0 6px 24px rgba(32, 58, 103, .28);
-        border-radius: 13px;
+        border-radius: 12px;
         padding: 12px 16px;
         font-size: 12px;
-        font-weight: 750;
+        font-weight: 700;
         display: none;
     }
 
@@ -1348,65 +1603,39 @@
         }
 
         .cm-toast.is-error {
-            background: #ad2a39;
+            background: #b91c1c;
         }
 
-    /* ================= RESPONSIVE BREAKPOINTS ================= */
-    @@media (max-width: 1340px) {
-        .cm-left-tools {
-            padding-right: 10px;
-            margin-right: 10px;
-        }
-
-        .cm-toolbar-end {
-            padding-left: 10px;
-            margin-left: 8px;
-            gap: 5px;
-        }
-
-        .cm-tabs {
-            gap: 10px;
-        }
-
-        .cm-btn {
-            padding: 6px 9px;
-            font-size: 11.5px;
-            gap: 5px;
-        }
-
-        .cm-tab {
-            font-size: 11.5px;
-        }
+    /* Mobile Controls */
+    .cm-mobile-view-controls {
+        display: none !important;
     }
 
-    @@media (max-width: 1160px) {
-        .cm-toolbar {
-            flex-wrap: wrap;
-            row-gap: 6px;
-            padding: 8px 10px;
-        }
-
-        .cm-left-tools {
-            order: 1;
-            border-right: 0;
-            padding-right: 0;
-            margin-right: 0;
-        }
-
-        .cm-toolbar-tabs-wrapper {
-            order: 2;
-            flex: 1 1 100%;
-            border-top: 1px solid #eef2fc;
-            padding-top: 4px;
-        }
-
-        .cm-toolbar-end {
-            order: 3;
-            margin-left: auto;
-            border-left: 0;
-            padding-left: 0;
-        }
+    .cm-view-switch-box {
+        display: flex;
+        background: #f4f7fe;
+        border: 1px solid #e4eaf6;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
     }
+
+    .cm-icon-btn-outline {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: #64748b;
+        display: inline-grid;
+        place-items: center;
+        font-size: 14px;
+    }
+
+        .cm-icon-btn-outline.active {
+            background: #1a56f0;
+            color: #fff;
+        }
 
     @@media (max-width: 850px) {
         .cm-page {
@@ -1414,119 +1643,60 @@
             gap: 8px;
         }
 
-        .cm-left-tools .cm-save-text {
-            display: none;
-        }
-        /* Exact Mobile Toolbar Grid Layout */
         .cm-toolbar {
             display: grid !important;
             grid-template-columns: 1fr auto !important;
-            grid-template-rows: auto auto auto !important;
-            gap: 12px !important;
+            gap: 10px !important;
             padding: 0 !important;
-            border: none !important;
+            border: 0 !important;
             background: transparent !important;
             box-shadow: none !important;
         }
 
         .cm-toolbar-tabs-wrapper {
             grid-column: 1 / -1;
-            grid-row: 1;
             background: #fff;
             border: 1px solid #e4eaf6;
-            border-radius: 12px;
-            padding: 6px;
-            overflow-x: auto;
-            scrollbar-width: none;
-            display: flex;
-        }
-
-            .cm-toolbar-tabs-wrapper::-webkit-scrollbar {
-                display: none;
-            }
-
-        .cm-tabs {
-            border: none !important;
-            padding: 0 !important;
-            gap: 8px !important;
-            display: flex !important;
-        }
-
-        .cm-tab {
-            white-space: nowrap !important;
-            flex-direction: row !important;
-            height: 32px !important;
-            min-height: 0 !important;
-            font-size: 11px !important;
-            padding: 0 6px !important;
-            text-align: left;
-        }
-
-        .cm-tab-count {
-            font-size: 9.5px !important;
-            padding: 2px 6px !important;
+            border-radius: 10px;
+            padding: 4px 10px;
         }
 
         .cm-left-tools {
-            grid-column: 1;
-            grid-row: 2;
-            border: none !important;
-            margin: 0 !important;
-            padding: 0 !important;
+            border: 0;
+            margin: 0;
+            padding: 0;
         }
-        
+
         .cm-mobile-view-controls {
-            grid-column: 2;
-            grid-row: 2;
             display: flex !important;
+            align-items: center;
+            gap: 6px;
         }
 
         .cm-toolbar-end {
             grid-column: 1 / -1;
-            grid-row: 3;
-            border: none !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            display: flex !important;
-            flex-wrap: wrap !important; /* Allow wrapping so buttons aren't hidden */
-            overflow: visible !important;
-            gap: 8px !important;
+            border: 0;
+            margin: 0;
+            padding: 0;
+            flex-wrap: wrap;
         }
 
-            .cm-toolbar-end .cm-btn {
-                flex: 1 1 auto !important;
-                padding: 8px 12px !important;
-                min-height: 34px !important;
-                font-size: 11px !important;
-            }
-
-        .cm-shell {
-            gap: 0;
+        .cm-shell .cm-filters {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: min(320px, 88vw);
+            height: 100dvh;
+            z-index: 1102;
+            border-radius: 0 14px 14px 0;
         }
 
-            .cm-shell:not(.filters-ready) .cm-filters,
-            .cm-shell:not(.filters-ready) .cm-filter-scrim {
-                display: none !important;
-            }
-
-            .cm-shell .cm-filters {
-                position: fixed;
-                inset: 0 auto 0 0;
-                top: 0;
-                width: min(330px, 88vw);
-                height: 100dvh;
-                z-index: 1102;
-                border-radius: 0 16px 16px 0;
-                box-shadow: 12px 0 40px rgba(21, 41, 85, .3);
-            }
-
-            .cm-shell.filters-open .cm-filter-scrim {
-                display: block;
-                position: fixed;
-                inset: 0;
-                z-index: 1101;
-                background: rgba(9, 22, 54, .54);
-            }
+        .cm-shell.filters-open .cm-filter-scrim {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 1101;
+            background: rgba(9, 22, 54, .54);
+        }
 
         .cm-filter-head {
             display: flex;
@@ -1541,542 +1711,24 @@
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         }
 
-        .cm-footer {
-            flex-wrap: wrap;
-            padding: 8px 10px;
-            gap: 7px;
+        .cm-field-grid {
+            grid-template-columns: 1fr;
         }
 
-            .cm-footer #cmShowing {
-                flex: 1 1 100%;
-                white-space: normal;
-                font-size: 10.5px;
-            }
+        .cm-picker-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     @@media (max-width: 520px) {
-        .cm-results[data-mode="auto"] .cm-card-list,
-        .cm-results[data-mode="grid"] .cm-card-list {
-            grid-template-columns: minmax(0, 1fr);
+        .cm-picker-grid {
+            grid-template-columns: 1fr;
         }
 
-        .cm-offcanvas {
-            width: 100vw !important;
+        .cm-results[data-mode="auto"] .cm-card-list, .cm-results[data-mode="grid"] .cm-card-list {
+            grid-template-columns: 1fr;
         }
     }
-
-    @@media (prefers-reduced-motion: reduce) {
-        .cm-page *, .cm-page *::before, .cm-page *::after {
-            scroll-behavior: auto !important;
-            transition: none !important;
-        }
-    }
-
-    /* =====================================================================
-               UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
-               ===================================================================== */
-
-    /* 1. Page canvas & crisp standard font rendering */
-    .cm-page {
-        padding: 10px 14px 12px !important;
-        gap: 10px !important;
-        background: #eef3fc !important;
-        -webkit-font-smoothing: antialiased;
-    }
-
-    /* 2. Top bar: flat ghost buttons + clean vertical dividers */
-    .cm-toolbar {
-        min-height: 50px !important;
-        padding: 5px 14px !important;
-        border-radius: 12px !important;
-        border: 1px solid #e4eaf6 !important;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, .04) !important;
-    }
-
-    .cm-left-tools {
-        gap: 6px !important;
-        padding-right: 14px !important;
-        margin-right: 14px !important;
-        border-right: 1px solid #e6ebf5 !important;
-    }
-
-    .cm-toolbar-end {
-        gap: 4px !important;
-        padding-left: 12px !important;
-        margin-left: 12px !important;
-        border-left: 1px solid #e6ebf5 !important;
-    }
-
-    .cm-toolbar .cm-btn {
-        min-height: 34px !important;
-        padding: 6px 10px !important;
-        border: 1px solid transparent !important;
-        background: transparent !important;
-        color: #1e293b !important;
-        font-size: 12.8px !important;
-        font-weight: 600 !important;
-        border-radius: 8px !important;
-        gap: 6px !important;
-    }
-
-        .cm-toolbar .cm-btn:hover {
-            background: #f1f5ff !important;
-            border-color: transparent !important;
-            color: #1d4ed8 !important;
-        }
-
-    .cm-toolbar .cm-filter-trigger {
-        background: #f1f5fe !important;
-        border-color: #e4ecfc !important;
-        padding: 6px 11px !important;
-        font-weight: 700 !important;
-    }
-
-    .cm-toolbar .cm-btn-quiet {
-        background: transparent !important;
-        border-color: transparent !important;
-        font-weight: 600 !important;
-    }
-
-    .cm-clear {
-        font-size: 12.8px !important;
-        font-weight: 600 !important;
-        color: #1d4ed8 !important;
-        padding: 6px 6px !important;
-    }
-
-    .cm-count {
-        background: #1d4ed8 !important;
-        font-size: 10.5px !important;
-        font-weight: 700 !important;
-        padding: 2px 6px !important;
-    }
-
-    /* Subtle divider between right-side ghost actions (Export | Upload | View) */
-    .cm-toolbar-end #cmExportBtn,
-    .cm-toolbar-end [data-bs-target="#cmImportModal"] {
-        position: relative;
-    }
-
-    .cm-toolbar .cm-btn-primary {
-        background: #1a56f0 !important;
-        border-color: #1a56f0 !important;
-        color: #fff !important;
-        padding: 7px 15px !important;
-        min-height: 36px !important;
-        border-radius: 9px !important;
-        font-size: 12.8px !important;
-        font-weight: 600 !important;
-        margin-left: 6px;
-        box-shadow: 0 3px 10px rgba(26, 86, 240, .24) !important;
-    }
-
-        .cm-toolbar .cm-btn-primary:hover {
-            background: #1446cc !important;
-            border-color: #1446cc !important;
-            color: #fff !important;
-        }
-
-    .cm-tabs {
-        gap: 20px !important;
-    }
-
-    .cm-tab {
-        height: 40px !important;
-        font-size: 13px !important;
-        font-weight: 600 !important;
-        color: #475569 !important;
-        border-bottom-width: 2.5px !important;
-        padding: 0 2px !important;
-    }
-
-        .cm-tab.active {
-            color: #1a56f0 !important;
-            border-bottom-color: #1a56f0 !important;
-            font-weight: 700 !important;
-        }
-
-    .cm-tab-count {
-        font-size: 10.5px !important;
-        font-weight: 700 !important;
-        padding: 2px 7px !important;
-        background: #eef2fa !important;
-        color: #475569 !important;
-    }
-
-    .cm-tab.active .cm-tab-count {
-        background: #1a56f0 !important;
-        color: #fff !important;
-    }
-
-    /* 3. Filter Sidebar: clean bottom-line search, bolder headings, crisp checkboxes */
-    .cm-filters {
-        flex: 0 0 236px !important;
-        width: 236px !important;
-        border-radius: 12px !important;
-        border: 1px solid #e4eaf6 !important;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
-    }
-
-    .cm-filter-search {
-        margin: 4px 14px 4px !important;
-        padding: 10px 2px 9px !important;
-        border: 0 !important;
-        border-bottom: 1px solid #eaeff8 !important;
-        border-radius: 0 !important;
-        background: transparent !important;
-        color: #64748b !important;
-    }
-
-        .cm-filter-search input {
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            color: #1e293b !important;
-        }
-
-    .cm-filter-section {
-        border-bottom: 1px solid #f1f4fa !important;
-        padding: 11px 0 !important;
-    }
-
-        .cm-filter-section summary {
-            font-size: 13px !important;
-            font-weight: 700 !important;
-            color: #0f172a !important;
-            margin-bottom: 9px !important;
-        }
-
-    .cm-choice {
-        font-size: 12.5px !important;
-        font-weight: 500 !important;
-        color: #334155 !important;
-        gap: 9px !important;
-    }
-
-    .cm-filter-footer {
-        padding: 10px 14px !important;
-        gap: 10px !important;
-        border-top: 1px solid #eef2f9 !important;
-    }
-
-        .cm-filter-footer .cm-btn {
-            min-height: 36px !important;
-            border-radius: 9px !important;
-            font-size: 12.5px !important;
-            font-weight: 600 !important;
-        }
-
-        .cm-filter-footer #cmFilterReset {
-            background: #f4f7fe !important;
-            border-color: #e2e9f8 !important;
-            color: #1e40af !important;
-        }
-
-        .cm-filter-footer #cmFilterApply {
-            background: #1a56f0 !important;
-            border-color: #1a56f0 !important;
-        }
-
-    /* 4. Custom soft rounded checkboxes across Filter Panel & Table */
-    .cm-choice input[type="checkbox"],
-    #cmTable input[type="checkbox"] {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 15px !important;
-        height: 15px !important;
-        border: 1.5px solid #cbd5e1 !important;
-        border-radius: 4px !important;
-        background: #fff !important;
-        cursor: pointer;
-        display: inline-grid;
-        place-content: center;
-        transition: background .12s, border-color .12s;
-        flex: none;
-    }
-
-        .cm-choice input[type="checkbox"]:hover,
-        #cmTable input[type="checkbox"]:hover {
-            border-color: #94a3b8 !important;
-        }
-
-        .cm-choice input[type="checkbox"]:checked,
-        #cmTable input[type="checkbox"]:checked {
-            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat !important;
-            border-color: #1a56f0 !important;
-        }
-
-        #cmTable input[type="checkbox"]:indeterminate {
-            background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath stroke='%23fff' stroke-width='2' stroke-linecap='round' d='M2.5 6h7'/%3E%3C/svg%3E") center/10px no-repeat !important;
-            border-color: #1a56f0 !important;
-        }
-
-    /* 5. Table: crisp vertical + horizontal grid lines, tighter density (fits ~15-16 rows) */
-    .cm-results {
-        border-radius: 12px !important;
-        border: 1px solid #e4eaf6 !important;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, .04) !important;
-    }
-
-    #cmTable thead th {
-        height: 36px !important;
-        padding: 6px 10px !important;
-        background: #f5f8fe !important;
-        color: #1e293b !important;
-        font-size: 11.8px !important;
-        font-weight: 700 !important;
-        letter-spacing: 0 !important;
-        border-bottom: 1px solid #e2e8f4 !important;
-        border-right: 1px solid #eaeff8 !important;
-    }
-
-        #cmTable thead th:last-child {
-            border-right: 0 !important;
-        }
-
-    #cmTable tbody td {
-        height: 32px !important;
-        padding: 4px 10px !important;
-        font-size: 12.2px !important;
-        font-weight: 500 !important;
-        color: #1e293b !important;
-        border-bottom: 1px solid #edf1f8 !important;
-        border-right: 1px solid #f1f4fa !important;
-    }
-
-        #cmTable tbody td:last-child {
-            border-right: 0 !important;
-        }
-
-    #cmTable tbody tr:hover td {
-        background: #f6f9ff !important;
-    }
-
-    #cmTable .cm-name {
-        color: #1d4ed8 !important;
-        font-size: 12.2px !important;
-        font-weight: 600 !important;
-        letter-spacing: -.01em !important;
-    }
-
-    #cmTable td.text-end {
-        font-variant-numeric: tabular-nums;
-        font-weight: 600 !important;
-        color: #0f172a !important;
-    }
-
-    #cmTable th.cm-col-actions,
-    #cmTable td.cm-col-actions {
-        border-left: 1px solid #eaeff8 !important;
-    }
-
-    /* 6. Status badges: soft rounded rectangles (not oval pills) */
-    #cmTable .cm-pill,
-    .cm-pill {
-        border-radius: 6px !important;
-        padding: 3px 10px !important;
-        min-width: 78px !important;
-        font-size: 11.5px !important;
-        font-weight: 600 !important;
-        line-height: 1.25 !important;
-    }
-
-    .cm-pill-potential {
-        background: #dcfce7 !important;
-        color: #15803d !important;
-    }
-
-    .cm-pill-active {
-        background: #fef3c7 !important;
-        color: #b45309 !important;
-    }
-
-    .cm-pill-inactive {
-        background: #dbeafe !important;
-        color: #1d4ed8 !important;
-    }
-
-    .cm-pill-dormant {
-        background: #ede9fe !important;
-        color: #6d28d9 !important;
-    }
-
-    .cm-pill-new {
-        background: #ffe4e6 !important;
-        color: #be123c !important;
-    }
-
-    .cm-pill-closed {
-        background: #f1f5f9 !important;
-        color: #475569 !important;
-    }
-
-    .cm-pill-pending {
-        background: #dbeafe !important;
-        color: #1d4ed8 !important;
-    }
-
-    .cm-pill-approved {
-        background: #dcfce7 !important;
-        color: #15803d !important;
-    }
-
-    .cm-pill-hold {
-        background: #fee2e2 !important;
-        color: #dc2626 !important;
-    }
-
-    .cm-bookmark {
-        color: #f59e0b !important;
-        font-size: 13.5px !important;
-    }
-
-    /* 7. Borderless clean ellipsis action button */
-    .cm-more {
-        width: 30px !important;
-        height: 24px !important;
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        border-radius: 6px !important;
-        color: #64748b !important;
-        font-size: 16px !important;
-    }
-
-        .cm-more:hover,
-        .cm-more[aria-expanded="true"] {
-            background: #eef3ff !important;
-            border-color: #d8e4ff !important;
-            color: #1d4ed8 !important;
-        }
-
-    /* 8. Footer: ghost pagination numbers + unified "Show: 16 v" box */
-    .cm-footer {
-        min-height: 44px !important;
-        padding: 6px 14px !important;
-        border-top: 1px solid #e6ebf5 !important;
-    }
-
-        .cm-footer #cmShowing {
-            font-size: 12.2px !important;
-            font-weight: 500 !important;
-            color: #475569 !important;
-        }
-
-    .cm-page-btn {
-        width: 30px !important;
-        height: 30px !important;
-        border: 0 !important;
-        background: transparent !important;
-        color: #334155 !important;
-        font-size: 12.5px !important;
-        font-weight: 600 !important;
-        border-radius: 8px !important;
-    }
-
-        .cm-page-btn:hover:not([disabled]):not(.current) {
-            background: #f1f5f9 !important;
-            color: #0f172a !important;
-        }
-
-        .cm-page-btn.current {
-            background: #1a56f0 !important;
-            color: #fff !important;
-            font-weight: 700 !important;
-            box-shadow: 0 2px 8px rgba(26, 86, 240, .25);
-        }
-
-    .cm-footer label {
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 4px 8px 4px 10px;
-        background: #fff;
-        color: #475569;
-        font-size: 12px !important;
-        font-weight: 600;
-        gap: 4px !important;
-    }
-
-    .cm-page-size {
-        border: 0 !important;
-        background: transparent !important;
-        padding: 0 2px !important;
-        min-width: auto !important;
-        font-size: 12px !important;
-        font-weight: 700;
-        color: #0f172a !important;
-        outline: none;
-        cursor: pointer;
-    }
-
-    /* ================= FINAL MOBILE OVERRIDES ================= */
-    @@media (max-width: 850px) {
-        /* 1. Strip the desktop parity margins from the button container */
-        .cm-toolbar-end {
-            margin-left: 0 !important;
-            padding-left: 0 !important;
-            border-left: none !important;
-        }
-            /* 2. Strip the rogue margin-left from the Create Customer button */
-            .cm-toolbar-end > * {
-                margin-left: 0 !important;
-                margin-right: 0 !important;
-            }
-            /* 3. Force the View Dropdown to flex and share space equally */
-            .cm-toolbar-end .dropdown.cm-hero-dropdown {
-                flex: 1 1 auto !important;
-            }
-
-                .cm-toolbar-end .dropdown.cm-hero-dropdown .cm-btn {
-                    width: 100% !important;
-                    padding: 8px 12px !important;
-                    min-height: 34px !important;
-                    font-size: 11px !important;
-                }
-    }
-</style>
-<style>
-    /* Date Ribbon UI - Specific to Beat Plan */
-    .cm-date-ribbon {
-        display: flex;
-        gap: 8px;
-        overflow-x: auto;
-        padding: 12px 14px;
-        background: #fff;
-        border-bottom: 1px solid #e6ebf5;
-        scrollbar-width: none; /* Hide scrollbar Firefox */
-        scroll-behavior: auto;
-        flex: 0 0 auto;
-    }
-    .cm-date-ribbon::-webkit-scrollbar { display: none; /* Hide scrollbar Chrome/Safari */ }
-    
-    .cm-date-card {
-        flex: 0 0 auto;
-        width: 58px;
-        height: 68px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        border-radius: 12px;
-        border: 1px solid #e4eaf6;
-        background: #f9fbff;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        user-select: none;
-    }
-    .cm-date-card:hover { border-color: #93b6ff; }
-    .cm-date-card.active {
-        background: #0754f8;
-        border-color: #0754f8;
-        box-shadow: 0 4px 12px rgba(7, 84, 248, 0.25);
-    }
-    
-    .cm-date-card .day { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #64748b; }
-    .cm-date-card .date { font-size: 18px; font-weight: 800; color: #0f172a; margin: 1px 0; line-height: 1; }
-    .cm-date-card .month { font-size: 10px; font-weight: 700; color: #64748b; }
-    
-    .cm-date-card.active .day, 
-    .cm-date-card.active .date, 
-    .cm-date-card.active .month { color: #fff; }
 </style>
 
 <div class="cm-page" id="cmPage">
@@ -2087,25 +1739,24 @@
             <button class="cm-btn cm-filter-trigger" type="button" id="cmFilterBtn" aria-controls="cmFilterPanel" aria-expanded="true">
                 <i class="bi bi-funnel-fill"></i> Filters <span class="cm-count" id="cmFilterCount">0</span>
             </button>
-            <button class="cm-btn cm-btn-quiet desktop-only" type="button" id="cmSaveFilter" title="Save filter selections">
-                <i class="bi bi-bookmark-fill"></i><span class="cm-save-text">Save Filter</span>
-            </button>
             <button class="cm-clear" type="button" id="cmClearFilters">Clear</button>
         </div>
 
         <div class="cm-toolbar-tabs-wrapper">
-            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Plan views">
-                <button type="button" class="cm-tab active" data-tab="Daily" role="tab" aria-selected="true">
-                    Daily Plan <span class="cm-tab-count" id="cmCountDaily">0</span>
+            <div class="cm-tabs" id="cmTabs" role="tablist" aria-label="Plan status views">
+                <button type="button" class="cm-tab active" data-tab="All" role="tab" aria-selected="true">
+                    All Days <span class="cm-tab-count" id="cmCountAll">0</span>
                 </button>
-                <button type="button" class="cm-tab" data-tab="Monthly" role="tab" aria-selected="false">
-                    Monthly Plan <span class="cm-tab-count" id="cmCountMonthly">0</span>
+                <button type="button" class="cm-tab" data-tab="Planned" role="tab" aria-selected="false">
+                    Planned <span class="cm-tab-count" id="cmCountPlanned">0</span>
+                </button>
+                <button type="button" class="cm-tab" data-tab="Un-Planned" role="tab" aria-selected="false">
+                    Un-Planned <span class="cm-tab-count" id="cmCountUnplanned">0</span>
                 </button>
             </div>
         </div>
 
-        <div class="cm-mobile-view-controls mobile-only">
-            <button class="cm-icon-btn-outline" id="cmReload" type="button"><i class="bi bi-arrow-clockwise"></i></button>
+        <div class="cm-mobile-view-controls">
             <div class="cm-view-switch-box">
                 <button type="button" id="cmTableMode" class="cm-icon-btn-outline" data-mode="table"><i class="bi bi-list"></i></button>
                 <button type="button" id="cmCardMode" class="cm-icon-btn-outline active" data-mode="grid"><i class="bi bi-grid-fill"></i></button>
@@ -2113,16 +1764,12 @@
         </div>
 
         <div class="cm-toolbar-end">
-            <button type="button" class="cm-btn cm-btn-danger cm-hidden" id="cmDeleteSelected" aria-live="polite">
-                <i class="bi bi-trash3"></i><span>Delete (<span id="cmSelectedCount">0</span>)</span>
-            </button>
-
-            <button class="cm-btn" id="cmExportBtn" type="button">
-                <i class="bi bi-download"></i> Export <i class="bi bi-chevron-down cm-caret"></i>
+            <button class="cm-btn" id="cmJumpTodayBtn" type="button" title="Scroll to Today">
+                <i class="bi bi-calendar-check text-primary"></i> Today
             </button>
 
             <div class="dropdown cm-hero-dropdown">
-                <button class="cm-btn" type="button" id="cmHeroViewMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="View options">
+                <button class="cm-btn" type="button" id="cmHeroViewMenu" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-eye"></i> View <i class="bi bi-chevron-down cm-caret"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end cm-view-dropdown" aria-labelledby="cmHeroViewMenu">
@@ -2132,17 +1779,15 @@
                 </ul>
             </div>
 
-            <a class="cm-btn cm-btn-primary" href="@Url.Action("DailyPlan", "BeatRoute")">
-                <i class="bi bi-plus-lg"></i> Create Plan
-            </a>
+            <button class="cm-btn cm-btn-primary" type="button" id="cmPlanTodayBtn">
+                <i class="bi bi-geo-alt-fill"></i> Plan Today
+            </button>
 
             <div class="cm-inline-search" id="cmInlineSearch">
-                <button type="button" class="cm-small-icon cm-hidden" id="cmSearchToggle" aria-label="Search plans" aria-expanded="false" aria-controls="cmSearchFloating">
-                    <i class="bi bi-search"></i>
-                </button>
                 <div class="cm-search-floating" id="cmSearchFloating">
                     <label class="cm-search-box" aria-label="Search current view">
-                        <i class="bi bi-search"></i><input type="search" id="cmLocalSearch" placeholder="Search..." autocomplete="off" />
+                        <i class="bi bi-search"></i>
+                        <input type="search" id="cmLocalSearch" placeholder="Search date, zone, city..." autocomplete="off" />
                     </label>
                 </div>
             </div>
@@ -2152,27 +1797,47 @@
     <div class="cm-shell filters-open" id="cmShell">
         <div class="cm-filter-scrim" id="cmFilterScrim" aria-hidden="true"></div>
         <aside class="cm-filters" id="cmFilterPanel" aria-label="Plan filters">
-            <div class="cm-filter-head"><strong>Search filters...</strong><button type="button" id="cmCloseFilters" class="cm-icon-plain"><i class="bi bi-x-lg"></i></button></div>
-            <label class="cm-filter-search"><i class="bi bi-search"></i><input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" /></label>
+            <div class="cm-filter-head">
+                <strong>Filters</strong>
+                <button type="button" id="cmCloseFilters" class="cm-icon-plain"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <label class="cm-filter-search">
+                <i class="bi bi-search"></i>
+                <input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" />
+            </label>
             <div class="cm-filter-body custom-scroll" id="cmFilterBody">
                 <details class="cm-filter-section" open>
-                    <summary>City <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="filterCity">Loading...</div>
-                </details>
-                <details class="cm-filter-section" id="filterZoneContainer" open>
-                    <summary>Zone <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="filterZone">Loading...</div>
-                </details>
-                <details class="cm-filter-section" id="filterCustomerContainer" open>
-                    <summary>Customer <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="filterCustomer">Loading...</div>
-                </details>
-                <details class="cm-filter-section" open>
                     <summary>Date Range <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-preset-grid" id="cmDatePresets">
+                        <button type="button" class="cm-preset-chip active" data-preset="all">All Dates</button>
+                        <button type="button" class="cm-preset-chip" data-preset="today">Today</button>
+                        <button type="button" class="cm-preset-chip" data-preset="yesterday">Yesterday</button>
+                        <button type="button" class="cm-preset-chip" data-preset="tomorrow">Tomorrow</button>
+                        <button type="button" class="cm-preset-chip" data-preset="last7">Last 7 Days</button>
+                        <button type="button" class="cm-preset-chip" data-preset="next7">Next 7 Days</button>
+                        <button type="button" class="cm-preset-chip" data-preset="next30">Next 30 Days</button>
+                        <button type="button" class="cm-preset-chip" data-preset="next60">Next 60 Days</button>
+                        <button type="button" class="cm-preset-chip" data-preset="thisMonth" style="grid-column: 1 / -1;">This Month</button>
+                    </div>
                     <label class="cm-choice" for="cmStartDate">From</label>
                     <input id="cmStartDate" type="date" class="cm-date" />
                     <label class="cm-choice mt-2" for="cmEndDate">To</label>
                     <input id="cmEndDate" type="date" class="cm-date" />
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Zone <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterZone">Loading...</div>
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>Sales Person <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterSalesPerson">Loading...</div>
+                </details>
+
+                <details class="cm-filter-section" open>
+                    <summary>City <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options" id="filterCity">Loading...</div>
                 </details>
             </div>
             <div class="cm-filter-footer">
@@ -2182,28 +1847,24 @@
         </aside>
 
         <section class="cm-results" id="cmResults" data-mode="auto" aria-label="Plans list">
-            <h2 class="cm-visually-hidden" id="cmCurrentTitle">Daily Plan</h2>
-    
-            <!-- ADD THIS LINE: -->
-            <div id="cmDateRibbon" class="cm-date-ribbon cm-hidden"></div>
+            <h2 class="cm-visually-hidden" id="cmCurrentTitle">Beat Plans</h2>
 
-            <div id="cmDataError" class="cm-notice cm-hidden" role="alert"></div>
             <div class="cm-table-scroller" id="cmTableScroll">
-                <table id="cmTable" class="table" aria-label="Plans"></table>
+                <table id="cmTable" class="table" aria-label="Beat Plans"></table>
             </div>
-            
+
             <div class="cm-card-list" id="cmCardList" aria-live="polite"></div>
-            <div id="cmEmptyState" class="cm-empty cm-hidden">No plans match this view and your filters.</div>
-            
+            <div id="cmEmptyState" class="cm-empty cm-hidden">No plans match your current filters.</div>
+
             <div class="cm-footer">
                 <span id="cmShowing" aria-live="polite">Loading...</span>
                 <div class="cm-pagination" id="cmPagination" aria-label="Pagination"></div>
                 <label class="d-flex align-items-center gap-2 m-0">
                     Show:
                     <select id="cmPageSize" class="cm-page-size">
-                        <option value="100" selected>100</option>
+                        <option value="-1" selected>All</option>
+                        <option value="100">100</option>
                         <option value="200">200</option>
-                        <option value="500">500</option>
                     </select>
                 </label>
             </div>
@@ -2215,28 +1876,131 @@
 </div>
 
 <!-- ==========================================
-     OFFCANVAS: CUSTOMERS IN ZONE SLIDER (Monthly Plan)
+     MODAL: CHOOSE ZONE & CUSTOMERS FOR PLAN
+=========================================== -->
+<div class="modal fade" id="planZoneModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form id="frmSavePlanZone" class="modal-content cm-modal-content">
+            <input type="hidden" id="PlanBeatPlanId" value="0" />
+            <input type="hidden" id="PlanDateIso" value="" />
+
+            <div class="cm-modal-header">
+                <div class="cm-modal-title-wrap">
+                    <div class="cm-modal-icon"><i class="bi bi-geo-alt-fill"></i></div>
+                    <div>
+                        <h5 class="cm-modal-title" id="planModalTitle">Choose Zone for Plan</h5>
+                        <p class="cm-modal-subtitle" id="planModalDateLabel"></p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body cm-modal-body">
+                <div class="cm-field-grid">
+                    <div>
+                        <label class="cm-field-label" for="PlanZoneSelect">Zone <span class="req">*</span></label>
+                        <select id="PlanZoneSelect" class="cm-input" required>
+                            <option value="">-- Choose Zone --</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="cm-field-label" for="PlanSalesPersonSelect">Sales Person <span class="req">*</span></label>
+                        <select id="PlanSalesPersonSelect" class="cm-input" required>
+                            <option value="">-- Select Sales Person --</option>
+                            @if (ViewBag.AllUsers != null)
+                            {
+                                foreach (var sp in ViewBag.AllUsers)
+                                {
+                                    <option value="@sp.RecordId">@sp.FirstName @sp.LastName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="cm-field-label" for="PlanCityInput">City</label>
+                        <input type="text" id="PlanCityInput" list="planCityOptions" class="cm-input" placeholder="Optional city..." autocomplete="off" />
+                        <datalist id="planCityOptions">
+                            @if (ViewBag.Cities != null)
+                            {
+                                foreach (var city in ViewBag.Cities)
+                                {
+                                    <option value="@city"></option>
+                                }
+                            }
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="cm-picker-box">
+                    <div class="cm-picker-head">
+                        <div class="cm-picker-title-row">
+                            <h6 class="cm-picker-title"><i class="bi bi-shop text-primary me-1"></i> Zone Customers</h6>
+                            <span class="cm-picker-badge" id="planCustomerSelectedBadge">0 Selected</span>
+                        </div>
+                        <div class="cm-picker-controls">
+                            <div class="cm-picker-search">
+                                <i class="bi bi-search"></i>
+                                <input type="search" id="planCustomerSearch" placeholder="Search customer..." autocomplete="off" />
+                            </div>
+                            <button type="button" class="cm-picker-link" id="btnPlanSelectAll">Select all</button>
+                            <button type="button" class="cm-picker-link is-muted" id="btnPlanClearAll">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="cm-picker-grid custom-scroll" id="planZoneCustomerGrid"></div>
+                    <div id="planNoZoneCustomers" class="cm-picker-empty">
+                        Choose a zone above to load its customers. All customers in the zone are selected by default.
+                    </div>
+                </div>
+            </div>
+
+            <div class="cm-modal-footer">
+                <span class="cm-modal-footer-meta" id="planModalFooterMeta">Select a zone to continue</span>
+                <div class="cm-modal-footer-actions">
+                    <button type="button" class="cm-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="cm-btn cm-btn-primary" id="btnSavePlanZone">
+                        <i class="bi bi-check2-circle"></i> Save Plan
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ==========================================
+     OFFCANVAS: CUSTOMER-WISE DETAILS (Remarks, Report, Profile %)
 =========================================== -->
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmCustomersSlider" aria-labelledby="cmCustomersTitle">
     <div class="offcanvas-header">
         <div>
-            <h2 class="offcanvas-title" id="cmCustomersTitle"><i class="bi bi-people-fill text-primary"></i> Planned Customers</h2>
+            <h2 class="offcanvas-title" id="cmCustomersTitle"><i class="bi bi-people-fill text-primary me-1"></i> Planned Customers</h2>
             <div class="cm-panel-account" id="cmCustomersZoneName"></div>
         </div>
         <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-0">
+        <div class="cm-panel-toolbar">
+            <label class="cm-search-box" aria-label="Search planned customers">
+                <i class="bi bi-search"></i>
+                <input type="search" id="cmSliderCustomerSearch" placeholder="Filter customers in this plan..." autocomplete="off" />
+            </label>
+        </div>
         <div class="cm-panel-list custom-scroll" id="cmCustomersList" aria-live="polite">Loading customers...</div>
     </div>
 </div>
 
 <!-- ==========================================
-     OFFCANVAS: REMARKS
+     OFFCANVAS: CUSTOMER-WISE REMARKS
 =========================================== -->
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmRemarksSlider" aria-labelledby="cmRemarksTitle">
     <div class="offcanvas-header">
         <div>
-            <h2 class="offcanvas-title" id="cmRemarksTitle"><i class="bi bi-chat-left-text-fill text-primary"></i> Remarks</h2>
+            <button type="button" class="cm-back-link cm-hidden" id="cmRemarksBackBtn">
+                <i class="bi bi-arrow-left"></i> Back to Customers
+            </button>
+            <h2 class="offcanvas-title" id="cmRemarksTitle"><i class="bi bi-chat-left-text-fill text-primary me-1"></i> Remarks</h2>
             <div class="cm-panel-account" id="cmRemarksContext"></div>
         </div>
         <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -2244,7 +2008,7 @@
     <div class="offcanvas-body d-flex flex-column p-0">
         <div class="cm-panel-list custom-scroll" id="cmRemarksList" aria-live="polite">Loading remarks...</div>
         <form class="cm-panel-bottom" id="cmRemarkForm">
-            <label class="form-label fw-bold">Add a remark</label>
+            <label class="form-label fw-bold small mb-1">Add a remark</label>
             <textarea id="cmRemarkText" class="form-control" maxlength="4000" placeholder="Write your remark..." required></textarea>
             <button type="submit" class="cm-btn cm-btn-primary" id="cmRemarkSubmit"><i class="bi bi-plus-circle"></i> Create Remark</button>
         </form>
@@ -2252,18 +2016,21 @@
 </div>
 
 <!-- ==========================================
-     OFFCANVAS: INSIGHTS (Daily Plan)
+     OFFCANVAS: CUSTOMER-WISE REPORT
 =========================================== -->
 <div class="offcanvas offcanvas-end cm-offcanvas" tabindex="-1" id="cmInsightsSlider" aria-labelledby="cmInsightsTitle">
     <div class="offcanvas-header">
         <div>
-            <h2 class="offcanvas-title" id="cmInsightsTitle"><i class="bi bi-lightbulb-fill text-warning"></i> Insight Report</h2>
+            <button type="button" class="cm-back-link cm-hidden" id="cmInsightsBackBtn">
+                <i class="bi bi-arrow-left"></i> Back to Customers
+            </button>
+            <h2 class="offcanvas-title" id="cmInsightsTitle"><i class="bi bi-file-earmark-bar-graph-fill text-primary me-1"></i> Customer Report</h2>
             <div class="cm-panel-account" id="cmInsightsContext"></div>
         </div>
         <button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-0">
-        <div class="cm-panel-list custom-scroll" id="cmInsightsList" aria-live="polite">Loading insights...</div>
+        <div class="cm-panel-list custom-scroll" id="cmInsightsList" aria-live="polite">Loading report...</div>
     </div>
 </div>
 
@@ -2273,479 +2040,951 @@
     <script>
         (function () {
             'use strict';
-            
-            const rawDailyData = @Html.Raw(dailyPlanJson);
-            const rawMonthlyData = @Html.Raw(monthlyPlanJson);
+
+            const allPlans = @Html.Raw(planRowsJson);
+            const routeCatalog = @Html.Raw(routeCatalogJson);
+            const todayIso = '@todayIso';
+            const currentUserId = '@currentUserId';
 
             const E = {
-                save: '/BeatRoute/SavePlan',
+                savePlan: '@Url.Action("SavePlan", "BeatRoute")',
+                deletePlan: '@Url.Action("DeletePlan", "BeatRoute")',
                 createSalesCall: '/SalesCall/Create',
                 remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Plan" })',
-    remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Plan" })'
+                remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Plan" })'
             };
 
             const root = document.getElementById('cmPage');
             const shell = document.getElementById('cmShell');
             const results = document.getElementById('cmResults');
             const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
-            const numberFmt = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            
-            const state = { tab: 'Daily', table: null, selected: new Set(), filter: { city: [], zone: [], customer: [], start: '', end: '', selectedDate: null }, currentMode: 'auto', activeId: null }; const $table = $('#cmTable');
-            let searchTimer, toastTimer;
+            const $table = $('#cmTable');
+
+            const state = {
+                rows: allPlans,
+                tab: 'All',
+                table: null,
+                selected: new Set(),
+                filter: { city: [], zone: [], salesPerson: [], start: '', end: '', preset: 'all' },
+                currentMode: 'auto',
+                activeAccountId: null,
+                activePlanRowKey: null,
+                modalSavedZoneId: 0,
+                modalSavedCustomerIds: new Set()
+            };
+
+            let searchTimer, toastTimer, hasInitialScrolled = false;
 
             function s(v) { return v == null ? '' : String(v); }
             function esc(v) { return s(v).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x])); }
             function attr(v) { return esc(v); }
-            function emptyVal(v) { return s(v).trim() === '' || s(v) === '-' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
-            function currency(v) { const n = Number(String(v ?? 0).replace(/[,₹]/g, '')); return `₹${numberFmt.format(Number.isFinite(n) ? n : 0)}`; }
-            function buildDateRibbon() {
-                const ribbon = document.getElementById('cmDateRibbon');
-                let html = '';
-                const today = new Date();
-                
-                // Generate 120 days past to 120 days future
-                for (let i = -120; i <= 120; i++) {
-                    const d = new Date(today);
-                    d.setDate(today.getDate() + i);
-                    
-                    const dayName = d.toLocaleDateString('en-IN', { weekday: 'short' });
-                    const monthName = d.toLocaleDateString('en-IN', { month: 'short' });
-                    const dateNum = d.getDate();
-                    
-                    // Format YYYY-MM-DD for matching data
-                    const fullDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(dateNum).padStart(2, '0');
-                    const isToday = i === 0;
-                    const activeCls = isToday ? 'active' : '';
-                    
-                    html += `<div class="cm-date-card ${activeCls}" data-date="${fullDate}" id="dateCard_${i}">
-                                        <div class="day">${dayName}</div>
-                                        <div class="date">${dateNum}</div>
-                                        <div class="month">${monthName}</div>
-                                     </div>`;
-                    
-                    if (isToday) state.filter.selectedDate = fullDate; // Default filter to today
+            function emptyVal(v) { return s(v).trim() === '' || s(v) === '-' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
+
+            function formatIsoDate(iso) {
+                if (!iso) return '—';
+                const parts = iso.split('-').map(Number);
+                const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                return d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            function addDaysIso(baseIso, deltaDays) {
+                const parts = baseIso.split('-').map(Number);
+                const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                d.setDate(d.getDate() + deltaDays);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function notify(message, error = false) {
+                const el = document.getElementById('cmToast');
+                el.textContent = message;
+                el.classList.toggle('is-error', error);
+                el.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('is-visible'), 4000);
+            }
+
+            function request(url, opts) {
+                return $.ajax({
+                    url,
+                    ...opts,
+                    headers: { ...(opts?.headers || {}), ...(antiforgery ? { 'RequestVerificationToken': antiforgery } : {}) }
+                });
+            }
+
+            function viewRows() {
+                if (state.tab === 'Planned') return state.rows.filter(r => r.status === 'Planned');
+                if (state.tab === 'Un-Planned') return state.rows.filter(r => r.status !== 'Planned');
+                return state.rows;
+            }
+
+            // ================= SCROLL TODAY TO TOP =================
+            function scrollToToday(smooth = false) {
+                const scroller = document.getElementById('cmTableScroll');
+                const todayRow = document.querySelector('#cmTable tbody tr.cm-row-today');
+                if (scroller && todayRow) {
+                    const thead = document.querySelector('#cmTable thead');
+                    const headerHeight = thead ? thead.offsetHeight : 38;
+                    const targetTop = Math.max(0, todayRow.offsetTop - headerHeight);
+                    scroller.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'instant' });
+                    return;
                 }
-                ribbon.innerHTML = html;
-
-                // Mouse wheel event: Scroll Up = Past (Left), Scroll Down = Future (Right)
-                ribbon.addEventListener('wheel', (e) => {
-                    e.preventDefault();
-                    ribbon.scrollLeft += e.deltaY;
-                });
-
-                // Click event to change date
-                ribbon.addEventListener('click', (e) => {
-                    const card = e.target.closest('.cm-date-card');
-                    if (!card) return;
-                    
-                    document.querySelectorAll('.cm-date-card').forEach(c => c.classList.remove('active'));
-                    card.classList.add('active');
-                    
-                    // Center the clicked card smoothly
-                    card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-                    
-                    state.filter.selectedDate = card.dataset.date;
-                    state.table?.draw();
-                });
+                const todayCard = document.querySelector('#cmCardList .cm-card.cm-row-today');
+                if (todayCard) {
+                    todayCard.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
+                }
             }
 
-            function centerDateRibbon() {
-                setTimeout(() => {
-                    const activeCard = document.querySelector('.cm-date-card.active') || document.getElementById('dateCard_0');
-                    if (activeCard) activeCard.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
-                }, 100);
-            }
-            function viewRows() { return state.tab === 'Daily' ? rawDailyData : rawMonthlyData; }
-
-            function action(kind, label, icon, id) {
-                return `<button class="cm-action" type="button" title="${attr(label)}" data-cm-action="${kind}" data-id="${attr(id)}"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span></button>`;
-            }
-
-            function actionLink(label, icon, id, url) {
-                const joiner = url.includes('?') ? '&' : '?';
-                return `<a class="cm-action" href="${attr(url + joiner + 'id=' + id)}" title="${attr(label)}"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span></a>`;
-            }
-
-            function actions(r) {
-                return `<button type="button" class="cm-more" data-menu-id="${attr(r.id)}" aria-label="Actions" aria-haspopup="menu" aria-controls="cmActionPopover" aria-expanded="false" title="Actions"><i class="bi bi-three-dots" aria-hidden="true"></i></button>`;
+            // ================= ACTIONS POPOVER =================
+            function actionsBtn(r) {
+                return `<button type="button" class="cm-more" data-menu-key="${attr(r.rowKey)}" aria-label="Actions" aria-haspopup="menu" aria-controls="cmActionPopover" aria-expanded="false"><i class="bi bi-three-dots"></i></button>`;
             }
 
             function menuContents(r) {
-                if (state.tab === 'Daily') {
-                    return `<div class="cm-menu-heading">${esc(r.customerName)}</div>
-                                    ${action('remarks', 'Remark', 'chat-left-text', r.id)}
-                                    ${actionLink('Create Sales Call', 'telephone-plus', r.id, E.createSalesCall)}
-                                    <div class="cm-menu-divider"></div>
-                                    ${action('insights', 'Insight Report', 'lightbulb', r.id)}`;
-                } else {
-                    return `<div class="cm-menu-heading">${esc(r.zone)} (${esc(r.date)})</div>
-                                    <button class="cm-action text-primary" type="button" onclick="alert('Open Add Customer/Edit Route Modal')"><i class="bi bi-person-plus"></i><span class="cm-action-label">Add Customer</span></button>
-                                    <div class="cm-menu-divider"></div>
-                                    ${action('remarks', 'Remark', 'chat-left-text', r.id)}`;
-                }
+                const isPlanned = r.status === 'Planned';
+                return `<div class="cm-menu-heading">${esc(formatIsoDate(r.date))}</div>
+                                <button class="cm-action" type="button" data-plan-action="choose-zone" data-key="${attr(r.rowKey)}">
+                                    <i class="bi bi-geo-alt-fill text-primary"></i>
+                                    <span>${isPlanned ? 'Update Zone / Customers' : 'Choose Zone'}</span>
+                                </button>
+                                ${isPlanned ? `
+                                <button class="cm-action" type="button" data-plan-action="view-customers" data-key="${attr(r.rowKey)}">
+                                    <i class="bi bi-people-fill text-primary"></i>
+                                    <span>Customers, Remarks & Report</span>
+                                </button>
+                                <div class="cm-menu-divider"></div>
+                                <button class="cm-action is-danger" type="button" data-plan-action="clear-plan" data-key="${attr(r.rowKey)}">
+                                    <i class="bi bi-trash3"></i>
+                                    <span>Remove Plan</span>
+                                </button>` : ''}`;
             }
 
             const actionPopover = document.getElementById('cmActionPopover');
             let menuAnchor = null;
-            function closeActionPopover() { if (!actionPopover.hidden) { actionPopover.hidden = true; if (menuAnchor) menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
+
+            function closeActionPopover() {
+                if (!actionPopover.hidden) {
+                    actionPopover.hidden = true;
+                    if (menuAnchor) menuAnchor.setAttribute('aria-expanded', 'false');
+                    menuAnchor = null;
+                }
+            }
 
             function toggleActionPopover(button) {
                 const alreadyOpen = !actionPopover.hidden && menuAnchor === button;
                 closeActionPopover();
                 if (alreadyOpen) return;
-                
-                const id = button.dataset.menuId;
-                const row = viewRows().find(r => r.id == id);
+
+                const row = state.rows.find(r => r.rowKey === button.dataset.menuKey);
                 if (!row) return;
 
                 actionPopover.innerHTML = menuContents(row);
                 actionPopover.hidden = false;
                 menuAnchor = button;
                 button.setAttribute('aria-expanded', 'true');
+
                 const rect = button.getBoundingClientRect();
-                const width = actionPopover.getBoundingClientRect().width || 220;
-                const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width));
+                const popRect = actionPopover.getBoundingClientRect();
+                const left = Math.max(8, Math.min(window.innerWidth - popRect.width - 8, rect.right - popRect.width));
+                const top = (rect.bottom + popRect.height + 12 > window.innerHeight)
+                    ? Math.max(8, rect.top - popRect.height - 6)
+                    : rect.bottom + 6;
                 actionPopover.style.left = `${left}px`;
-                actionPopover.style.top = `${rect.bottom + 7}px`;
+                actionPopover.style.top = `${top}px`;
             }
 
-            function fieldColumn(title, key, options = {}) {
-                return {
-                    title, data: key, defaultContent: '', className: options.className || '', width: options.width,
-                    render: function (data, type, row) {
-                        if (type !== 'display') return data == null ? '' : data;
-                        if (options.display) return options.display(row);
-                        return emptyVal(data);
+            // ================= TABLE COLUMNS =================
+            function getColumns() {
+                return [
+                    {
+                        title: '<input id="cmSelectPage" type="checkbox" />',
+                        data: null, orderable: false, searchable: false, width: '42px', className: 'cm-col-check',
+                        render: (d, type, r) => type === 'display'
+                            ? `<input type="checkbox" class="cm-row-checkbox" data-key="${attr(r.rowKey)}" ${state.selected.has(r.rowKey) ? 'checked' : ''} />`
+                            : ''
+                    },
+                    {
+                        title: 'Status', data: 'status', width: '120px', className: 'cm-col-status',
+                        render: (d, type) => type !== 'display' ? d : (d === 'Planned'
+                            ? '<span class="cm-pill cm-pill-planned">Planned</span>'
+                            : '<span class="cm-pill cm-pill-unplanned">Un-Planned</span>')
+                    },
+                    {
+                        title: 'Date', data: 'date', width: '190px', className: 'cm-col-date',
+                        render: (d, type) => {
+                            if (type !== 'display') return d;
+                            const isToday = d === todayIso;
+                            return `<span class="fw-bold ${isToday ? 'text-primary' : ''}">${esc(formatIsoDate(d))}</span>${isToday ? '<span class="cm-today-tag">Today</span>' : ''}`;
+                        }
+                    },
+                    {
+                        title: 'Zone Name', data: 'zoneName', width: '210px',
+                        render: (d, type, r) => {
+                            if (type !== 'display') return d || '';
+                            if (r.status === 'Planned' && d) {
+                                return `<span class="fw-bold text-primary">${esc(d)}</span>`;
+                            }
+                            return `<button type="button" class="cm-inline-plan-btn" data-plan-action="choose-zone" data-key="${attr(r.rowKey)}"><i class="bi bi-plus-circle"></i> Choose Zone</button>`;
+                        }
+                    },
+                    {
+                        title: 'Customers', data: 'noOfCustomers', width: '165px', className: 'text-center',
+                        render: (d, type, r) => {
+                            if (type !== 'display') return d;
+                            if (!d) return '<span class="cm-ellipsis">—</span>';
+                            return `<button type="button" class="cm-cust-count-btn" data-plan-action="view-customers" data-key="${attr(r.rowKey)}"><i class="bi bi-people-fill"></i> ${d} Customer${d === 1 ? '' : 's'}</button>`;
+                        }
+                    },
+                    {
+                        title: 'Sales Person', data: 'salesPerson', width: '160px',
+                        render: (d, type) => type === 'display' ? emptyVal(d) : (d || '')
+                    },
+                    {
+                        title: 'City', data: 'city', width: '130px',
+                        render: (d, type) => type === 'display' ? emptyVal(d) : (d || '')
+                    },
+                    {
+                        title: 'Actions', data: null, orderable: false, searchable: false, width: '72px', className: 'cm-col-actions',
+                        render: (d, type, r) => type === 'display' ? actionsBtn(r) : ''
                     }
-                };
+                ];
             }
 
-            const checkboxCol = () => ({ title: '<input id="cmSelectPage" type="checkbox" />', data: null, orderable: false, searchable: false, width: '42px', className: 'cm-col-check text-center', render: (d, type, r) => type === 'display' ? `<input type="checkbox" class="cm-row-checkbox" data-id="${attr(r.id)}" ${state.selected.has(s(r.id)) ? 'checked' : ''}/>` : '' });
-            const actionsCol = () => ({ title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions text-center', width: '72px', render: (d, type, r) => type === 'display' ? actions(r) : '' });
-
-            function columnsForTab() {
-                if (state.tab === 'Daily') {
-                    return [
-                        checkboxCol(),
-                        fieldColumn('Date & Time', 'dateTime', { className: 'fw-bold text-primary', width: '150px' }),
-                        fieldColumn('Customer Name', 'customerName', { className: 'fw-bold', width: '220px' }),
-                        fieldColumn('City', 'city', { width: '130px' }),
-                        fieldColumn('Contact Name', 'contactName', { width: '160px' }),
-                        fieldColumn('Last Sales Call', 'lastSalesCallDate', { width: '130px' }),
-                        fieldColumn('Last Order Value', 'lastOrderValue', { className: 'text-end', width: '130px', display: r => currency(r.lastOrderValue) }),
-                        fieldColumn('Last Order Date', 'lastOrderDate', { width: '130px' }),
-                        fieldColumn('Source', 'source', { width: '120px' }),
-                        actionsCol()
-                    ];
-                } else {
-                    return [
-                        checkboxCol(),
-                        fieldColumn('Month', 'month', { className: 'fw-bold text-primary', width: '150px' }),
-                        fieldColumn('Date', 'date', { width: '120px' }),
-                        fieldColumn('Zone', 'zone', { className: 'fw-bold', width: '200px' }),
-                        fieldColumn('No. of Customers', 'noOfCustomers', { className: 'text-center', width: '150px', display: r => `<button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1 fw-bold text-primary shadow-sm" onclick="openCustomersSlider(${r.id})">${r.noOfCustomers} Customers</button>` }),
-                        fieldColumn('No. of Sales Calls', 'noOfSalesCalls', { className: 'text-center', width: '150px' }),
-                        fieldColumn('City', 'city', { width: '150px' }),
-                        actionsCol()
-                    ];
-                }
+            // ================= FILTERS & DATE PRESETS =================
+            function matchFilters(row) {
+                const f = state.filter;
+                if (f.city.length && !f.city.includes(row.city)) return false;
+                if (f.zone.length && !f.zone.includes(row.zoneName)) return false;
+                if (f.salesPerson.length && !f.salesPerson.includes(row.salesPerson)) return false;
+                if (f.start && row.date < f.start) return false;
+                if (f.end && row.date > f.end) return false;
+                return true;
             }
-
-            
-
 
             $.fn.dataTable.ext.search.push(function (settings, search, idx, rowData) {
                 return settings.nTable.id !== 'cmTable' || matchFilters(rowData || state.table?.row(idx).data() || {});
             });
 
-            function tableRowsOnPage() { return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : []; }
-
-            function card(r) {
-                if (state.tab === 'Daily') {
-                    return `<article class="cm-card" data-record-id="${attr(r.id)}">
-                                <div class="cm-card-header-row"><span class="cm-card-id-text">${esc(r.dateTime)}</span><div class="cm-card-actions-right"><input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.id)}" ${state.selected.has(s(r.id)) ? 'checked' : ''}/>${actions(r)}</div></div>
-                                <h3 class="cm-card-title text-primary">${esc(r.customerName)}</h3>
-                                <div class="cm-mobile-grid">
-                                    <div class="cm-mobile-cell border-right border-bottom"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Contact</div><div class="cm-mobile-cell-value">${emptyVal(r.contactName)}</div></div></div>
-                                    <div class="cm-mobile-cell border-bottom ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-geo-alt"></i> City</div><div class="cm-mobile-cell-value">${emptyVal(r.city)}</div></div></div>
-                                    <div class="cm-mobile-cell border-right pt-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-telephone"></i> Last Call</div><div class="cm-mobile-cell-value">${emptyVal(r.lastSalesCallDate)}</div></div></div>
-                                    <div class="cm-mobile-cell pt-2 ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-currency-rupee"></i> Order Val</div><div class="cm-mobile-cell-value">${currency(r.lastOrderValue)}</div></div></div>
-                                </div>
-                            </article>`;
-                } else {
-                    return `<article class="cm-card" data-record-id="${attr(r.id)}">
-                                <div class="cm-card-header-row"><span class="cm-card-id-text">${esc(r.date)}</span><div class="cm-card-actions-right"><input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.id)}" ${state.selected.has(s(r.id)) ? 'checked' : ''}/>${actions(r)}</div></div>
-                                <h3 class="cm-card-title text-primary">${esc(r.zone)}</h3>
-                                <div class="cm-mobile-grid">
-                                    <div class="cm-mobile-cell border-right border-bottom"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-calendar"></i> Month</div><div class="cm-mobile-cell-value">${esc(r.month)}</div></div></div>
-                                    <div class="cm-mobile-cell border-bottom ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-geo-alt"></i> City</div><div class="cm-mobile-cell-value">${emptyVal(r.city)}</div></div></div>
-                                    <div class="cm-mobile-cell border-right pt-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-people"></i> Customers</div><div class="cm-mobile-cell-value"><button class="btn btn-sm text-primary p-0 fw-bold" onclick="openCustomersSlider(${r.id})">${r.noOfCustomers}</button></div></div></div>
-                                    <div class="cm-mobile-cell pt-2 ps-2"><div class="cm-mobile-cell-flex"><div class="cm-mobile-cell-title"><i class="bi bi-telephone"></i> Calls</div><div class="cm-mobile-cell-value">${r.noOfSalesCalls}</div></div></div>
-                                </div>
-                            </article>`;
+            function getPresetRange(preset) {
+                const parts = todayIso.split('-').map(Number);
+                switch (preset) {
+                    case 'today': return { start: todayIso, end: todayIso };
+                    case 'yesterday': { const y = addDaysIso(todayIso, -1); return { start: y, end: y }; }
+                    case 'tomorrow': { const t = addDaysIso(todayIso, 1); return { start: t, end: t }; }
+                    case 'last7': return { start: addDaysIso(todayIso, -6), end: todayIso };
+                    case 'next7': return { start: todayIso, end: addDaysIso(todayIso, 6) };
+                    case 'next30': return { start: todayIso, end: addDaysIso(todayIso, 29) };
+                    case 'next60': return { start: todayIso, end: addDaysIso(todayIso, 60) };
+                    case 'thisMonth': {
+                        const first = `${parts[0]}-${String(parts[1]).padStart(2, '0')}-01`;
+                        const lastDay = new Date(parts[0], parts[1], 0).getDate();
+                        const last = `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+                        return { start: first, end: last };
+                    }
+                    default: return { start: '', end: '' };
                 }
             }
 
-            function request(url, opts) {
-    return $.ajax({
-        url,
-        ...opts,
-        headers: { ...(opts?.headers || {}), ...(antiforgery ? { 'RequestVerificationToken': antiforgery } : {}) }
-    });
-}
-
-function logHtml(item) {
-    const date = item.createdAt || item.createdAtUtc || item.createdOn;
-    const author = item.createdBy || 'System';
-    const content = item.remark || item.text || '';
-    return `<div class="cm-log-item">
-                <div class="cm-log-meta">
-                    <span><i class="bi bi-clock"></i> ${esc(date ? new Date(date).toLocaleString('en-IN') : '—')}</span>
-                    <span>${esc(author)}</span>
-                </div>
-                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-            </div>`;
-}
-
-async function loadRemarks(id) {
-    const container = document.getElementById('cmRemarksList');
-    container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading remarks...</div></div>';
-    try {
-        const sep = E.remarksGet.includes('?') ? '&' : '?';
-        const res = await request(E.remarksGet + sep + 'accountId=' + encodeURIComponent(id), { type: 'GET', dataType: 'json' });
-        const items = Array.isArray(res) ? res : (res?.data || []);
-        container.innerHTML = items.length
-            ? items.map(logHtml).join('')
-            : '<div class="cm-empty"><i class="bi bi-inbox fs-1 mb-2 d-block"></i>No remarks yet.</div>';
-    } catch (e) {
-        container.innerHTML = '<div class="cm-panel-error"><strong>Could not load remarks.</strong></div>';
-    }
-}
-
-            function renderCards() { document.getElementById('cmCardList').innerHTML = tableRowsOnPage().map(card).join(''); }
-
-            function renderFooter() {
-                const info = state.table?.page.info();
-                if (!info) return;
-                document.getElementById('cmShowing').textContent = info.recordsDisplay ? `Showing ${info.start + 1}–${info.end} of ${info.recordsDisplay} plans` : 'Showing 0 plans';
-                document.getElementById('cmEmptyState').classList.toggle('cm-hidden', info.recordsDisplay !== 0);
-                
-                let html = '';
-                const pageCount = info.pages, curr = info.page, first = Math.max(0, Math.min(curr - 2, pageCount - 5)), last = Math.min(pageCount, first + 5);
-                html += `<button type="button" class="cm-page-btn" data-pg="${Math.max(0, curr - 1)}" ${curr === 0 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`;
-                for (let p = first; p < last; p++) html += `<button type="button" class="cm-page-btn ${p === curr ? 'current' : ''}" data-pg="${p}">${p + 1}</button>`;
-                html += `<button type="button" class="cm-page-btn" data-pg="${Math.min(pageCount - 1, curr + 1)}" ${curr >= pageCount - 1 ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`;
-                document.getElementById('cmPagination').innerHTML = html;
-
-                const selectPage = document.getElementById('cmSelectPage');
-                if (selectPage) {
-                    const ids = tableRowsOnPage().map(r => s(r.id));
-                    selectPage.checked = ids.length > 0 && ids.every(id => state.selected.has(id));
-                    selectPage.indeterminate = ids.some(id => state.selected.has(id)) && !selectPage.checked;
-                }
-                renderCards();
-                document.getElementById('cmSelectedCount').textContent = state.selected.size;
-                document.getElementById('cmDeleteSelected').classList.toggle('cm-hidden', state.selected.size === 0);
-            }
-
-            function renderTable() {
-                closeActionPopover();
-                if (state.table) { state.table.destroy(); state.table = null; }
-                $table.empty();
-
-                // To automatically sort Date closest to today in Monthly view:
-                // We'll just sort by Date Ascending as a basic approach.
-                const orderRule = state.tab === 'Daily' ? [[1, 'desc']] : [[2, 'asc']];
-
-                state.table = $table.DataTable({
-                    data: viewRows(), columns: columnsForTab(), autoWidth: false, ordering: true, order: orderRule,
-                    pageLength: Number(document.getElementById('cmPageSize').value) || 100, paging: true, searching: true, info: false, lengthChange: false, dom: 't', deferRender: true,
-                    language: { emptyTable: 'No plans to display', zeroRecords: 'No plans match your search' },
-                    drawCallback: renderFooter, initComplete: function () { renderFooter(); }
-                });
-                
-                const selectedSearch = document.getElementById('cmLocalSearch').value;
-                if (selectedSearch) state.table.search(selectedSearch).draw();
-                renderFooter();
-                updateCounts();
-            }
-
-            function updateCounts() {
-                document.getElementById('cmCountDaily').textContent = rawDailyData.length;
-                document.getElementById('cmCountMonthly').textContent = rawMonthlyData.length;
-            }
-
-            function changeTab(tab) {
-                if (!['Daily', 'Monthly'].includes(tab)) return;
-                closeActionPopover();
-                state.tab = tab; state.selected.clear();
-                document.querySelectorAll('.cm-tab').forEach(btn => { const active = btn.dataset.tab === tab; btn.classList.toggle('active', active); btn.setAttribute('aria-selected', s(active)); });
-                
-                document.getElementById('cmCurrentTitle').textContent = tab === 'Daily' ? 'Daily Plan' : 'Monthly Plan';
-                
-                const ribbon = document.getElementById('cmDateRibbon');
-                if (tab === 'Daily') {
-                    document.getElementById('filterCustomerContainer').style.display = 'block';
-                    document.getElementById('filterZoneContainer').style.display = 'none';
-                    ribbon.classList.add('cm-hidden');
-                } else {
-                    document.getElementById('filterCustomerContainer').style.display = 'none';
-                    document.getElementById('filterZoneContainer').style.display = 'block';
-                    ribbon.classList.remove('cm-hidden');
-                    centerDateRibbon(); // Make sure Today stays centered
-                }
-
-                renderTable();
-            }
-
-            function matchFilters(row) {
-                const f = state.filter;
-                if (f.city.length && !f.city.includes(row.city)) return false;
-                if (state.tab === 'Monthly' && f.zone.length && !f.zone.includes(row.zone)) return false;
-                if (state.tab === 'Daily' && f.customer.length && !f.customer.includes(row.customerName)) return false;
-                
-                // Sidebar Date range logic
-                const rowDate = state.tab === 'Daily' ? row.dateTime.substring(0, 10) : row.date;
-                if (f.start && rowDate < f.start) return false;
-                if (f.end && rowDate > f.end) return false;
-
-                // **Monthly Plan Date Ribbon Logic**
-                if (state.tab === 'Monthly' && f.selectedDate) {
-                    if (row.date !== f.selectedDate) return false;
-                }
-
-                return true;
-            }
-
-            function notify(message, error = false) { const el = document.getElementById('cmToast'); el.textContent = message; el.classList.toggle('is-error', error); el.classList.add('is-visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-visible'), 4500); }
-            
             function populateDynamicFilters() {
-                // Populate based on ALL data
                 const groups = [
-                    ['filterCity', 'cmCity', 'city', [...rawDailyData, ...rawMonthlyData]],
-                    ['filterZone', 'cmZone', 'zone', rawMonthlyData],
-                    ['filterCustomer', 'cmCustomer', 'customerName', rawDailyData]
+                    ['filterZone', 'cmZone', 'zoneName'],
+                    ['filterSalesPerson', 'cmSalesPerson', 'salesPerson'],
+                    ['filterCity', 'cmCity', 'city']
                 ];
-                for (const [container, name, field, dataArr] of groups) {
-                    const options = [...new Set(dataArr.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
-                    document.getElementById(container).innerHTML = options.length ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('') : '<span class="cm-ellipsis" style="font-size:11px">No values</span>';
+                for (const [container, name, field] of groups) {
+                    const options = [...new Set(state.rows.map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+                    document.getElementById(container).innerHTML = options.length
+                        ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('')
+                        : '<span class="cm-ellipsis" style="font-size:11px">No values yet</span>';
                 }
                 reflectFilters();
             }
 
-            function readFilterUi() { const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value); return { city: get('cmCity'), zone: get('cmZone'), customer: get('cmCustomer'), start: document.getElementById('cmStartDate').value, end: document.getElementById('cmEndDate').value }; }
+            function readFilterUi() {
+                const get = name => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+                const activePreset = document.querySelector('#cmDatePresets .cm-preset-chip.active')?.dataset.preset || 'custom';
+                return {
+                    zone: get('cmZone'),
+                    salesPerson: get('cmSalesPerson'),
+                    city: get('cmCity'),
+                    start: document.getElementById('cmStartDate').value,
+                    end: document.getElementById('cmEndDate').value,
+                    preset: activePreset
+                };
+            }
+
             function reflectFilters() {
-                const names = { city: 'cmCity', zone: 'cmZone', customer: 'cmCustomer' };
-                for (const [k, name] of Object.entries(names)) { document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = state.filter[k].includes(input.value)); }
+                const map = { zone: 'cmZone', salesPerson: 'cmSalesPerson', city: 'cmCity' };
+                for (const [k, name] of Object.entries(map)) {
+                    document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(i => { i.checked = state.filter[k].includes(i.value); });
+                }
                 document.getElementById('cmStartDate').value = state.filter.start;
                 document.getElementById('cmEndDate').value = state.filter.end;
-                document.getElementById('cmFilterCount').textContent = state.filter.city.length + state.filter.zone.length + state.filter.customer.length + (state.filter.start ? 1 : 0) + (state.filter.end ? 1 : 0);
+                document.querySelectorAll('#cmDatePresets .cm-preset-chip').forEach(chip => {
+                    chip.classList.toggle('active', chip.dataset.preset === state.filter.preset);
+                });
+                const count = state.filter.zone.length + state.filter.salesPerson.length + state.filter.city.length + (state.filter.start || state.filter.end ? 1 : 0);
+                document.getElementById('cmFilterCount').textContent = count;
             }
-            function clearFilter() { state.filter = { city: [], zone: [], customer: [], start: '', end: '' }; reflectFilters(); state.table?.draw(); }
-            
-            function openFilters(open) {
-                shell.classList.add('filters-ready'); shell.classList.toggle('filters-open', open); document.getElementById('cmFilterPanel').hidden = !open; document.getElementById('cmFilterBtn').setAttribute('aria-expanded', s(open)); state.table?.columns.adjust();
-            }
-            function setMode(mode) { state.currentMode = mode; results.dataset.mode = mode; document.querySelectorAll('.cm-view-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode || (mode === 'auto' && b.dataset.mode === (window.matchMedia('(max-width:850px)').matches ? 'grid' : 'table')))); renderCards(); state.table?.columns.adjust(); }
 
-            // Slide out actions
-            window.openCustomersSlider = function (planId) {
-                const row = rawMonthlyData.find(r => r.id == planId);
-                if (!row) return;
-                document.getElementById('cmCustomersZoneName').textContent = `${row.zone} (${row.date})`;
-                const list = document.getElementById('cmCustomersList');
-                if (!row.customersList || row.customersList.length === 0) {
-                    list.innerHTML = '<div class="cm-empty"><i class="bi bi-shop text-muted fs-1 mb-2 d-block"></i>No customers planned.</div>';
-                } else {
-                    list.innerHTML = row.customersList.map(c => `<div class="cm-log-item py-3"><div class="cm-log-text fs-6"><i class="bi bi-shop me-3 text-primary"></i>${esc(c)}</div></div>`).join('');
+            function clearFilter() {
+                state.filter = { city: [], zone: [], salesPerson: [], start: '', end: '', preset: 'all' };
+                reflectFilters();
+                state.table?.draw();
+                setTimeout(() => scrollToToday(true), 60);
+            }
+
+            // ================= CARDS & FOOTER =================
+            function tableRowsOnPage() {
+                return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : [];
+            }
+
+            function cardHtml(r) {
+                const isToday = r.date === todayIso;
+                const isPlanned = r.status === 'Planned';
+                return `<article class="cm-card ${isToday ? 'cm-row-today' : ''}">
+                                    <div class="cm-card-header-row">
+                                        <span class="cm-pill ${isPlanned ? 'cm-pill-planned' : 'cm-pill-unplanned'}">${esc(r.status)}</span>
+                                        ${actionsBtn(r)}
+                                    </div>
+                                    <h3 class="cm-card-title">${esc(formatIsoDate(r.date))}${isToday ? '<span class="cm-today-tag">Today</span>' : ''}</h3>
+                                    <div class="cm-mobile-grid">
+                                        <div class="cm-mobile-cell border-right border-bottom">
+                                            <div class="cm-mobile-cell-flex">
+                                                <span class="cm-mobile-cell-title"><i class="bi bi-geo-alt"></i> Zone</span>
+                                                <span class="cm-mobile-cell-value">${isPlanned ? esc(r.zoneName) : `<button type="button" class="btn btn-link btn-sm p-0 fw-bold" data-plan-action="choose-zone" data-key="${attr(r.rowKey)}">Choose</button>`}</span>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-bottom ps-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <span class="cm-mobile-cell-title"><i class="bi bi-people"></i> Customers</span>
+                                                <span class="cm-mobile-cell-value">${r.noOfCustomers ? `<button type="button" class="btn btn-link btn-sm p-0 fw-bold" data-plan-action="view-customers" data-key="${attr(r.rowKey)}">${r.noOfCustomers}</button>` : '—'}</span>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-right pt-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <span class="cm-mobile-cell-title"><i class="bi bi-person"></i> Rep</span>
+                                                <span class="cm-mobile-cell-value">${emptyVal(r.salesPerson)}</span>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell pt-2 ps-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <span class="cm-mobile-cell-title"><i class="bi bi-building"></i> City</span>
+                                                <span class="cm-mobile-cell-value">${emptyVal(r.city)}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>`;
+            }
+
+            function renderFooter() {
+                const info = state.table?.page.info();
+                if (!info) return;
+                document.getElementById('cmShowing').textContent = info.recordsDisplay
+                    ? `Showing ${info.start + 1}–${info.end} of ${info.recordsDisplay} days`
+                    : 'Showing 0 days';
+                document.getElementById('cmEmptyState').classList.toggle('cm-hidden', info.recordsDisplay !== 0);
+
+                let html = '';
+                if (info.pages > 1) {
+                    const pageCount = info.pages, curr = info.page;
+                    const first = Math.max(0, Math.min(curr - 2, pageCount - 5)), last = Math.min(pageCount, first + 5);
+                    html += `<button type="button" class="cm-page-btn" data-pg="${Math.max(0, curr - 1)}" ${curr === 0 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`;
+                    for (let p = first; p < last; p++) html += `<button type="button" class="cm-page-btn ${p === curr ? 'current' : ''}" data-pg="${p}">${p + 1}</button>`;
+                    html += `<button type="button" class="cm-page-btn" data-pg="${Math.min(pageCount - 1, curr + 1)}" ${curr >= pageCount - 1 ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`;
                 }
+                document.getElementById('cmPagination').innerHTML = html;
+                document.getElementById('cmCardList').innerHTML = tableRowsOnPage().map(cardHtml).join('');
+            }
+
+            function updateCounts() {
+                document.getElementById('cmCountAll').textContent = state.rows.length;
+                document.getElementById('cmCountPlanned').textContent = state.rows.filter(r => r.status === 'Planned').length;
+                document.getElementById('cmCountUnplanned').textContent = state.rows.filter(r => r.status !== 'Planned').length;
+            }
+
+            function renderTable(shouldScrollToday = false) {
+                closeActionPopover();
+                if (state.table) { state.table.destroy(); state.table = null; }
+                $table.empty();
+
+                const pageLen = Number(document.getElementById('cmPageSize').value);
+
+                state.table = $table.DataTable({
+                    data: viewRows(),
+                    columns: getColumns(),
+                    autoWidth: false,
+                    ordering: true,
+                    order: [[2, 'asc']], // Chronological ascending so past is above Today, future is below
+                    pageLength: pageLen,
+                    paging: pageLen > 0,
+                    searching: true,
+                    info: false,
+                    lengthChange: false,
+                    dom: 't',
+                    deferRender: false, // Render rows so Today row exists immediately for scroll-to-today
+                    createdRow: function (rowEl, data) {
+                        rowEl.dataset.date = data.date;
+                        if (data.date === todayIso) rowEl.classList.add('cm-row-today');
+                        else if (data.date < todayIso) rowEl.classList.add('cm-row-past');
+                    },
+                    language: { emptyTable: 'No days to display', zeroRecords: 'No days match your filters' },
+                    drawCallback: renderFooter,
+                    initComplete: function () {
+                        renderFooter();
+                        if (shouldScrollToday || !hasInitialScrolled) {
+                            hasInitialScrolled = true;
+                            requestAnimationFrame(() => scrollToToday(false));
+                        }
+                    }
+                });
+
+                const q = document.getElementById('cmLocalSearch').value;
+                if (q) state.table.search(q).draw();
+                updateCounts();
+            }
+
+            function changeTab(tab) {
+                if (!['All', 'Planned', 'Un-Planned'].includes(tab)) return;
+                state.tab = tab;
+                state.selected.clear();
+                document.querySelectorAll('.cm-tab').forEach(btn => {
+                    const active = btn.dataset.tab === tab;
+                    btn.classList.toggle('active', active);
+                    btn.setAttribute('aria-selected', s(active));
+                });
+                renderTable(tab === 'All' && !state.filter.start && !state.filter.end);
+            }
+
+            // ================= CHOOSE ZONE MODAL =================
+            function populateZoneDropdown() {
+                const select = document.getElementById('PlanZoneSelect');
+                select.innerHTML = '<option value="">-- Choose Zone --</option>' +
+                    routeCatalog.map(r => `<option value="${r.beatRouteId}">${esc(r.routeName)} (${r.customers.length} customers)</option>`).join('');
+            }
+
+            function updatePlanModalCount() {
+                const total = document.querySelectorAll('#planZoneCustomerGrid .plan-cust-check').length;
+                const checked = document.querySelectorAll('#planZoneCustomerGrid .plan-cust-check:checked').length;
+                const visible = document.querySelectorAll('#planZoneCustomerGrid .cm-cust-tile:not(.cm-search-hidden)').length;
+                document.getElementById('planCustomerSelectedBadge').textContent = `${checked} / ${total} Selected`;
+                document.getElementById('planModalFooterMeta').textContent = total
+                    ? `${checked} of ${total} customer${total === 1 ? '' : 's'} selected for this plan`
+                    : 'Select a zone to load its customers';
+
+                const emptyEl = document.getElementById('planNoZoneCustomers');
+                if (total === 0) {
+                    emptyEl.textContent = document.getElementById('PlanZoneSelect').value
+                        ? 'No customers are mapped to this zone.'
+                        : 'Choose a zone above to load its customers. All customers in the zone are selected by default.';
+                    emptyEl.classList.remove('d-none');
+                } else if (visible === 0) {
+                    emptyEl.textContent = 'No customers match your search.';
+                    emptyEl.classList.remove('d-none');
+                } else {
+                    emptyEl.classList.add('d-none');
+                }
+            }
+
+            function renderZoneCustomersForModal(zoneId, useSavedSelection) {
+                const grid = document.getElementById('planZoneCustomerGrid');
+                const zone = routeCatalog.find(z => Number(z.beatRouteId) === Number(zoneId));
+                document.getElementById('planCustomerSearch').value = '';
+
+                if (!zone || !zone.customers.length) {
+                    grid.innerHTML = '';
+                    updatePlanModalCount();
+                    return;
+                }
+
+                // Auto-select the zone's assigned salesperson when picking a new zone
+                if (zone.salesPersonId && !useSavedSelection) {
+                    document.getElementById('PlanSalesPersonSelect').value = zone.salesPersonId;
+                }
+
+                grid.innerHTML = zone.customers.map(c => {
+                    // Default: ALL customers in the zone are checked; if editing the same saved zone, restore saved checks
+                    const isChecked = useSavedSelection ? state.modalSavedCustomerIds.has(Number(c.accountId)) : true;
+                    return `<label class="cm-cust-tile ${isChecked ? 'is-checked' : ''}" data-search="${attr((c.accountName || '').toLowerCase())}">
+                                        <input type="checkbox" class="plan-cust-check" value="${c.accountId}" ${isChecked ? 'checked' : ''} />
+                                        <span class="cm-cust-name">${esc(c.accountName)}</span>
+                                    </label>`;
+                }).join('');
+
+                updatePlanModalCount();
+            }
+
+            function openPlanZoneModal(rowKey) {
+                const row = state.rows.find(r => r.rowKey === rowKey);
+                if (!row) return;
+
+                document.getElementById('PlanBeatPlanId').value = row.beatPlanId || 0;
+                document.getElementById('PlanDateIso').value = row.date;
+                document.getElementById('planModalTitle').textContent = row.status === 'Planned' ? 'Update Zone & Customers' : 'Choose Zone for Plan';
+                document.getElementById('planModalDateLabel').textContent = `Plan Date: ${formatIsoDate(row.date)}${row.date === todayIso ? ' (Today)' : ''}`;
+
+                state.modalSavedZoneId = Number(row.beatRouteId || 0);
+                state.modalSavedCustomerIds = new Set((row.customers || []).map(c => Number(c.accountId)));
+
+                document.getElementById('PlanZoneSelect').value = row.beatRouteId ? String(row.beatRouteId) : '';
+                document.getElementById('PlanSalesPersonSelect').value = row.salesPersonId || currentUserId || '';
+                document.getElementById('PlanCityInput').value = row.city || '';
+
+                renderZoneCustomersForModal(row.beatRouteId, row.beatRouteId > 0 && state.modalSavedCustomerIds.size > 0);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('planZoneModal')).show();
+            }
+
+            // ================= CUSTOMER-WISE OFFCANVAS (Remark Count, Report, Profile %) =================
+            function renderCustomerSliderList(filterTerm = '') {
+                const row = state.rows.find(r => r.rowKey === state.activePlanRowKey);
+                const container = document.getElementById('cmCustomersList');
+                if (!row || !row.customers || !row.customers.length) {
+                    container.innerHTML = '<div class="cm-empty"><i class="bi bi-shop fs-2 d-block mb-2 text-muted"></i>No customers selected for this plan.</div>';
+                    return;
+                }
+
+                const q = filterTerm.toLowerCase().trim();
+                const items = q ? row.customers.filter(c => s(c.accountName).toLowerCase().includes(q)) : row.customers;
+
+                if (!items.length) {
+                    container.innerHTML = '<div class="cm-empty">No customers match your filter.</div>';
+                    return;
+                }
+
+                container.innerHTML = items.map(c => {
+                    const pct = Math.max(0, Math.min(100, Number(c.profileCompletedPercent ?? 0)));
+                    const barCls = pct >= 80 ? 'high' : (pct >= 50 ? 'mid' : 'low');
+                    const remarks = Number(c.remarkCount ?? 0);
+
+                    return `<div class="cm-cust-detail-card">
+                                        <div class="cm-cust-detail-top">
+                                            <div>
+                                                <div class="cm-cust-detail-name"><i class="bi bi-shop text-primary me-1"></i>${esc(c.accountName)}</div>
+                                            </div>
+                                            <div class="cm-profile-wrap" title="Profile Completed Percentage">
+                                                <div class="cm-profile-label"><span>Profile</span><strong>${pct}%</strong></div>
+                                                <div class="cm-profile-bar"><div class="cm-profile-fill ${barCls}" style="width:${pct}%"></div></div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-cust-detail-actions">
+                                            <button type="button" class="cm-mini-btn" data-cust-action="remarks" data-account-id="${c.accountId}" data-account-name="${attr(c.accountName)}">
+                                                <i class="bi bi-chat-left-text"></i> Remarks <span class="cm-badge-num" data-remark-badge="${c.accountId}">${remarks}</span>
+                                            </button>
+                                            <button type="button" class="cm-mini-btn" data-cust-action="report" data-account-id="${c.accountId}" data-account-name="${attr(c.accountName)}">
+                                                <i class="bi bi-file-earmark-bar-graph"></i> Report
+                                            </button>
+                                            <a class="cm-mini-btn" href="${attr(E.createSalesCall + '?accountId=' + c.accountId)}">
+                                                <i class="bi bi-telephone-plus"></i> Sales Call
+                                            </a>
+                                        </div>
+                                    </div>`;
+                }).join('');
+            }
+
+            function openCustomersSlider(rowKey) {
+                const row = state.rows.find(r => r.rowKey === rowKey);
+                if (!row) return;
+                state.activePlanRowKey = rowKey;
+                document.getElementById('cmCustomersZoneName').textContent = `${row.zoneName || 'Zone'} • ${formatIsoDate(row.date)} • ${row.noOfCustomers} Customer${row.noOfCustomers === 1 ? '' : 's'}`;
+                document.getElementById('cmSliderCustomerSearch').value = '';
+                renderCustomerSliderList();
                 bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmCustomersSlider')).show();
             }
 
-           function openPanel(type, id) {
-    state.activeId = id;
-    const row = viewRows().find(r => r.id == id);
-    if (!row) return;
+            // ================= CUSTOMER-WISE REMARKS & REPORT =================
+            function logHtml(item) {
+                const date = item.createdAt || item.createdAtUtc || item.createdOn;
+                const author = item.createdBy || 'System';
+                const content = item.remark || item.text || '';
+                return `<div class="cm-log-item">
+                                    <div class="cm-log-meta">
+                                        <span><i class="bi bi-clock"></i> ${esc(date ? new Date(date).toLocaleString('en-IN') : '—')}</span>
+                                        <span>${esc(author)}</span>
+                                    </div>
+                                    <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                                </div>`;
+            }
 
-    if (type === 'remarks') {
-        document.getElementById('cmRemarksContext').textContent = state.tab === 'Daily' ? row.customerName : `${row.zone} (${row.date})`;
-        document.getElementById('cmRemarkText').value = '';
-        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmRemarksSlider')).show();
-        loadRemarks(id);
-    } else if (type === 'insights') {
-        document.getElementById('cmInsightsContext').textContent = row.customerName;
-        document.getElementById('cmInsightsList').innerHTML = `<div class="cm-empty"><i class="bi bi-lightbulb fs-1 mb-2 d-block text-warning"></i>Insights module connection required.</div>`;
-        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmInsightsSlider')).show();
-    }
-}
+            async function loadRemarks(accountId) {
+                const container = document.getElementById('cmRemarksList');
+                container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading remarks...</div></div>';
+                try {
+                    const sep = E.remarksGet.includes('?') ? '&' : '?';
+                    const res = await request(E.remarksGet + sep + 'accountId=' + encodeURIComponent(accountId), { type: 'GET', dataType: 'json' });
+                    const items = Array.isArray(res) ? res : (res?.data || []);
 
-$('#cmRemarkForm').on('submit', async function (e) {
-    e.preventDefault();
-    const id = state.activeId;
-    if (!id) return;
+                    // Sync live count back into plan customer state
+                    updateCustomerRemarkCount(accountId, items.length);
 
-    const textbox = document.getElementById('cmRemarkText');
-    const button = document.getElementById('cmRemarkSubmit');
-    const text = textbox.value.trim();
-    if (!text) { textbox.focus(); return; }
+                    container.innerHTML = items.length
+                        ? items.map(logHtml).join('')
+                        : '<div class="cm-empty"><i class="bi bi-inbox fs-2 mb-2 d-block"></i>No remarks yet for this customer.</div>';
+                } catch (e) {
+                    container.innerHTML = '<div class="cm-panel-error"><strong>Could not load remarks.</strong></div>';
+                }
+            }
 
-    button.disabled = true;
-    try {
-        const data = { accountId: id, remark: text };
-        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+            function updateCustomerRemarkCount(accountId, newCount) {
+                state.rows.forEach(r => {
+                    (r.customers || []).forEach(c => {
+                        if (Number(c.accountId) === Number(accountId)) c.remarkCount = newCount;
+                    });
+                });
+                document.querySelectorAll(`[data-remark-badge="${accountId}"]`).forEach(el => { el.textContent = newCount; });
+            }
 
-        const res = await request(E.remarkAdd, { type: 'POST', data, dataType: 'json' });
-        if (res?.success === false) throw new Error(res.message || 'Save failed.');
+            function openCustomerRemarks(accountId, accountName) {
+                state.activeAccountId = accountId;
+                document.getElementById('cmRemarksContext').textContent = accountName;
+                document.getElementById('cmRemarkText').value = '';
+                document.getElementById('cmRemarksBackBtn').classList.toggle('cm-hidden', !state.activePlanRowKey);
 
-        textbox.value = '';
-        notify('Remark added successfully.');
-        await loadRemarks(id);
-    } catch (err) {
-        notify(err?.responseJSON?.message || err?.message || 'Could not save remark.', true);
-    } finally {
-        button.disabled = false;
-    }
-});
+                const custSlider = bootstrap.Offcanvas.getInstance(document.getElementById('cmCustomersSlider'));
+                if (custSlider) custSlider.hide();
 
-            // Event Bindings
-            document.getElementById('cmTabs').addEventListener('click', e => { const tab = e.target.closest('[data-tab]'); if (tab) changeTab(tab.dataset.tab); });
+                bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmRemarksSlider')).show();
+                loadRemarks(accountId);
+            }
+
+            function openCustomerReport(accountId, accountName) {
+                state.activeAccountId = accountId;
+                const row = state.rows.find(r => r.rowKey === state.activePlanRowKey);
+                const cust = row?.customers?.find(c => Number(c.accountId) === Number(accountId));
+                const pct = cust ? Number(cust.profileCompletedPercent ?? 0) : 0;
+                const remarks = cust ? Number(cust.remarkCount ?? 0) : 0;
+
+                document.getElementById('cmInsightsContext').textContent = accountName;
+                document.getElementById('cmInsightsBackBtn').classList.toggle('cm-hidden', !state.activePlanRowKey);
+                document.getElementById('cmInsightsList').innerHTML = `
+                            <div class="cm-log-item">
+                                <div class="cm-log-meta"><span>Customer Overview</span><span>Account #${esc(accountId)}</span></div>
+                                <div class="d-flex justify-content-between align-items-center py-1">
+                                    <span class="text-muted small fw-semibold">Profile Completed</span>
+                                    <strong class="text-primary">${pct}%</strong>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center py-1">
+                                    <span class="text-muted small fw-semibold">Remarks Logged</span>
+                                    <strong>${remarks}</strong>
+                                </div>
+                            </div>
+                            <div class="cm-empty">
+                                <i class="bi bi-file-earmark-bar-graph fs-1 mb-2 d-block text-primary"></i>
+                                Connect your customer report endpoint here to load sales & visit metrics for <strong>${esc(accountName)}</strong>.
+                            </div>`;
+
+                const custSlider = bootstrap.Offcanvas.getInstance(document.getElementById('cmCustomersSlider'));
+                if (custSlider) custSlider.hide();
+
+                bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('cmInsightsSlider')).show();
+            }
+
+            // ================= EVENT BINDINGS =================
+            document.getElementById('cmTabs').addEventListener('click', e => {
+                const tab = e.target.closest('[data-tab]');
+                if (tab) changeTab(tab.dataset.tab);
+            });
+
+            document.getElementById('cmJumpTodayBtn').addEventListener('click', () => {
+                if (state.tab !== 'All' || state.filter.start || state.filter.end) {
+                    state.tab = 'All';
+                    state.filter.start = '';
+                    state.filter.end = '';
+                    state.filter.preset = 'all';
+                    reflectFilters();
+                    document.querySelectorAll('.cm-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'All'));
+                    renderTable(true);
+                } else {
+                    scrollToToday(true);
+                }
+            });
+
+            document.getElementById('cmPlanTodayBtn').addEventListener('click', () => {
+                const todayRow = state.rows.find(r => r.date === todayIso);
+                if (todayRow) openPlanZoneModal(todayRow.rowKey);
+            });
+
+            // Date Range Presets
+            document.getElementById('cmDatePresets').addEventListener('click', e => {
+                const chip = e.target.closest('.cm-preset-chip');
+                if (!chip) return;
+                const preset = chip.dataset.preset;
+                const range = getPresetRange(preset);
+
+                document.querySelectorAll('#cmDatePresets .cm-preset-chip').forEach(c => c.classList.toggle('active', c === chip));
+                document.getElementById('cmStartDate').value = range.start;
+                document.getElementById('cmEndDate').value = range.end;
+
+                state.filter = readFilterUi();
+                state.filter.preset = preset;
+                reflectFilters();
+                state.table?.draw();
+
+                if (preset === 'all') setTimeout(() => scrollToToday(true), 60);
+                else document.getElementById('cmTableScroll').scrollTop = 0;
+            });
+
+            ['cmStartDate', 'cmEndDate'].forEach(id => {
+                document.getElementById(id).addEventListener('change', () => {
+                    document.querySelectorAll('#cmDatePresets .cm-preset-chip').forEach(c => c.classList.remove('active'));
+                });
+            });
+
+            // Sidebar filter controls
+            function openFilters(open) {
+                shell.classList.toggle('filters-open', open);
+                document.getElementById('cmFilterPanel').hidden = !open;
+                document.getElementById('cmFilterBtn').setAttribute('aria-expanded', s(open));
+                state.table?.columns.adjust();
+            }
+
             document.getElementById('cmFilterBtn').addEventListener('click', () => openFilters(!shell.classList.contains('filters-open')));
             document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
             document.getElementById('cmFilterScrim').addEventListener('click', () => openFilters(false));
-            document.getElementById('cmFilterApply').addEventListener('click', () => { state.filter = readFilterUi(); reflectFilters(); state.table?.draw(); if (window.matchMedia('(max-width:850px)').matches) openFilters(false); });
+            document.getElementById('cmFilterApply').addEventListener('click', () => {
+                state.filter = readFilterUi();
+                reflectFilters();
+                state.table?.draw();
+                if (!state.filter.start && !state.filter.end) setTimeout(() => scrollToToday(true), 60);
+                else document.getElementById('cmTableScroll').scrollTop = 0;
+                if (window.matchMedia('(max-width:850px)').matches) openFilters(false);
+            });
             document.getElementById('cmFilterReset').addEventListener('click', clearFilter);
-            document.getElementById('cmClearFilters').addEventListener('click', () => { clearFilter(); document.getElementById('cmLocalSearch').value = ''; state.table?.search('').draw(); });
-            
-            document.getElementById('cmLocalSearch').addEventListener('input', e => { clearTimeout(searchTimer); const q = e.target.value; searchTimer = setTimeout(() => state.table?.search(q).draw(), 180); });
+            document.getElementById('cmClearFilters').addEventListener('click', () => {
+                clearFilter();
+                document.getElementById('cmLocalSearch').value = '';
+                state.table?.search('').draw();
+            });
+
+            // Filter sidebar live search
+            document.getElementById('cmFilterFind').addEventListener('input', e => {
+                const q = e.target.value.toLowerCase().trim();
+                document.querySelectorAll('#cmFilterBody .cm-choice').forEach(lbl => {
+                    if (lbl.querySelector('input[type="checkbox"]')) {
+                        lbl.style.display = !q || lbl.textContent.toLowerCase().includes(q) ? '' : 'none';
+                    }
+                });
+            });
+
+            // View dropdown & search
+            function setMode(mode) {
+                state.currentMode = mode;
+                results.dataset.mode = mode;
+                document.getElementById('cmTableMode')?.classList.toggle('active', mode === 'table');
+                document.getElementById('cmCardMode')?.classList.toggle('active', mode === 'grid');
+                renderFooter();
+                state.table?.columns.adjust();
+            }
+
             document.getElementById('cmTableMode').addEventListener('click', () => setMode('table'));
             document.getElementById('cmCardMode').addEventListener('click', () => setMode('grid'));
-            
-            const cmInlineSearch = document.getElementById('cmInlineSearch');
-            const cmSearchToggle = document.getElementById('cmSearchToggle');
-            cmSearchToggle.addEventListener('click', (e) => { if (window.matchMedia('(max-width:850px)').matches) e.stopPropagation(); const open = !cmInlineSearch.classList.contains('is-open'); cmInlineSearch.classList.toggle('is-open', open); cmSearchToggle.setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => document.getElementById('cmLocalSearch').focus(), 100); });
-            document.addEventListener('pointerdown', event => { if (cmInlineSearch.classList.contains('is-open') && !cmInlineSearch.contains(event.target)) { cmInlineSearch.classList.remove('is-open'); cmSearchToggle.setAttribute('aria-expanded', 'false'); } });
-
-            document.getElementById('cmPageSize').addEventListener('change', e => state.table?.page.len(Number(e.target.value)).draw());
-            document.getElementById('cmPagination').addEventListener('click', e => { const btn = e.target.closest('[data-pg]'); if (btn && !btn.disabled) state.table?.page(Number(btn.dataset.pg)).draw('page'); });
-            
-            root.addEventListener('change', e => { const input = e.target.closest('.cm-row-checkbox'); if (input) { const id = s(input.dataset.id); if (input.checked) state.selected.add(id); else state.selected.delete(id); document.querySelectorAll('.cm-row-checkbox').forEach(cb => { if (cb.dataset.id === id) cb.checked = input.checked; }); renderFooter(); } });
-            $table.on('change', '#cmSelectPage', function () { for (const row of tableRowsOnPage()) { const id = s(row.id); if (this.checked) state.selected.add(id); else state.selected.delete(id); } renderFooter(); });
-            
-            root.addEventListener('click', e => {
-                const more = e.target.closest('[data-menu-id]'); if (more) { e.preventDefault(); e.stopPropagation(); toggleActionPopover(more); return; }
-                const btn = e.target.closest('[data-cm-action]'); if (btn) { e.preventDefault(); closeActionPopover(); openPanel(btn.dataset.cmAction, btn.dataset.id); }
+            document.getElementById('cmViewListMenu').addEventListener('click', () => setMode('table'));
+            document.getElementById('cmViewGridMenu').addEventListener('click', () => setMode('grid'));
+            document.getElementById('cmViewSearchMenu').addEventListener('click', () => {
+                const box = document.getElementById('cmInlineSearch');
+                box.classList.add('is-open');
+                setTimeout(() => document.getElementById('cmLocalSearch').focus(), 60);
             });
-            document.addEventListener('pointerdown', e => { if (!actionPopover.hidden && !actionPopover.contains(e.target) && !e.target.closest('[data-menu-id]')) closeActionPopover(); });
+            document.addEventListener('pointerdown', e => {
+                const box = document.getElementById('cmInlineSearch');
+                if (box.classList.contains('is-open') && !box.contains(e.target) && !e.target.closest('#cmViewSearchMenu')) {
+                    box.classList.remove('is-open');
+                }
+            });
+
+            document.getElementById('cmLocalSearch').addEventListener('input', e => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => state.table?.search(e.target.value).draw(), 180);
+            });
+
+            document.getElementById('cmPageSize').addEventListener('change', () => renderTable(true));
+            document.getElementById('cmPagination').addEventListener('click', e => {
+                const btn = e.target.closest('[data-pg]');
+                if (btn && !btn.disabled) state.table?.page(Number(btn.dataset.pg)).draw('page');
+            });
+
+            // Table / Popover actions
+            root.addEventListener('click', async e => {
+                const more = e.target.closest('[data-menu-key]');
+                if (more) { e.preventDefault(); e.stopPropagation(); toggleActionPopover(more); return; }
+
+                const planAct = e.target.closest('[data-plan-action]');
+                if (planAct) {
+                    e.preventDefault();
+                    closeActionPopover();
+                    const act = planAct.dataset.planAction;
+                    const key = planAct.dataset.key;
+                    if (act === 'choose-zone') openPlanZoneModal(key);
+                    else if (act === 'view-customers') openCustomersSlider(key);
+                    else if (act === 'clear-plan') {
+                        const row = state.rows.find(r => r.rowKey === key);
+                        if (!row || !row.beatPlanId) return;
+                        if (!confirm(`Remove plan for ${formatIsoDate(row.date)} and reset to Un-Planned?`)) return;
+                        try {
+                            const res = await request(E.deletePlan, { type: 'POST', data: { beatPlanId: row.beatPlanId }, dataType: 'json' });
+                            if (res?.success) location.reload();
+                            else notify(res?.message || 'Could not remove plan.', true);
+                        } catch { notify('Network error while removing plan.', true); }
+                    }
+                }
+            });
+
+            document.addEventListener('pointerdown', e => {
+                if (!actionPopover.hidden && !actionPopover.contains(e.target) && !e.target.closest('[data-menu-key]')) closeActionPopover();
+            });
             window.addEventListener('scroll', () => closeActionPopover(), true);
             window.addEventListener('resize', () => closeActionPopover());
 
+            // Modal interactions
+            document.getElementById('PlanZoneSelect').addEventListener('change', function () {
+                const selectedZoneId = Number(this.value || 0);
+                const isSameSavedZone = selectedZoneId > 0 && selectedZoneId === state.modalSavedZoneId && state.modalSavedCustomerIds.size > 0;
+                renderZoneCustomersForModal(selectedZoneId, isSameSavedZone);
+            });
+
+            document.getElementById('planZoneCustomerGrid').addEventListener('change', e => {
+                const cb = e.target.closest('.plan-cust-check');
+                if (!cb) return;
+                cb.closest('.cm-cust-tile').classList.toggle('is-checked', cb.checked);
+                updatePlanModalCount();
+            });
+
+            document.getElementById('planCustomerSearch').addEventListener('input', function () {
+                const terms = this.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+                document.querySelectorAll('#planZoneCustomerGrid .cm-cust-tile').forEach(tile => {
+                    const hay = tile.dataset.search || '';
+                    const match = terms.length === 0 || terms.every(t => hay.includes(t));
+                    tile.classList.toggle('cm-search-hidden', !match);
+                });
+                updatePlanModalCount();
+            });
+
+            document.getElementById('btnPlanSelectAll').addEventListener('click', () => {
+                document.querySelectorAll('#planZoneCustomerGrid .cm-cust-tile:not(.cm-search-hidden)').forEach(tile => {
+                    tile.classList.add('is-checked');
+                    tile.querySelector('.plan-cust-check').checked = true;
+                });
+                updatePlanModalCount();
+            });
+
+            document.getElementById('btnPlanClearAll').addEventListener('click', () => {
+                document.querySelectorAll('#planZoneCustomerGrid .cm-cust-tile:not(.cm-search-hidden)').forEach(tile => {
+                    tile.classList.remove('is-checked');
+                    tile.querySelector('.plan-cust-check').checked = false;
+                });
+                updatePlanModalCount();
+            });
+
+            // Save Plan submit
+            document.getElementById('frmSavePlanZone').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const zoneId = Number(document.getElementById('PlanZoneSelect').value || 0);
+                const salesPersonId = document.getElementById('PlanSalesPersonSelect').value;
+                const customerIds = [...document.querySelectorAll('#planZoneCustomerGrid .plan-cust-check:checked')].map(cb => Number(cb.value));
+
+                if (!zoneId) return notify('Please choose a Zone.', true);
+                if (!salesPersonId) return notify('Please select a Sales Person.', true);
+                if (!customerIds.length) return notify('Please keep at least one customer selected.', true);
+
+                const btn = document.getElementById('btnSavePlanZone');
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+
+                try {
+                    const payload = {
+                        beatPlanId: Number(document.getElementById('PlanBeatPlanId').value || 0),
+                        planDate: document.getElementById('PlanDateIso').value,
+                        beatRouteId: zoneId,
+                        city: document.getElementById('PlanCityInput').value.trim(),
+                        salesPersonId: salesPersonId,
+                        customerIds: customerIds
+                    };
+
+                    const res = await request(E.savePlan, {
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(payload),
+                        dataType: 'json'
+                    });
+
+                    if (res?.success) {
+                        location.reload();
+                    } else {
+                        notify(res?.message || 'Could not save plan.', true);
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="bi bi-check2-circle"></i> Save Plan';
+                    }
+                } catch {
+                    notify('Network error occurred while saving plan.', true);
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-check2-circle"></i> Save Plan';
+                }
+            });
+
+            // Customer-wise drawer interactions
+            document.getElementById('cmSliderCustomerSearch').addEventListener('input', e => renderCustomerSliderList(e.target.value));
+
+            document.getElementById('cmCustomersList').addEventListener('click', e => {
+                const btn = e.target.closest('[data-cust-action]');
+                if (!btn) return;
+                const act = btn.dataset.custAction;
+                const accountId = Number(btn.dataset.accountId);
+                const accountName = btn.dataset.accountName;
+                if (act === 'remarks') openCustomerRemarks(accountId, accountName);
+                else if (act === 'report') openCustomerReport(accountId, accountName);
+            });
+
+            document.getElementById('cmRemarksBackBtn').addEventListener('click', () => {
+                bootstrap.Offcanvas.getInstance(document.getElementById('cmRemarksSlider'))?.hide();
+                if (state.activePlanRowKey) openCustomersSlider(state.activePlanRowKey);
+            });
+
+            document.getElementById('cmInsightsBackBtn').addEventListener('click', () => {
+                bootstrap.Offcanvas.getInstance(document.getElementById('cmInsightsSlider'))?.hide();
+                if (state.activePlanRowKey) openCustomersSlider(state.activePlanRowKey);
+            });
+
+            // Remark Submit
+            document.getElementById('cmRemarkForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const accountId = state.activeAccountId;
+                if (!accountId) return;
+
+                const textbox = document.getElementById('cmRemarkText');
+                const button = document.getElementById('cmRemarkSubmit');
+                const text = textbox.value.trim();
+                if (!text) { textbox.focus(); return; }
+
+                button.disabled = true;
+                try {
+                    const data = { accountId: accountId, remark: text };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
+
+                    const res = await request(E.remarkAdd, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Save failed.');
+
+                    textbox.value = '';
+                    notify('Remark added successfully.');
+                    await loadRemarks(accountId);
+                } catch (err) {
+                    notify(err?.responseJSON?.message || err?.message || 'Could not save remark.', true);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            // ================= INIT =================
+            populateZoneDropdown();
             populateDynamicFilters();
-            buildDateRibbon();
+
             const mobileQuery = window.matchMedia('(max-width:850px)');
             openFilters(!mobileQuery.matches);
-            mobileQuery.addEventListener('change', event => { closeActionPopover(); openFilters(!event.matches); if (state.currentMode === 'auto') setMode('auto'); });
+            mobileQuery.addEventListener('change', event => {
+                closeActionPopover();
+                openFilters(!event.matches);
+                if (state.currentMode === 'auto') setMode('auto');
+            });
+
             setMode('auto');
-            changeTab('Daily'); // Default Tab
+            renderTable(true);
         })();
     </script>
 }

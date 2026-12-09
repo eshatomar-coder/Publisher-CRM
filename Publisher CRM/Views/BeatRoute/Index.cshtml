@@ -2022,6 +2022,472 @@
                     font-size: 11px !important;
                 }
     }
+
+    /* ================= CREATE / EDIT ZONE MODAL (cm-* Parity) ================= */
+    #createZoneModal .modal-dialog {
+        max-width: 860px;
+    }
+
+    .cm-modal-content {
+        border: 1px solid #dbe4f8 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 22px 60px rgba(15, 23, 42, .22) !important;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        background: #fff;
+    }
+
+    .cm-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 20px;
+        background: #f8faff;
+        border-bottom: 1px solid #e6ecf8;
+        border-radius: 14px 14px 0 0;
+    }
+
+    .cm-modal-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+    }
+
+    .cm-modal-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #e9f0ff;
+        color: #1a56f0;
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        flex: none;
+    }
+
+    .cm-modal-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .cm-modal-subtitle {
+        margin: 2px 0 0;
+        font-size: 11.8px;
+        font-weight: 500;
+        color: #64748b;
+    }
+
+    .cm-modal-body {
+        padding: 18px 20px;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .cm-field-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .cm-field-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #334155;
+        margin-bottom: 5px;
+        letter-spacing: .01em;
+    }
+
+        .cm-field-label .req {
+            color: #dc2626;
+        }
+
+    .cm-input,
+    .cm-select-trigger {
+        width: 100%;
+        height: 38px;
+        padding: 0 12px;
+        border: 1px solid #d9e2f3;
+        border-radius: 9px;
+        background: #fff;
+        color: #0f172a;
+        font-size: 12.8px;
+        font-weight: 600;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+        .cm-input::placeholder {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .cm-input:focus,
+        .cm-select-trigger:focus,
+        .cm-select-trigger[aria-expanded="true"] {
+            outline: none;
+            border-color: #1a56f0;
+            box-shadow: 0 0 0 3px rgba(26, 86, 240, .14);
+        }
+
+    .cm-select-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .cm-select-trigger.is-placeholder {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+    .cm-sp-menu {
+        width: 100%;
+        padding: 6px;
+        margin-top: 4px !important;
+        border: 1px solid #dbe4f8;
+        border-radius: 11px;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, .14);
+        max-height: 250px;
+        overflow-y: auto;
+        z-index: 1065;
+    }
+
+    .cm-sp-search-wrap {
+        position: sticky;
+        top: 0;
+        background: #fff;
+        padding: 2px 2px 6px;
+        border-bottom: 1px solid #eff3fb;
+        margin-bottom: 4px;
+        z-index: 2;
+    }
+
+        .cm-sp-search-wrap input {
+            width: 100%;
+            height: 32px;
+            padding: 0 10px;
+            border: 1px solid #e2e8f5;
+            border-radius: 7px;
+            background: #f8faff;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1e293b;
+        }
+
+            .cm-sp-search-wrap input:focus {
+                outline: none;
+                border-color: #1a56f0;
+                background: #fff;
+            }
+
+    .cm-sp-menu .sp-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 7px;
+        font-size: 12.2px;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+    }
+
+        .cm-sp-menu .sp-item:hover {
+            background: #eef4ff;
+            color: #1a56f0;
+        }
+
+        .cm-sp-menu .sp-item.is-selected {
+            background: #e6efff;
+            color: #1a56f0;
+            font-weight: 700;
+        }
+
+    /* Customer Picker Card */
+    .cm-picker-box {
+        border: 1px solid #e3eaf8;
+        border-radius: 12px;
+        background: #f8faff;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .cm-picker-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 14px;
+        background: #fff;
+        border-bottom: 1px solid #e8eef9;
+    }
+
+    .cm-picker-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cm-picker-title {
+        font-size: 12.8px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+
+    .cm-picker-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e9f0ff;
+        color: #1a56f0;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cm-picker-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 260px;
+        justify-content: flex-end;
+    }
+
+    .cm-picker-search {
+        position: relative;
+        flex: 1 1 200px;
+        max-width: 260px;
+    }
+
+        .cm-picker-search i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .cm-picker-search input {
+            width: 100%;
+            height: 32px;
+            padding: 0 10px 0 30px;
+            border: 1px solid #dce4f5;
+            border-radius: 8px;
+            background: #f8faff;
+            font-size: 12px;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+            .cm-picker-search input:focus {
+                outline: none;
+                border-color: #1a56f0;
+                background: #fff;
+            }
+
+    .cm-picker-link {
+        border: 0;
+        background: transparent;
+        padding: 4px 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #1a56f0;
+        white-space: nowrap;
+        border-radius: 6px;
+    }
+
+        .cm-picker-link:hover {
+            background: #eef4ff;
+        }
+
+        .cm-picker-link.is-muted {
+            color: #64748b;
+        }
+
+    .cm-picker-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px;
+        max-height: 330px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .cm-cust-tile {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 9px 10px;
+        background: #fff;
+        border: 1px solid #e3eaf8;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: border-color .14s, background .14s, box-shadow .14s;
+        user-select: none;
+        min-width: 0;
+    }
+
+        .cm-cust-tile:hover {
+            border-color: #b7cdfc;
+            background: #f5f8ff;
+        }
+
+        .cm-cust-tile.is-checked {
+            border-color: #1a56f0;
+            background: #eef4ff;
+            box-shadow: 0 1px 4px rgba(26, 86, 240, .1);
+        }
+
+        .cm-cust-tile.cm-mode-hidden,
+        .cm-cust-tile.cm-search-hidden {
+            display: none !important;
+        }
+
+        .cm-cust-tile input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+            flex: none;
+            margin: 2px 0 0 0;
+            cursor: pointer;
+        }
+
+    .cm-cust-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+    }
+
+            .cm-cust-tile input[type="checkbox"]:checked {
+                background: #1a56f0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.2 6.2l2.5 2.5 5.1-5.4'/%3E%3C/svg%3E") center/10px no-repeat;
+                border-color: #1a56f0;
+            }
+
+    .cm-cust-name {
+        font-size: 12px;
+        font-weight: 600;
+        color: #1e293b;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .cm-cust-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+        .cm-cust-meta i {
+            font-size: 10px;
+            color: #94a3b8;
+            flex: none;
+        }
+
+    .cm-cust-tile.is-checked .cm-cust-meta,
+    .cm-cust-tile.is-checked .cm-cust-meta i {
+        color: #3b5bb5;
+    }
+
+    .cm-cust-tile.is-checked .cm-cust-name {
+        color: #0f2d7a;
+        font-weight: 700;
+    }
+
+    .cm-picker-empty {
+        padding: 32px 16px;
+        text-align: center;
+        color: #64748b;
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    .cm-modal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 20px;
+        background: #f8faff;
+        border-top: 1px solid #e6ecf8;
+        border-radius: 0 0 14px 14px;
+    }
+
+    .cm-modal-footer-meta {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .cm-modal-footer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    @@media (max-width: 768px) {
+        .cm-field-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .cm-picker-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .cm-picker-controls {
+            justify-content: flex-start;
+        }
+
+        .cm-picker-search {
+            max-width: none;
+        }
+    }
+
+    @@media (max-width: 520px) {
+        .cm-picker-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .cm-modal-footer {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .cm-modal-footer-actions {
+            justify-content: flex-end;
+        }
+    }
 </style>
 
 <div class="cm-page" id="cmPage">
@@ -2166,81 +2632,112 @@
      MODAL: CREATE / EDIT ZONE
 =========================================== -->
 <div class="modal fade" id="createZoneModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header bg-light border-bottom">
-                <h5 class="modal-title fw-bold text-dark" id="modalTitle">
-                    <i class="bi bi-geo-alt-fill text-primary me-2"></i>Create Zone
-                </h5>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form id="frmSaveZone" class="modal-content cm-modal-content">
+            <input type="hidden" id="ZoneId" value="0" />
+
+            <div class="cm-modal-header">
+                <div class="cm-modal-title-wrap">
+                    <div class="cm-modal-icon" id="modalIcon"><i class="bi bi-geo-alt-fill"></i></div>
+                    <div>
+                        <h5 class="cm-modal-title" id="modalTitle">Create Zone</h5>
+                        <p class="cm-modal-subtitle" id="modalCustomerHelp">Select the accounts that belong to this zone.</p>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="frmSaveZone">
-                <input type="hidden" id="ZoneId" value="0" />
-                <div class="modal-body p-4 bg-white">
-                    <div class="row g-4 mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase tracking-wide mb-1">Zone Name</label>
-                            <input type="text" id="ZoneName" class="form-control form-control-lg rounded-3 shadow-sm fs-6 fw-semibold" placeholder="e.g. North Delhi Zone A" required>
-                        </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small fw-bold text-uppercase tracking-wide mb-1">Assign To Sales Person</label>
-                            <div class="dropdown w-100">
-                                <button class="form-select form-select-lg text-start rounded-3 shadow-sm bg-white fs-6 fw-semibold text-dark w-100" type="button" id="spDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                                    -- Select Sales Person --
-                                </button>
-                                <input type="hidden" id="SalesPersonId" required>
-                                <ul class="dropdown-menu w-100 p-2 shadow border-0 mt-1 rounded-3 custom-scroll" style="max-height: 300px; overflow-y: auto;">
-                                    <li class="px-2 pb-2 sticky-top bg-white z-10">
-                                        <input type="text" class="form-control form-control-sm rounded border-light" id="spSearchInput" placeholder="Search person..." onkeyup="filterSalesPersons()">
+            <div class="modal-body cm-modal-body">
+                <div class="cm-field-grid">
+                    <div>
+                        <label class="cm-field-label" for="ZoneName">Zone Name <span class="req">*</span></label>
+                        <input type="text" id="ZoneName" class="cm-input" placeholder="e.g. North Delhi Zone A" required autocomplete="off" />
+                    </div>
+
+                    <div>
+                        <label class="cm-field-label" for="spDropdownBtn">Assign To Sales Person <span class="req">*</span></label>
+                        <div class="dropdown w-100">
+                            <button class="cm-select-trigger is-placeholder" type="button" id="spDropdownBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <span id="spDropdownText">Select Sales Person</span>
+                                <i class="bi bi-chevron-down text-muted small"></i>
+                            </button>
+                            <input type="hidden" id="SalesPersonId" required />
+                            <ul class="dropdown-menu cm-sp-menu custom-scroll">
+                                <li class="cm-sp-search-wrap">
+                                    <input type="search" id="spSearchInput" placeholder="Search sales person..." onkeyup="filterSalesPersons()" autocomplete="off" />
+                                </li>
+                                @foreach (var sp in ViewBag.AllUsers)
+                                {
+                                    var fullName = $"{sp.FirstName} {sp.LastName}".Trim();
+                                    <li>
+                                        <a class="dropdown-item sp-item" data-val="@sp.RecordId" data-name="@fullName" onclick="selectSalesPerson(this.dataset.val, this.dataset.name)">
+                                            <i class="bi bi-person text-muted"></i>
+                                            <span>@fullName</span>
+                                        </a>
                                     </li>
-                                    @foreach (var sp in ViewBag.AllUsers)
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cm-picker-box">
+                    <div class="cm-picker-head">
+                        <div class="cm-picker-title-row">
+                            <h6 class="cm-picker-title"><i class="bi bi-shop text-primary me-1"></i> Map Customers</h6>
+                            <span class="cm-picker-badge" id="modalSelectedBadge">0 Selected</span>
+                        </div>
+                        <div class="cm-picker-controls">
+                            <div class="cm-picker-search">
+                                <i class="bi bi-search"></i>
+                                <input type="search" id="customerSearch" placeholder="Search accounts..." oninput="filterCustomersModal()" autocomplete="off" />
+                            </div>
+                            <button type="button" class="cm-picker-link" id="btnSelectVisibleCustomers">Select all</button>
+                            <button type="button" class="cm-picker-link is-muted" id="btnClearVisibleCustomers">Clear</button>
+                        </div>
+                    </div>
+
+                    <div class="cm-picker-grid custom-scroll" id="customerList">
+                        @foreach (var customer in ViewBag.Customers)
+                        {
+                            var accName = (customer.AccountName ?? "").Trim();
+                            // Adjust property names below if your Account model uses BillingCity / BillingCode / PinCode / PostalCode
+                            var city = (customer.City ?? "").Trim();
+                            var postcode = (customer.PostCode ?? "").Trim();
+                            var locationText = string.Join(", ", new[] { city, postcode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                            var searchText = $"{accName} {city} {postcode}".ToLower();
+
+                            <label class="cm-cust-tile customer-item" data-search="@searchText" for="cust_@customer.AccountId" title="@(string.IsNullOrEmpty(locationText) ? accName : $"{accName} — {locationText}")">
+                                <input class="customer-check" type="checkbox" value="@customer.AccountId" id="cust_@customer.AccountId" />
+                                <span class="cm-cust-info">
+                                    <span class="cm-cust-name">@accName</span>
+                                    @if (!string.IsNullOrEmpty(locationText))
                                     {
-                                        <li>
-                                            <a class="dropdown-item sp-item rounded fw-semibold text-secondary py-2" style="cursor:pointer;" data-val="@sp.RecordId" onclick="selectSalesPerson('@sp.RecordId', '@sp.FirstName @sp.LastName')">
-                                                <i class="bi bi-person me-2 text-muted"></i>@sp.FirstName @sp.LastName
-                                            </a>
-                                        </li>
+                                        <span class="cm-cust-meta">
+                                            <i class="bi bi-geo-alt"></i>@locationText
+                                        </span>
                                     }
-                                </ul>
-                            </div>
-                        </div>
+                                </span>
+                            </label>
+                        }
                     </div>
-
-                    <div class="bg-light border rounded-3 p-4">
-                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4 gap-3">
-                            <div>
-                                <label class="form-label fw-bold text-primary text-uppercase m-0"><i class="bi bi-shop me-2"></i>Map Customers</label>
-                                <p class="text-muted small fw-semibold m-0 mt-1" id="modalCustomerHelp">Select the accounts that belong to this zone.</p>
-                            </div>
-                            <div class="position-relative w-100" style="max-width: 300px;">
-                                <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-                                <input type="text" id="customerSearch" class="form-control ps-5 py-2 rounded-pill shadow-sm border-light fw-medium" placeholder="Search accounts..." onkeyup="filterCustomersModal()">
-                            </div>
-                        </div>
-
-                        <div class="row g-3 custom-scroll" id="customerList" style="max-height: 400px; overflow-y: auto; overflow-x: hidden;">
-                            @foreach (var customer in ViewBag.Customers)
-                            {
-                                <div class="col-sm-6 col-md-4 col-lg-3 customer-item" data-search="@customer.AccountName.ToLower()">
-                                    <div class="form-check cm-customer-card bg-white border rounded-3 p-3 shadow-sm h-100 d-flex align-items-start" style="transition:all 0.2s;">
-                                        <input class="form-check-input customer-check mt-1 flex-shrink-0" style="cursor:pointer;" type="checkbox" value="@customer.AccountId" id="cust_@customer.AccountId">
-                                        <label class="form-check-label ms-2 w-100" style="cursor:pointer;" for="cust_@customer.AccountId">
-                                            <span class="fw-bold text-dark d-block text-wrap small mb-1 lh-sm">@customer.AccountName</span>
-                                        </label>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                        <div id="noCustomersFound" class="d-none text-center py-5 text-muted fw-bold bg-white rounded-3 border mt-3">No customers match your search.</div>
+                    <div id="noCustomersFound" class="cm-picker-empty d-none">
+                        <i class="bi bi-search d-block fs-5 mb-1 text-muted"></i>
+                        No customers match your search.
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-top py-3 px-4 d-flex justify-content-between">
-                    <button type="button" class="btn btn-white border fw-bold px-4 rounded-3 shadow-sm" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary fw-bold px-5 rounded-3 shadow-sm" id="btnSaveZone"><i class="bi bi-save me-2"></i>Save Zone</button>
+            </div>
+
+            <div class="cm-modal-footer">
+                <span class="cm-modal-footer-meta" id="modalFooterMeta">0 accounts mapped to this zone</span>
+                <div class="cm-modal-footer-actions">
+                    <button type="button" class="cm-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="cm-btn cm-btn-primary" id="btnSaveZone">
+                        <i class="bi bi-check2-circle"></i> Save Zone
+                    </button>
                 </div>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -2499,43 +2996,72 @@
             }
             function setMode(mode) { state.currentMode = mode; results.dataset.mode = mode; document.querySelectorAll('.cm-view-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode || (mode === 'auto' && b.dataset.mode === (window.matchMedia('(max-width:850px)').matches ? 'grid' : 'table')))); renderCards(); state.table?.columns.adjust(); }
 
-            // MODAL LOGIC (Add/Update Customer vs Edit Zone)
+            function updateModalSelectionCount() {
+                const totalChecked = $('.customer-check:checked').length;
+                const visibleItems = $('.customer-item:not(.cm-mode-hidden):not(.cm-search-hidden)').length;
+                $('#modalSelectedBadge').text(`${totalChecked} Selected`);
+                $('#modalFooterMeta').text(`${totalChecked} account${totalChecked === 1 ? '' : 's'} mapped to this zone`);
+                $('#noCustomersFound').toggleClass('d-none', visibleItems !== 0);
+            }
+
+            // MODAL LOGIC (Add/Update Customer vs Edit/Create Zone)
             window.openZoneModal = function (id, mode) {
                 closeActionPopover();
                 const row = state.rows.find(r => r.recordType === 'Zone' && r.zoneId == id);
-                
-                $('.customer-check').prop('checked', false).closest('.cm-customer-card').removeClass('border-primary bg-light');
-                $('.customer-item').show();
+
+                $('.customer-check').prop('checked', false);
+                $('.customer-item').removeClass('is-checked cm-mode-hidden cm-search-hidden');
+                $('.sp-item').removeClass('is-selected').closest('li').show();
+                $('#spSearchInput').val('');
+                $('#customerSearch').val('');
 
                 if (row) {
                     $('#ZoneId').val(row.zoneId);
                     $('#ZoneName').val(row.zoneName);
-                    $('#spDropdownBtn').html(`<i class="bi bi-person me-2 text-primary"></i>${row.salesPerson}`);
-                    $('#SalesPersonId').val(row.salesPersonId);
-                    
-                    row.customerIds.forEach(cid => { $('#cust_' + cid).prop('checked', true).closest('.cm-customer-card').addClass('border-primary bg-light'); });
+                    $('#SalesPersonId').val(row.salesPersonId || '');
+
+                    if (row.salesPerson && row.salesPerson !== '-') {
+                        $('#spDropdownText').html(`<i class="bi bi-person-fill text-primary me-1"></i>${esc(row.salesPerson)}`);
+                        $('#spDropdownBtn').removeClass('is-placeholder');
+                        $(`.sp-item[data-val="${row.salesPersonId}"]`).addClass('is-selected');
+                    } else {
+                        $('#spDropdownText').text('Select Sales Person');
+                        $('#spDropdownBtn').addClass('is-placeholder');
+                    }
+
+                    row.customerIds.forEach(cid => {
+                        $('#cust_' + cid).prop('checked', true).closest('.customer-item').addClass('is-checked');
+                    });
 
                     if (mode === 'add') {
-                        $('#modalTitle').html('<i class="bi bi-person-plus text-primary me-2"></i>Add Customers to Zone');
-                        $('#modalCustomerHelp').text('Select new customers to add to this zone. Existing customers are hidden.');
-                        $('.customer-check:checked').closest('.customer-item').hide();
+                        $('#modalIcon').html('<i class="bi bi-person-plus-fill"></i>');
+                        $('#modalTitle').text('Add Customers to Zone');
+                        $('#modalCustomerHelp').text('Pick new accounts to add. Already mapped accounts stay included.');
+                        $('.customer-check:checked').closest('.customer-item').addClass('cm-mode-hidden');
                     } else if (mode === 'update') {
-                        $('#modalTitle').html('<i class="bi bi-person-gear text-warning me-2"></i>Update Customers in Zone');
-                        $('#modalCustomerHelp').text('Uncheck customers to remove them from this zone.');
-                        $('.customer-check:not(:checked)').closest('.customer-item').hide();
+                        $('#modalIcon').html('<i class="bi bi-person-gear"></i>');
+                        $('#modalTitle').text('Update Mapped Customers');
+                        $('#modalCustomerHelp').text('Uncheck any accounts you want to remove from this zone.');
+                        $('.customer-check:not(:checked)').closest('.customer-item').addClass('cm-mode-hidden');
                     } else {
-                        $('#modalTitle').html('<i class="bi bi-pencil-square text-warning me-2"></i>Edit Zone');
-                        $('#modalCustomerHelp').text('Modify the zone details and mapped customers.');
+                        $('#modalIcon').html('<i class="bi bi-pencil-square"></i>');
+                        $('#modalTitle').text('Edit Zone');
+                        $('#modalCustomerHelp').text('Modify zone details, sales person, and mapped accounts.');
                     }
                 } else {
-                    $('#modalTitle').html('<i class="bi bi-plus-circle text-primary me-2"></i>Create Zone');
-                    $('#modalCustomerHelp').text('Select the accounts that belong to this zone.');
-                    $('#ZoneId').val(0); $('#ZoneName').val(''); $('#spDropdownBtn').html('-- Select Sales Person --'); $('#SalesPersonId').val('');
+                    $('#modalIcon').html('<i class="bi bi-geo-alt-fill"></i>');
+                    $('#modalTitle').text('Create Zone');
+                    $('#modalCustomerHelp').text('Define the zone, assign a sales person, and map accounts.');
+                    $('#ZoneId').val(0);
+                    $('#ZoneName').val('');
+                    $('#SalesPersonId').val('');
+                    $('#spDropdownText').text('Select Sales Person');
+                    $('#spDropdownBtn').addClass('is-placeholder');
                 }
-                
-                $('#customerSearch').val('');
-                $('#createZoneModal').modal('show');
-            }
+
+                updateModalSelectionCount();
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('createZoneModal')).show();
+            };
 
             // Customer Slider
             window.openCustomersSlider = function (zoneId) {
@@ -2582,33 +3108,83 @@
             window.addEventListener('scroll', () => closeActionPopover(), true);
             window.addEventListener('resize', () => closeActionPopover());
 
-            // Modal Filter & Dropdown Handlers
-            window.selectSalesPerson = function (id, name) { $('#SalesPersonId').val(id); $('#spDropdownBtn').html(`<i class="bi bi-person me-2 text-primary"></i>${name}`); const dd = bootstrap.Dropdown.getInstance(document.getElementById('spDropdownBtn')); if (dd) dd.hide(); }
-            window.filterSalesPersons = function () { const t = $('#spSearchInput').val().toLowerCase(); $('.sp-item').each(function () { $(this).closest('li').toggle($(this).text().toLowerCase().includes(t)); }); }
+            window.selectSalesPerson = function (id, name) {
+                $('#SalesPersonId').val(id);
+                $('#spDropdownText').html(`<i class="bi bi-person-fill text-primary me-1"></i>${esc(name)}`);
+                $('#spDropdownBtn').removeClass('is-placeholder');
+                $('.sp-item').removeClass('is-selected');
+                $(`.sp-item[data-val="${id}"]`).addClass('is-selected');
+                const dd = bootstrap.Dropdown.getInstance(document.getElementById('spDropdownBtn'));
+                if (dd) dd.hide();
+            };
+
+            window.filterSalesPersons = function () {
+                const t = $('#spSearchInput').val().toLowerCase().trim();
+                $('.sp-item').each(function () {
+                    $(this).closest('li').toggle($(this).text().toLowerCase().includes(t));
+                });
+            };
+
             window.filterCustomersModal = function () {
                 const term = $('#customerSearch').val().toLowerCase().trim();
-                const terms = term.split(' ').filter(t => t.length > 0);
-                let vc = 0;
-                $('.customer-item').each(function () {
-                    if ($(this).css('display') === 'none' && term === '') return; // keep hidden items hidden if modes dictate
-                    const match = terms.every(t => String($(this).data('search')).includes(t));
-                    $(this).toggle(match || term.length === 0);
-                    if (match || term.length === 0) vc++;
+                const terms = term.split(/\s+/).filter(Boolean);
+
+                $('.customer-item:not(.cm-mode-hidden)').each(function () {
+                    const hay = String($(this).data('search') || '');
+                    const match = terms.length === 0 || terms.every(t => hay.includes(t));
+                    $(this).toggleClass('cm-search-hidden', !match);
                 });
-                $('#noCustomersFound').toggleClass('d-none', vc !== 0);
-            }
-            $(document).on('change', '.customer-check', function () { if ($(this).is(':checked')) $(this).closest('.cm-customer-card').addClass('border-primary bg-light'); else $(this).closest('.cm-customer-card').removeClass('border-primary bg-light'); });
+
+                updateModalSelectionCount();
+            };
+
+            $(document).on('change', '.customer-check', function () {
+                $(this).closest('.customer-item').toggleClass('is-checked', this.checked);
+                updateModalSelectionCount();
+            });
+
+            $('#btnSelectVisibleCustomers').on('click', function () {
+                $('.customer-item:not(.cm-mode-hidden):not(.cm-search-hidden) .customer-check')
+                    .prop('checked', true)
+                    .closest('.customer-item').addClass('is-checked');
+                updateModalSelectionCount();
+            });
+
+            $('#btnClearVisibleCustomers').on('click', function () {
+                $('.customer-item:not(.cm-mode-hidden):not(.cm-search-hidden) .customer-check')
+                    .prop('checked', false)
+                    .closest('.customer-item').removeClass('is-checked');
+                updateModalSelectionCount();
+            });
 
             $('#frmSaveZone').on('submit', function (e) {
                 e.preventDefault();
-                if (!$('#SalesPersonId').val()) return alert("Please select a Sales Person.");
-                const btn = $('#btnSaveZone'); btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
-                const selectedCustomers = []; $('.customer-check:checked').each(function () { selectedCustomers.push($(this).val()); });
-                
-                $.post(E.save, { routeId: $('#ZoneId').val(), routeName: $('#ZoneName').val(), salesPersonId: $('#SalesPersonId').val(), customerIds: selectedCustomers }, function (res) {
-                    if (res.success) location.reload();
-                    else { alert("Error: " + res.message); btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Zone'); }
-                }).fail(function () { alert("Network error occurred."); btn.prop('disabled', false).html('<i class="bi bi-save me-2"></i>Save Zone'); });
+                if (!$('#SalesPersonId').val()) {
+                    notify('Please select a Sales Person.', true);
+                    $('#spDropdownBtn').focus();
+                    return;
+                }
+
+                const btn = $('#btnSaveZone');
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+                const selectedCustomers = $('.customer-check:checked').map(function () { return $(this).val(); }).get();
+
+                $.post(E.save, {
+                    routeId: $('#ZoneId').val(),
+                    routeName: $('#ZoneName').val().trim(),
+                    salesPersonId: $('#SalesPersonId').val(),
+                    customerIds: selectedCustomers
+                }, function (res) {
+                    if (res.success) {
+                        location.reload();
+                    } else {
+                        notify('Error: ' + (res.message || 'Unable to save zone.'), true);
+                        btn.prop('disabled', false).html('<i class="bi bi-check2-circle"></i> Save Zone');
+                    }
+                }).fail(function () {
+                    notify('Network error occurred while saving.', true);
+                    btn.prop('disabled', false).html('<i class="bi bi-check2-circle"></i> Save Zone');
+                });
             });
 
             populateDynamicFilters();

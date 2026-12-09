@@ -1565,7 +1565,7 @@
         function syncCatalogueCheckboxesFromMap() {
             $('.title-cb').each(function () {
                 const cb = $(this);
-                const isbn = String(cb.data('isbn') || '');
+                const isbn = String(cb.attr('data-isbn') || '').trim();
                 const item = selectedItemsMap.get(isbn);
                 const slide = cb.closest('.enq-title-card');
                 cb.prop('checked', !!item);
@@ -1872,10 +1872,11 @@
                 onTitleToggle(seriesId, titleId, true);
                 return;
             }
-            const isbn = cb.data('isbn');
+
+            const isbn = String(cb.attr('data-isbn') || '').trim();
             if (selectedItemsMap.has(isbn)) {
                 const item = selectedItemsMap.get(isbn);
-                item.qty = parseInt(slide.find('.title-qty').val()) || 0;
+                item.qty = parseInt(slide.find('.title-qty').val(), 10) || 0;
                 item.customPrice = parseFloat(slide.find('.title-price').val()) || 0;
                 item.customRemark = $rem.val() || '';
                 syncSelectedSummary();
@@ -1905,20 +1906,20 @@
                 grandTotal += lineTotal;
                 totalQty += qty;
                 return `
-                            <tr>
-                                <td class="font-monospace text-muted" style="font-size:0.76rem;">${escapeHtml(i.isbn)}</td>
-                                <td>
-                                    <div class="fw-bold text-dark" style="font-size:0.8rem;">${escapeHtml(i.titleName)}</div>
-                                    <div class="text-muted" style="font-size:0.7rem;">${escapeHtml(i.seriesName)}</div>
-                                </td>
-                                <td><input type="number" min="0" class="enq-tbl-input" value="${qty || ''}" placeholder="0" onchange="editSummaryItem('${escapeAttr(i.isbn)}','qty',this.value)" /></td>
-                                <td><input type="number" step="0.01" class="enq-tbl-input" value="${price || ''}" placeholder="0.00" onchange="editSummaryItem('${escapeAttr(i.isbn)}','customPrice',this.value)" /></td>
-                                <td><input type="text" class="enq-tbl-input" value="${escapeHtml(i.customRemark)}" placeholder="Optional..." onchange="editSummaryItem('${escapeAttr(i.isbn)}','customRemark',this.value)" /></td>
-                                <td class="text-end fw-bold" style="color:var(--enq-green);">${lineTotal.toFixed(2)}</td>
-                                <td class="text-center">
-                                    <button type="button" class="enq-btn-remove" onclick="removeSelectedItem('${escapeAttr(i.isbn)}')" title="Remove">&times;</button>
-                                </td>
-                            </tr>`;
+            <tr>
+                <td class="font-monospace text-muted" style="font-size:0.76rem;">${escapeHtml(i.isbn)}</td>
+                <td>
+                    <div class="fw-bold text-dark" style="font-size:0.8rem;">${escapeHtml(i.titleName)}</div>
+                    <div class="text-muted" style="font-size:0.7rem;">${escapeHtml(i.seriesName)}</div>
+                </td>
+                <td><input type="number" min="0" class="enq-tbl-input" value="${qty || ''}" placeholder="0" oninput="editSummaryItem('${escapeAttr(i.isbn)}','qty',this.value,this)" /></td>
+                <td><input type="number" step="0.01" class="enq-tbl-input" value="${price || ''}" placeholder="0.00" oninput="editSummaryItem('${escapeAttr(i.isbn)}','customPrice',this.value,this)" /></td>
+                <td><input type="text" class="enq-tbl-input" value="${escapeHtml(i.customRemark)}" placeholder="Optional..." oninput="editSummaryItem('${escapeAttr(i.isbn)}','customRemark',this.value,this)" /></td>
+                <td class="text-end fw-bold line-total-cell" style="color:var(--enq-green);">${lineTotal.toFixed(2)}</td>
+                <td class="text-center">
+                    <button type="button" class="enq-btn-remove" onclick="removeSelectedItem('${escapeAttr(i.isbn)}')" title="Remove">&times;</button>
+                </td>
+            </tr>`;
             }).join(''));
 
             $('#summaryTotalsBadge').removeClass('d-none').text(`${totalQty} Qty • ${grandTotal.toFixed(2)}`);
@@ -1933,15 +1934,16 @@
             $('#footerTotalValue').text(val.toFixed(2));
         }
 
-        function editSummaryItem(isbn, field, val) {
-            const item = selectedItemsMap.get(isbn);
+        function editSummaryItem(isbn, field, val, inputEl) {
+            const key = String(isbn || '').trim();
+            const item = selectedItemsMap.get(key);
             if (!item) return;
 
-            if (field === 'qty') item.qty = parseInt(val) || 0;
+            if (field === 'qty') item.qty = parseInt(val, 10) || 0;
             if (field === 'customPrice') item.customPrice = parseFloat(val) || 0;
             if (field === 'customRemark') item.customRemark = val;
 
-            const cb = $(`.title-cb[data-isbn="${CSS.escape(isbn)}"]`);
+            const cb = $(`.title-cb[data-isbn="${CSS.escape(key)}"]`);
             if (cb.length) {
                 const slide = cb.closest('.enq-title-card');
                 if (field === 'qty') slide.find('.title-qty').val(item.qty || '');
@@ -1949,7 +1951,25 @@
                 if (field === 'customRemark') slide.find('.title-remark').val(item.customRemark).toggleClass('has-val', !!item.customRemark.trim());
             }
 
-            syncSelectedSummary();
+            if (inputEl) {
+                const lineTotal = (item.qty || 0) * (item.customPrice || 0);
+                $(inputEl).closest('tr').find('.line-total-cell').text(lineTotal.toFixed(2));
+            }
+
+            const items = Array.from(selectedItemsMap.values());
+            let grandTotal = 0;
+            let totalQty = 0;
+            items.forEach(i => {
+                const q = i.qty || 0;
+                const p = i.customPrice || 0;
+                totalQty += q;
+                grandTotal += q * p;
+            });
+
+            $('#OrderTitlesJson').val(JSON.stringify(items));
+            $('#summaryTotalsBadge').removeClass('d-none').text(`${totalQty} Qty • ${grandTotal.toFixed(2)}`);
+            $('#OrderValue').val(grandTotal.toFixed(2));
+            updateFooterTotals();
         }
 
         function removeSelectedItem(isbn) {

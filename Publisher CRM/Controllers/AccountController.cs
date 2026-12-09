@@ -282,108 +282,108 @@ namespace Publisher_CRM.Controllers
                         TempData["SuccessMessage"] = "Account sent for activation and pushed to Business Central successfully!";
                         return RedirectToAction(nameof(Index));
                     }
-             
-                        else if (resolvedMode == "business")
+
+                    else if (resolvedMode == "business")
+                    {
+                        existingAccount.CustomerChannel = account.CustomerChannel;
+                        existingAccount.CustomerActivity = account.CustomerActivity;
+                        existingAccount.CustomerGeography = account.CustomerGeography;
+                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                        existingAccount.Website = account.Website;
+                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                        existingAccount.PanNo = account.PanNo;
+                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                        existingAccount.YearsInOperation = account.YearsInOperation;
+                        existingAccount.StateCode = account.StateCode;
+                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                        existingAccount.InitialOrderValue = account.InitialOrderValue;
+                        existingAccount.PaymentTerm = account.PaymentTerm;
+                        existingAccount.Balance = account.Balance;
+                        existingAccount.DivisionCode = account.DivisionCode;
+                        existingAccount.CustomerZone = account.CustomerZone;
+
+                        if (attachmentFile != null && attachmentFile.Length > 0)
                         {
-                            existingAccount.CustomerChannel = account.CustomerChannel;
-                            existingAccount.CustomerActivity = account.CustomerActivity;
-                            existingAccount.CustomerGeography = account.CustomerGeography;
-                            existingAccount.CustomerProductProfile = account.CustomerProductProfile;
-                            existingAccount.Website = account.Website;
-                            existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
-                            existingAccount.PanNo = account.PanNo;
-                            existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
-                            existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
-                            existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
-                            existingAccount.YearsInOperation = account.YearsInOperation;
-                            existingAccount.StateCode = account.StateCode;
-                            existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
-                            existingAccount.InitialOrderValue = account.InitialOrderValue;
-                            existingAccount.PaymentTerm = account.PaymentTerm;
-                            existingAccount.Balance = account.Balance;
-                            existingAccount.DivisionCode = account.DivisionCode;
-                            existingAccount.CustomerZone = account.CustomerZone;
-
-                            if (attachmentFile != null && attachmentFile.Length > 0)
-                            {
-                                await HandleAccountFileUpload(existingAccount, attachmentFile);
-                            }
-
-                            await _context.SaveChangesAsync();
-                            TempData["SuccessMessage"] = "Business profile updated successfully!";
-                            return RedirectToAction(nameof(Index));
+                            await HandleAccountFileUpload(existingAccount, attachmentFile);
                         }
-                        else // Full Edit Mode
+
+                        await _context.SaveChangesAsync();
+                        TempData["SuccessMessage"] = "Business profile updated successfully!";
+                        return RedirectToAction(nameof(Index));
+                    }
+                    else // Full Edit Mode
+                    {
+                        existingAccount.AccountName = account.AccountName;
+                        if (!string.IsNullOrWhiteSpace(account.AccountOwner))
                         {
-                            existingAccount.AccountName = account.AccountName;
-                            if (!string.IsNullOrWhiteSpace(account.AccountOwner))
-                            {
-                                existingAccount.AccountOwner = account.AccountOwner;
-                            }
-                            existingAccount.Phone = account.Phone;
-                            existingAccount.Email = account.Email;
-                            existingAccount.CustomerRelationship = account.CustomerRelationship;
-                            existingAccount.Description = account.Description;
-
-                            existingAccount.Address = account.Address;
-                            existingAccount.Address2 = account.Address2;
-                            existingAccount.Country = account.Country;
-                            existingAccount.State = account.State;
-                            existingAccount.StateCode = account.StateCode;
-                            existingAccount.Postcode = account.Postcode;
-                            existingAccount.City = account.City;
-                            await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
-
-                            existingAccount.CustomerChannel = account.CustomerChannel;
-                            existingAccount.CustomerActivity = account.CustomerActivity;
-                            existingAccount.CustomerGeography = account.CustomerGeography;
-                            existingAccount.CustomerProductProfile = account.CustomerProductProfile;
-                            existingAccount.Website = account.Website;
-                            existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
-                            existingAccount.PanNo = account.PanNo;
-                            existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
-                            existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
-                            existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
-                            existingAccount.YearsInOperation = account.YearsInOperation;
-                            existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
-                            existingAccount.InitialOrderValue = account.InitialOrderValue;
-                            existingAccount.PaymentTerm = account.PaymentTerm;
-                            existingAccount.Structure = account.Structure;
-                            existingAccount.Balance = account.Balance;
-                            existingAccount.DivisionCode = account.DivisionCode;
-                            existingAccount.CustomerZone = account.CustomerZone;
-
-                            var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
-                            if (currencyProp != null && currencyProp.CanWrite)
-                            {
-                                string? submittedCurrency = Request.Form["CurrencyCode"].FirstOrDefault();
-                                currencyProp.SetValue(existingAccount, isIndia ? null : submittedCurrency);
-                            }
-
-                            if (attachmentFile != null && attachmentFile.Length > 0)
-                            {
-                                await HandleAccountFileUpload(existingAccount, attachmentFile);
-                            }
-
-                            // Save linked Customer Contact Details
-                            await UpsertLinkedContactAsync(existingAccount, contactInput);
-
-                            await _context.SaveChangesAsync();
-                            TempData["SuccessMessage"] = "Customer account updated successfully!";
-                            return RedirectToAction(nameof(Index));
+                            existingAccount.AccountOwner = account.AccountOwner;
                         }
+                        existingAccount.Phone = account.Phone;
+                        existingAccount.Email = account.Email;
+                        existingAccount.CustomerRelationship = account.CustomerRelationship;
+                        existingAccount.Description = account.Description;
+
+                        existingAccount.Address = account.Address;
+                        existingAccount.Address2 = account.Address2;
+                        existingAccount.Country = account.Country;
+                        existingAccount.State = account.State;
+                        existingAccount.StateCode = account.StateCode;
+                        existingAccount.Postcode = account.Postcode;
+                        existingAccount.City = account.City;
+                        await UpdatePostCodeRelationAsync(existingAccount, account.Postcode);
+
+                        existingAccount.CustomerChannel = account.CustomerChannel;
+                        existingAccount.CustomerActivity = account.CustomerActivity;
+                        existingAccount.CustomerGeography = account.CustomerGeography;
+                        existingAccount.CustomerProductProfile = account.CustomerProductProfile;
+                        existingAccount.Website = account.Website;
+                        existingAccount.NoBranchesOutlets = account.NoBranchesOutlets;
+                        existingAccount.PanNo = account.PanNo;
+                        existingAccount.CompanyRegNoCIN = account.CompanyRegNoCIN;
+                        existingAccount.GSTRegistrationNo = account.GSTRegistrationNo;
+                        existingAccount.YearlyBusinessExpected = account.YearlyBusinessExpected;
+                        existingAccount.YearsInOperation = account.YearsInOperation;
+                        existingAccount.FrequencyOfOrder = account.FrequencyOfOrder;
+                        existingAccount.InitialOrderValue = account.InitialOrderValue;
+                        existingAccount.PaymentTerm = account.PaymentTerm;
+                        existingAccount.Structure = account.Structure;
+                        existingAccount.Balance = account.Balance;
+                        existingAccount.DivisionCode = account.DivisionCode;
+                        existingAccount.CustomerZone = account.CustomerZone;
+
+                        var currencyProp = existingAccount.GetType().GetProperty("CurrencyCode");
+                        if (currencyProp != null && currencyProp.CanWrite)
+                        {
+                            string? submittedCurrency = Request.Form["CurrencyCode"].FirstOrDefault();
+                            currencyProp.SetValue(existingAccount, isIndia ? null : submittedCurrency);
+                        }
+
+                        if (attachmentFile != null && attachmentFile.Length > 0)
+                        {
+                            await HandleAccountFileUpload(existingAccount, attachmentFile);
+                        }
+
+                        // Save linked Customer Contact Details
+                        await UpsertLinkedContactAsync(existingAccount, contactInput);
+
+                        await _context.SaveChangesAsync();
+                        TempData["SuccessMessage"] = "Customer account updated successfully!";
+                        return RedirectToAction(nameof(Index));
                     }
                 }
-
-                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
-                TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
-
-                ViewBag.Mode = resolvedMode;
-                ViewBag.OwnerList = await GetOwnerSelectListAsync();
-                ViewBag.LinkedContact = contactInput;
-                return View(account);
             }
-        
+
+            var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage);
+            TempData["ErrorMessage"] = "Validation failed: " + string.Join(" | ", errors);
+
+            ViewBag.Mode = resolvedMode;
+            ViewBag.OwnerList = await GetOwnerSelectListAsync();
+            ViewBag.LinkedContact = contactInput;
+            return View(account);
+        }
+
 
         private async Task UpsertLinkedContactAsync(Account existingAccount, Contact? contactInput)
         {
@@ -647,7 +647,7 @@ namespace Publisher_CRM.Controllers
                     // Status & CRM
                     status = a.Status ?? "New",
                     accountStatus = a.AccountStatus ?? "Potential",
-                    
+
                     source = a.Source ?? "",
                     twelveMonthBusiness = a.TwelveMonthBusiness ?? 0,
                     customerRelationship = a.CustomerRelationship ?? "",
@@ -692,7 +692,7 @@ namespace Publisher_CRM.Controllers
                     paymentTermsCode = a.Payment_Terms_Code ?? "",
                     balanceLcy = a.Balance_LCY,
 
-                  
+
 
                     // Dynamic Tabs based on Activity Status
                     tab = a.CustomerActivity == "Active" ? "Active" :
@@ -800,7 +800,7 @@ namespace Publisher_CRM.Controllers
             return RedirectToAction("Index");
         }
 
-       
+
 
         // 2. UPDATE EDIT POST
         [HttpPost]
@@ -1023,18 +1023,18 @@ namespace Publisher_CRM.Controllers
                 .ToListAsync();
 
             var leadsMap = await _context.Set<LeadViewModel>()
-                .Where(l => !string.IsNullOrEmpty(l.AccountNameId))
-                .Select(l => new { l.RecordId, AccName = l.AccountNameId!.Trim().ToLower() })
-                .ToListAsync();
+     .Where(l => !string.IsNullOrEmpty(l.AccountNameId))
+     .Select(l => new { l.RecordId, AccKey = l.AccountNameId!.Trim().ToLower() })
+     .ToListAsync();
 
             var ordersMap = await _context.Set<OrderManagementViewModel>()
                 .Where(o => !string.IsNullOrEmpty(o.AccountNameId))
-                .Select(o => new { o.RecordId, AccName = o.AccountNameId!.Trim().ToLower() })
+                .Select(o => new { o.RecordId, AccKey = o.AccountNameId!.Trim().ToLower() })
                 .ToListAsync();
 
             var salesCallsMap = await _context.Salescall
                 .Where(s => !string.IsNullOrEmpty(s.AccountName))
-                .Select(s => new { s.Id, AccName = s.AccountName!.Trim().ToLower() })
+                .Select(s => new { s.Id, AccKey = s.AccountName!.Trim().ToLower() })
                 .ToListAsync();
 
             // Fetch open issues grouped by CustomerId
@@ -1053,7 +1053,6 @@ namespace Publisher_CRM.Controllers
                     ? $"{ownerUser.FirstName} {ownerUser.LastName}"
                     : (a.AccountOwner ?? "");
 
-                // Determine Activation Status (Draft vs Pending) for Potential Accounts
                 bool hasExtraFields = !string.IsNullOrEmpty(a.Website) ||
                                       !string.IsNullOrEmpty(a.GSTRegistrationNo) ||
                                       !string.IsNullOrEmpty(a.State) ||
@@ -1062,12 +1061,28 @@ namespace Publisher_CRM.Controllers
 
                 string activationStatus = hasExtraFields ? "Draft" : "Pending";
 
-                // Combined remark count across Customer, Enquiry, Order, and Sales Call
-                string accNameLower = a.AccountName?.Trim().ToLower() ?? "";
-                var accEnquiryIds = leadsMap.Where(l => l.AccName == accNameLower).Select(l => l.RecordId).ToHashSet();
-                var accOrderIds = ordersMap.Where(o => o.AccName == accNameLower).Select(o => o.RecordId).ToHashSet();
+                // Match against AccountName, RecordId, or AccountId
+                string accNameLower = (a.AccountName ?? "").Trim().ToLower();
+                string accRecordIdLower = (a.RecordId ?? "").Trim().ToLower();
+                string accIdStr = a.AccountId.ToString();
+
+                bool MatchesAccount(string key) =>
+                    (!string.IsNullOrEmpty(accNameLower) && key == accNameLower) ||
+                    (!string.IsNullOrEmpty(accRecordIdLower) && key == accRecordIdLower) ||
+                    key == accIdStr;
+
+                var accEnquiryIds = leadsMap
+                    .Where(l => MatchesAccount(l.AccKey))
+                    .Select(l => l.RecordId)
+                    .ToHashSet();
+
+                var accOrderIds = ordersMap
+                    .Where(o => MatchesAccount(o.AccKey))
+                    .Select(o => o.RecordId)
+                    .ToHashSet();
+
                 var accSalesCallIds = salesCallsMap
-                    .Where(s => !string.IsNullOrEmpty(accNameLower) && s.AccName.Contains(accNameLower))
+                    .Where(s => MatchesAccount(s.AccKey) || (!string.IsNullOrEmpty(accNameLower) && s.AccKey.Contains(accNameLower)))
                     .Select(s => s.Id)
                     .ToHashSet();
 
@@ -1091,6 +1106,7 @@ namespace Publisher_CRM.Controllers
                     mobile = a.Mobile ?? "",
                     email = a.Email ?? "",
                     customerRelationship = a.CustomerRelationship ?? "",
+
 
                     // Address
                     address = a.Address ?? "",
@@ -1146,12 +1162,12 @@ namespace Publisher_CRM.Controllers
                     frequencyOfOrder = a.FrequencyOfOrder ?? "",
                     initialOrderValue = a.InitialOrderValue,
 
-                    // Activity Counts
+                    // Activity Counts (live counts from linked tables)
                     remarkCount = totalRemarks,
                     issueCount = openIssues,
-                    salesCallCount = a.SalesCallCount ?? 0,
-                    enquiryCount = a.EnquiryCount ?? 0,
-                    orderCount = a.OrderCount ?? 0
+                    salesCallCount = accSalesCallIds.Count,
+                    enquiryCount = accEnquiryIds.Count,
+                    orderCount = accOrderIds.Count
                 };
             }).ToList();
 

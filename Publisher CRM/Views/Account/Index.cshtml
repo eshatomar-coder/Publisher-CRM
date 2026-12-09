@@ -92,6 +92,57 @@
             font-weight: 700;
         }
 
+    .cm-amt-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .cm-amt-op {
+        width: 64px;
+        flex: 0 0 64px;
+        padding: 6px 5px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        background: #f8faff;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e335c;
+    }
+
+    .cm-amt-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 9px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        font-size: 12px;
+        color: #1e335c;
+    }
+
+    /* Crisp animated popup toast */
+    .cm-toast {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(14px) scale(0.96);
+        transition: opacity .22s ease, transform .22s ease, visibility .22s ease;
+        pointer-events: none;
+    }
+
+        .cm-toast.is-visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .cm-toast.is-success {
+            background: #15803d;
+        }
+
     /* ================= SINGLE UNIFIED TOP BAR ================= */
     .cm-toolbar {
         flex: 0 0 auto;
@@ -370,6 +421,67 @@
             color: #162a57;
         }
 
+    .cm-saved-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .cm-saved-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 9px;
+        border: 1px solid #e2e9fc;
+        border-radius: 8px;
+        background: #f8faff;
+        font-size: 12px;
+        font-weight: 600;
+        color: #1e335c;
+        cursor: pointer;
+        transition: background .15s, border-color .15s, color .15s;
+    }
+
+        .cm-saved-item:hover {
+            background: #eef3ff;
+            border-color: #bfd4ff;
+            color: #1a56f0;
+        }
+
+        .cm-saved-item.active {
+            background: #1a56f0;
+            border-color: #1a56f0;
+            color: #fff;
+        }
+
+    .cm-saved-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cm-saved-del {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        opacity: .7;
+        padding: 0 3px;
+        font-size: 13px;
+        line-height: 1;
+    }
+
+        .cm-saved-del:hover {
+            opacity: 1;
+        }
+
+    .cm-saved-empty {
+        font-size: 11px;
+        color: #8d9cb9;
+    }
+
     /* ================= MAIN SHELL: FILTERS + RESULTS ================= */
     .cm-shell {
         flex: 1 1 auto;
@@ -403,14 +515,14 @@
     }
 
     .cm-pill-open {
-    background: #e0f2fe !important;
-    color: #0369a1 !important;
-}
+        background: #e0f2fe !important;
+        color: #0369a1 !important;
+    }
 
-.cm-pill-pending-agreement {
-    background: #fef3c7 !important;
-    color: #92400e !important;
-}
+    .cm-pill-pending-agreement {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+    }
 
     .cm-filter-head {
         display: none;
@@ -469,26 +581,26 @@
     }
 
     .cm-log-item.cm-issue-open {
-    border-left: 4px solid #f59e0b;
-    background: #fffbeb;
-    border-color: #fde68a;
-}
+        border-left: 4px solid #f59e0b;
+        background: #fffbeb;
+        border-color: #fde68a;
+    }
 
-.cm-log-item.cm-issue-resolved {
-    border-left: 4px solid #16a34a;
-    background: #f0fdf4;
-    border-color: #bbf7d0;
-}
+    .cm-log-item.cm-issue-resolved {
+        border-left: 4px solid #16a34a;
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+    }
 
-.cm-issue-solution {
-    margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background: #dcfce7;
-    color: #166534;
-    font-size: 11.5px;
-    font-weight: 600;
-}
+    .cm-issue-solution {
+        margin-top: 8px;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: #dcfce7;
+        color: #166534;
+        font-size: 11.5px;
+        font-weight: 600;
+    }
 
     .cm-filter-section {
         border-bottom: 1px solid #f0f3fc;
@@ -606,66 +718,66 @@
             padding: 8px 10px;
         }
 
-        /* User-raised open issue -> Orange */
-.cm-log-item.cm-issue-open {
-    border-left: 4px solid #f59e0b;
-    background: #fffbeb;
-    border-color: #fde68a;
-}
+    /* User-raised open issue -> Orange */
+    .cm-log-item.cm-issue-open {
+        border-left: 4px solid #f59e0b;
+        background: #fffbeb;
+        border-color: #fde68a;
+    }
 
-/* HO-raised open issue -> Red */
-.cm-log-item.cm-issue-ho {
-    border-left: 4px solid #dc2626;
-    background: #fef2f2;
-    border-color: #fecaca;
-}
+    /* HO-raised open issue -> Red */
+    .cm-log-item.cm-issue-ho {
+        border-left: 4px solid #dc2626;
+        background: #fef2f2;
+        border-color: #fecaca;
+    }
 
-/* Attached green solution block */
-.cm-issue-solution {
-    margin-top: 10px;
-    padding: 9px 11px;
-    border-radius: 8px;
-    background: #dcfce7;
-    border: 1px solid #86efac;
-    border-left: 4px solid #16a34a;
-    color: #14532d;
-    font-size: 11.8px;
-    font-weight: 600;
-}
+    /* Attached green solution block */
+    .cm-issue-solution {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border-radius: 8px;
+        background: #dcfce7;
+        border: 1px solid #86efac;
+        border-left: 4px solid #16a34a;
+        color: #14532d;
+        font-size: 11.8px;
+        font-weight: 600;
+    }
 
-/* Inline side-by-side solution input + Save button */
-.cm-solution-row {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px dashed #e2e8f0;
-}
+    /* Inline side-by-side solution input + Save button */
+    .cm-solution-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
 
-.cm-solution-input {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 9px;
-    font-size: 11.5px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    background: #fff;
-}
+    .cm-solution-input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 9px;
+        font-size: 11.5px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #fff;
+    }
 
-.cm-solution-save {
-    padding: 6px 11px;
-    font-size: 11.5px;
-    font-weight: 700;
-    border: 0;
-    border-radius: 8px;
-    background: #16a34a;
-    color: #fff;
-    white-space: nowrap;
-}
+    .cm-solution-save {
+        padding: 6px 11px;
+        font-size: 11.5px;
+        font-weight: 700;
+        border: 0;
+        border-radius: 8px;
+        background: #16a34a;
+        color: #fff;
+        white-space: nowrap;
+    }
 
-.cm-solution-save:hover {
-    background: #15803d;
-}
+        .cm-solution-save:hover {
+            background: #15803d;
+        }
 
     /* ================= RESULTS CARD & TABLE ================= */
     .cm-results {
@@ -996,16 +1108,17 @@
     /* Floating Row Actions Menu */
     .cm-action-popover {
         position: fixed;
-        width: 226px;
+        width: 242px;
         z-index: 1080;
-        padding: 7px;
+        padding: 8px;
         display: flex;
         flex-direction: column;
-        border: 1px solid #dce6fc;
-        border-radius: 13px;
+        gap: 2px;
+        border: 1px solid #d7e3fc;
+        border-radius: 14px;
         background: #fff;
-        box-shadow: 0 16px 46px rgba(20, 44, 93, .22);
-        max-height: min(70dvh, 440px);
+        box-shadow: 0 18px 42px rgba(15, 35, 80, .18);
+        max-height: min(74dvh, 460px);
         overflow: auto;
     }
 
@@ -1014,20 +1127,20 @@
         }
 
     .cm-menu-heading {
-        padding: 9px 10px 10px;
-        font-size: 11px;
+        padding: 7px 10px 9px;
+        font-size: 12px;
         font-weight: 800;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: #233968;
+        color: #0f172a;
         border-bottom: 1px solid #edf2fb;
-        margin-bottom: 5px;
+        margin-bottom: 4px;
     }
 
     .cm-menu-divider {
         border-top: 1px solid #edf2fb;
-        margin: 4px 0;
+        margin: 5px 4px;
     }
 
     .cm-action {
@@ -1050,32 +1163,127 @@
     }
 
         .cm-action:hover {
-            background: #edf4ff;
-            color: #0754f8;
+            background: #eef4ff;
+            color: #0754f8 !important;
         }
 
-        .cm-action i {
-            width: 17px;
-            text-align: center;
-            font-size: 14px;
-        }
+    .cm-act-ico {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        display: inline-grid;
+        place-items: center;
+        font-size: 13.5px;
+        flex: none;
+    }
+
+    .cm-ico-remarks {
+        background: #e0edff;
+        color: #1d4ed8;
+    }
+
+    .cm-ico-issue {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .cm-ico-call {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .cm-ico-enquiry {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    .cm-ico-order {
+        background: #e0f2fe;
+        color: #0369a1;
+    }
+
+    .cm-ico-activate {
+        background: #dbeafe;
+        color: #0754f8;
+    }
+
+    .cm-ico-profile {
+        background: #f1f5f9;
+        color: #334155;
+    }
+
+    .cm-ico-edit {
+        background: #eef2ff;
+        color: #4338ca;
+    }
+
+    .cm-action i {
+        width: 17px;
+        text-align: center;
+        font-size: 14px;
+    }
 
     .cm-action-label {
         display: block;
         flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .cm-action-count {
         margin-left: auto;
-        font-size: 10px;
-        border-radius: 6px;
-        background: #e6ecfb;
-        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: 700;
+        min-width: 22px;
+        text-align: center;
+        border-radius: 999px;
+        background: #eef2fa;
+        color: #334155;
+        padding: 2px 7px;
+    }
+
+    .cm-action:hover .cm-action-count {
+        background: #dbeafe;
+        color: #0754f8;
     }
 
     .cm-action-send {
-        color: #0754f8;
+        color: #0754f8 !important;
     }
+
+    /* Select All Records Banner */
+    .cm-selection-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 14px;
+        background: #eef4ff;
+        border-bottom: 1px solid #d6e4ff;
+        color: #10224d;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .cm-selection-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .cm-selection-link {
+        border: 0;
+        background: transparent;
+        color: #0754f8;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 4px;
+        text-decoration: underline;
+    }
+
+        .cm-selection-link:hover {
+            color: #003ec9;
+        }
 
     /* ================= CARD VIEW (Updated Grid UI) ================= */
     .cm-card-list {
@@ -1131,7 +1339,7 @@
         align-items: center;
         gap: 12px;
     }
-    
+   
     .cm-card-title {
         font-size: 15px;
         font-weight: 800;
@@ -1167,7 +1375,7 @@
         .cm-mobile-cell.border-bottom {
             border-bottom: 1px solid #f1f4fa;
         }
-    
+   
     .cm-mobile-cell-flex {
         display: flex;
         align-items: center;
@@ -1268,7 +1476,7 @@
     .cm-mobile-view-controls {
         display: none !important;
     }
-    
+   
     .cm-icon-btn-outline {
         width: 34px;
         height: 34px;
@@ -1291,7 +1499,7 @@
             border-color: #0754f8;
             color: #fff;
         }
-    
+   
     .cm-view-switch-box {
         display: flex;
         background: #f4f7fe;
@@ -1345,7 +1553,7 @@
         overflow: auto;
         flex: 1;
     }
-    
+   
     .cm-log-item {
         padding: 13px;
         margin-bottom: 9px;
@@ -1372,7 +1580,7 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
-    
+   
     .cm-panel-bottom {
         padding: 15px;
         border-top: 1px solid #e7edfa;
@@ -1547,7 +1755,7 @@
             margin: 0 !important;
             padding: 0 !important;
         }
-        
+       
         .cm-mobile-view-controls {
             grid-column: 2;
             grid-row: 2;
@@ -1646,8 +1854,8 @@
     }
 
     /* =====================================================================
-           UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
-           ===================================================================== */
+               UI PARITY POLISH — Matches Reference Design (Lines, Typography, Controls)
+               ===================================================================== */
 
     /* 1. Page canvas & crisp standard font rendering */
     .cm-page {
@@ -2111,7 +2319,7 @@
     @* Used for antiforgery-protected AJAX writes. The application's layout loads Bootstrap and jQuery. *@
     <form id="cmAntiforgery" hidden>@Html.AntiForgeryToken()</form>
 
-    
+   
 
     <div class="cm-toolbar" aria-label="Account controls">
         <!-- 1. Filters & Save Row (Far Left) -->
@@ -2172,6 +2380,11 @@
                 <i class="bi bi-arrow-repeat"></i> Sync BC
             </button>
 
+            <label class="cm-search-box" style="width: 210px; height: 34px;" aria-label="Search accounts">
+                <i class="bi bi-search"></i>
+                <input type="search" id="cmToolbarSearch" placeholder="Search accounts..." autocomplete="off" />
+            </label>
+
             <button class="cm-btn" id="cmExportBtn" type="button">
                 <i class="bi bi-download"></i> Export <i class="bi bi-chevron-down cm-caret"></i>
             </button>
@@ -2218,72 +2431,160 @@
             <div class="cm-filter-head"><strong>Search filters...</strong><button type="button" id="cmCloseFilters" class="cm-icon-plain" aria-label="Close filters"><i class="bi bi-x-lg"></i></button></div>
             <label class="cm-filter-search"><i class="bi bi-search"></i><input id="cmFilterFind" placeholder="Find filter..." type="search" autocomplete="off" /></label>
             <div class="cm-filter-body" id="cmFilterBody">
-                <details class="cm-filter-section" data-filter-section="type" id="cmCustomerTypeSection" open>
-    <summary>Customer Type <i class="bi bi-chevron-up"></i></summary>
-    <div class="cm-filter-options">
-        <label class="cm-choice">
-            <input type="checkbox" name="cmCustomerType" value="Customer" id="cmCustomerCheck" />Customer
-        </label>
-        <input type="search" id="cmCustomerNameFilter" class="cm-date cm-hidden" placeholder="Search customer name..." autocomplete="off" />
 
-        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Prospect" />Prospect</label>
-        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Partner" />Partner</label>
-        <label class="cm-choice"><input type="checkbox" name="cmCustomerType" value="Other" />Other</label>
-        <div class="cm-filter-note" id="cmCustomerTypeHelp" hidden>Customer Type requires the customerType field in GetAccountsList.</div>
-    </div>
-</details>
-                <details class="cm-filter-section" data-filter-section="status" open>
-                    <summary>Status <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmStatusOptions">
-                        <span class="cm-ellipsis" style="font-size:11px">Loading statuses...</span>
+                <details class="cm-filter-section" data-filter-section="saved" id="cmSavedFiltersSection" open>
+                    <summary>Saved Filters <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-saved-list" id="cmSavedFiltersList">
+                        <span class="cm-saved-empty">No saved filters yet.</span>
                     </div>
                 </details>
+                <details class="cm-filter-section" data-filter-section="type" id="cmCustomerTypeSection" open>
+                    <summary>Customer <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice">
+                            <input type="checkbox" name="cmCustomerType" value="Customer" id="cmCustomerCheck" />Customer
+                        </label>
+                        <input type="search" id="cmCustomerNameFilter" class="cm-date cm-hidden" list="cmCustomerNameList" placeholder="Type customer name..." autocomplete="off" />
+                        <datalist id="cmCustomerNameList"></datalist>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="status" open>
+                    <summary>Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <input type="search" id="cmStatusFilter" class="cm-date" list="cmStatusList" placeholder="Type status..." autocomplete="off" />
+                        <datalist id="cmStatusList"></datalist>
+                    </div>
+                </details>
+
                 <details class="cm-filter-section" data-filter-section="owner">
                     <summary>Owner <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmOwnerOptions"><span class="cm-ellipsis" style="font-size:11px">Loading owners...</span></div>
+                    <div class="cm-filter-options">
+                        <input type="search" id="cmOwnerFilter" class="cm-date" list="cmOwnerList" placeholder="Type owner name..." autocomplete="off" />
+                        <datalist id="cmOwnerList"></datalist>
+                    </div>
                 </details>
+
                 <details class="cm-filter-section" data-filter-section="date" id="cmCreatedDateSection">
                     <summary>Created Date <i class="bi bi-chevron-up"></i></summary>
-                    <label class="cm-choice" for="cmStartDate">From</label><input id="cmStartDate" type="date" class="cm-date" />
-                    <label class="cm-choice mt-2" for="cmEndDate">To</label><input id="cmEndDate" type="date" class="cm-date" />
-                    <div class="cm-filter-note mt-2" id="cmCreatedDateHelp" hidden>Created Date requires a createdAt field in GetAccountsList.</div>
+                    <label class="cm-choice" for="cmStartDate">From</label>
+                    <input id="cmStartDate" type="date" class="cm-date" />
+                    <label class="cm-choice mt-2" for="cmEndDate">To</label>
+                    <input id="cmEndDate" type="date" class="cm-date" />
+                    <label class="cm-choice mt-2" for="cmOnDate">On Date</label>
+                    <input id="cmOnDate" type="date" class="cm-date" />
                 </details>
-              <details class="cm-filter-section" data-filter-section="accountstatus" open>
-    <summary>Account Status <i class="bi bi-chevron-up"></i></summary>
-    <div class="cm-filter-options">
-        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Open" /><span class="cm-dot" style="background:#0284c7"></span>Open</label>
-        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
-        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Approval" /><span class="cm-dot" style="background:#0754f8"></span>Pending Approval</label>
-        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Agreement" /><span class="cm-dot" style="background:#d97706"></span>Pending Agreement</label>
-        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
-    </div>
-</details>
-                <details class="cm-filter-section" data-filter-section="source">
-                    <summary>Source <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmSourceOptions"><span class="cm-ellipsis" style="font-size:11px">Loading sources...</span></div>
+
+                <details class="cm-filter-section" data-filter-section="accountstatus" open>
+                    <summary>Account Status <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-filter-options">
+                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Open" /><span class="cm-dot" style="background:#0284c7"></span>Open</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Approved" /><span class="cm-dot" style="background:#0fc071"></span>Approved</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Approval" /><span class="cm-dot" style="background:#0754f8"></span>Pending Approval</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Pending Agreement" /><span class="cm-dot" style="background:#d97706"></span>Pending Agreement</label>
+                        <label class="cm-choice"><input type="checkbox" name="cmAccountStatus" value="Potential" /><span class="cm-dot" style="background:#13be65"></span>Potential</label>
+                    </div>
                 </details>
 
                 <details class="cm-filter-section" data-filter-section="country">
                     <summary>Country <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmCountryOptions"></div>
+                    <div class="cm-filter-options">
+                        <input type="search" id="cmCountryFilter" class="cm-date" list="cmCountryList" placeholder="Type country..." autocomplete="off" />
+                        <datalist id="cmCountryList"></datalist>
+                    </div>
                 </details>
+
                 <details class="cm-filter-section" data-filter-section="state">
                     <summary>State <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmStateOptions"></div>
+                    <div class="cm-filter-options">
+                        <input type="search" id="cmStateFilter" class="cm-date" list="cmStateList" placeholder="Type state..." autocomplete="off" />
+                        <datalist id="cmStateList"></datalist>
+                    </div>
                 </details>
+
                 <details class="cm-filter-section" data-filter-section="city">
                     <summary>City <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmCityOptions"></div>
+                    <div class="cm-filter-options">
+                        <input type="search" id="cmCityFilter" class="cm-date" list="cmCityList" placeholder="Type city..." autocomplete="off" />
+                        <datalist id="cmCityList"></datalist>
+                    </div>
                 </details>
-                <details class="cm-filter-section" data-filter-section="channel">
-                    <summary>Channel <i class="bi bi-chevron-up"></i></summary>
-                    <div class="cm-filter-options" id="cmChannelOptions"></div>
-                </details>
+
                 <details class="cm-filter-section" data-filter-section="due">
                     <summary>Due Status <i class="bi bi-chevron-up"></i></summary>
                     <div class="cm-filter-options">
                         <label class="cm-choice"><input type="checkbox" name="cmDue" value="Yes" />Due (Yes)</label>
                         <label class="cm-choice"><input type="checkbox" name="cmDue" value="No" />Not Due (No)</label>
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="notDueAmount">
+                    <summary>Not Due Amt <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-amt-row">
+                        <select id="cmNotDueOp" class="cm-amt-op" aria-label="Not Due Amt operator">
+                            <option value=">=">&ge;</option>
+                            <option value="<=">&le;</option>
+                            <option value="=">=</option>
+                            <option value=">">&gt;</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <input type="number" step="any" id="cmNotDueVal" class="cm-amt-input" placeholder="Enter amount..." />
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="pastDueAmount">
+                    <summary>Past Due Amt <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-amt-row">
+                        <select id="cmPastDueOp" class="cm-amt-op" aria-label="Past Due Amt operator">
+                            <option value=">=">&ge;</option>
+                            <option value="<=">&le;</option>
+                            <option value="=">=</option>
+                            <option value=">">&gt;</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <input type="number" step="any" id="cmPastDueVal" class="cm-amt-input" placeholder="Enter amount..." />
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="criticalDueAmount">
+                    <summary>Critical Due Amt <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-amt-row">
+                        <select id="cmCriticalDueOp" class="cm-amt-op" aria-label="Critical Due Amt operator">
+                            <option value=">=">&ge;</option>
+                            <option value="<=">&le;</option>
+                            <option value="=">=</option>
+                            <option value=">">&gt;</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <input type="number" step="any" id="cmCriticalDueVal" class="cm-amt-input" placeholder="Enter amount..." />
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="creditLimitLcy">
+                    <summary>Credit Limit (LCY) <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-amt-row">
+                        <select id="cmCreditLimitOp" class="cm-amt-op" aria-label="Credit Limit LCY operator">
+                            <option value=">=">&ge;</option>
+                            <option value="<=">&le;</option>
+                            <option value="=">=</option>
+                            <option value=">">&gt;</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <input type="number" step="any" id="cmCreditLimitVal" class="cm-amt-input" placeholder="Enter amount..." />
+                    </div>
+                </details>
+
+                <details class="cm-filter-section" data-filter-section="balanceLcy">
+                    <summary>Balance (LCY) <i class="bi bi-chevron-up"></i></summary>
+                    <div class="cm-amt-row">
+                        <select id="cmBalanceLcyOp" class="cm-amt-op" aria-label="Balance LCY operator">
+                            <option value=">=">&ge;</option>
+                            <option value="<=">&le;</option>
+                            <option value="=">=</option>
+                            <option value=">">&gt;</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <input type="number" step="any" id="cmBalanceLcyVal" class="cm-amt-input" placeholder="Enter amount..." />
                     </div>
                 </details>
             </div>
@@ -2297,13 +2598,24 @@
             <h2 class="cm-visually-hidden" id="cmCurrentTitle">All Customers</h2>
             <span id="cmViewCaption" class="cm-caption visually-hidden">Manage customer status, business, enquiries, and account activity.</span>
             <div id="cmDataError" class="cm-notice cm-hidden" role="alert"></div>
+
+            <div id="cmSelectionBar" class="cm-selection-bar cm-hidden" aria-live="polite">
+                <span id="cmSelectionText">0 records selected.</span>
+                <div class="cm-selection-actions">
+                    <button type="button" class="cm-selection-link" id="cmSelectAllRecordsBtn">Select all matching records</button>
+                    <button type="button" class="cm-selection-link" id="cmClearSelectionBtn">Clear selection</button>
+                </div>
+            </div>
             <div class="cm-table-scroller" id="cmTableScroll">
                 <table id="cmTable" class="table" aria-label="Customer accounts"></table>
             </div>
             <div class="cm-card-list" id="cmCardList" aria-live="polite"></div>
             <div id="cmEmptyState" class="cm-empty cm-hidden">No accounts match this view and your filters.</div>
             <div class="cm-footer">
-                <span id="cmShowing" aria-live="polite">Loading accounts...</span>
+                <div class="d-flex align-items-center gap-2 flex-grow-1">
+                    <span id="cmShowing" aria-live="polite">Loading accounts...</span>
+                    <button type="button" class="cm-selection-link" id="cmFooterSelectAllBtn">Select All</button>
+                </div>
                 <div class="cm-pagination" id="cmPagination" aria-label="Accounts pagination"></div>
                 <label class="d-flex align-items-center gap-2 m-0">Show: <select id="cmPageSize" class="form-select form-select-sm" style="width:65px; border-color:var(--cm-line); font-size:11.5px;"><option value="100" selected>100</option><option value="200">200</option><option value="300">300</option><option value="400">400</option><option value="500">500</option></select></label>
             </div>
@@ -2349,6 +2661,30 @@
     </div>
 </div>
 
+<!-- ⬇️ PASTE YOUR #cmSaveFilterModal HERE ⬇️ -->
+<div class="modal fade" id="cmSaveFilterModal" tabindex="-1" aria-labelledby="cmSaveFilterTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="border:0;border-radius:15px;overflow:hidden">
+            <div class="modal-header" style="background:#f5f8ff;padding:12px 16px;">
+                <h2 class="modal-title fs-6 fw-bold" id="cmSaveFilterTitle">
+                    <i class="bi bi-bookmark-fill text-primary me-1"></i> Save Filter
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="cmSaveFilterForm">
+                <div class="modal-body" style="padding:14px 16px;">
+                    <label for="cmSaveFilterName" class="form-label small fw-bold mb-1">Filter Name</label>
+                    <input type="text" id="cmSaveFilterName" class="form-control form-control-sm" maxlength="60" placeholder="e.g. High Credit Limit" required autocomplete="off" />
+                </div>
+                <div class="modal-footer" style="padding:10px 16px;">
+                    <button type="button" class="cm-btn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="cm-btn cm-btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
@@ -2362,103 +2698,131 @@
                 edit: '@Url.Action("Create", "Account")',
                 accountCreate: '@Url.Action("Create", "Account")',
                 salesCall: '@Url.Action("Create", "SalesCall")',
+                salesCallIndex: '@Url.Action("Index", "SalesCall")',
                 enquiry: '@Url.Action("Create", "Lead")',
-                issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
+                enquiryIndex: '@Url.Action("Index", "Lead")',
                 order: '@Url.Action("Create", "OrderManagement")',
-                // NEW SERVER ENDPOINTS: implement as described in Account_Index_Integration_Guide.md
-              remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Customer" })',
-               remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Customer" })',
-               issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Customer" })',
-               issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Customer" })'
+                orderIndex: '@Url.Action("Index", "OrderManagement")',
+                issueSolution: '@Url.Action("SaveIssueSolution", "RaiseIssue")',
+                remarksGet: '@Url.Action("GetModuleRemarks", "Remark", new { moduleName = "Customer" })',
+                remarkAdd: '@Url.Action("AddModuleRemark", "Remark", new { moduleName = "Customer" })',
+                issuesGet: '@Url.Action("GetModuleIssues", "RaiseIssue", new { moduleName = "Customer" })',
+                issueAdd: '@Url.Action("AddModuleIssue", "RaiseIssue", new { moduleName = "Customer" })'
             };
             const root = document.getElementById('cmPage');
             const shell = document.getElementById('cmShell');
             const results = document.getElementById('cmResults');
             const antiforgery = document.querySelector('#cmAntiforgery input[name="__RequestVerificationToken"]')?.value || '';
             const numberFmt = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                          const COL_STORAGE_KEY = 'salesone.accountVisibleCols.v1';
+            const COL_STORAGE_KEY = 'salesone.accountVisibleCols.v1';
 
-        // All toggleable columns from the Account model
-        const allModelColumns = [
-            { key: 'accountOwner', title: 'Owner', defaultOn: true },
-            { key: 'accountStatus', title: 'Account Status', defaultOn: true, type: 'accountStatus' },
-            { key: 'source', title: 'Source', defaultOn: true },
-            { key: 'twelveMonthBusiness', title: '12 Month Business', defaultOn: true, type: 'currency' },
-            { key: 'contactName', title: 'Contact Name', defaultOn: true },
+            // All toggleable columns from the Account model
+            const allModelColumns = [
+                { key: 'accountOwner', title: 'Owner', defaultOn: true },
+                { key: 'accountStatus', title: 'Account Status', defaultOn: true, type: 'accountStatus' },
+                { key: 'source', title: 'Source', defaultOn: true },
+                { key: 'twelveMonthBusiness', title: '12 Month Business', defaultOn: true, type: 'currency' },
+                { key: 'contactName', title: 'Contact Name', defaultOn: true },
 
-            // Contact & Core
-            { key: 'companyName', title: 'Company Name' },
-            { key: 'phone', title: 'Phone' },
-            { key: 'mobile', title: 'Mobile' },
-            { key: 'email', title: 'Email' },
-            { key: 'customerRelationship', title: 'Relationship' },
+                // Contact & Core
+                { key: 'companyName', title: 'Company Name' },
+                { key: 'phone', title: 'Phone' },
+                { key: 'mobile', title: 'Mobile' },
+                { key: 'email', title: 'Email' },
+                { key: 'customerRelationship', title: 'Relationship' },
 
-            // Address
-            { key: 'address', title: 'Address 1' },
-            { key: 'address2', title: 'Address 2' },
-            { key: 'city', title: 'City' },
-            { key: 'state', title: 'State' },
-            { key: 'stateCode', title: 'State Code' },
-            { key: 'postcode', title: 'Postcode' },
-            { key: 'country', title: 'Country' },
-            { key: 'area', title: 'Area' },
+                // Address
+                { key: 'address', title: 'Address 1' },
+                { key: 'address2', title: 'Address 2' },
+                { key: 'city', title: 'City' },
+                { key: 'state', title: 'State' },
+                { key: 'stateCode', title: 'State Code' },
+                { key: 'postcode', title: 'Postcode' },
+                { key: 'country', title: 'Country' },
+                { key: 'area', title: 'Area' },
 
-            // BC Financial / Due
-            { key: 'erpCustomerCode', title: 'ERP Code' },
-            { key: 'bcAccountNo', title: 'BC Account No' },
-            { key: 'dueLabel', title: 'Due' },
-            { key: 'notDueAmount', title: 'Not Due Amt', type: 'currency' },
-            { key: 'pastDueAmount', title: 'Past Due Amt', type: 'currency' },
-            { key: 'criticalDueAmount', title: 'Critical Due Amt', type: 'currency' },
-            { key: 'creditLimitLcy', title: 'Credit Limit (LCY)', type: 'currency' },
-            { key: 'balanceLcy', title: 'Balance (LCY)', type: 'currency' },
-            { key: 'balance', title: 'Balance', type: 'currency' },
-            { key: 'paymentTermsCode', title: 'BC Payment Terms' },
-            { key: 'paymentTerm', title: 'Payment Term' },
-            { key: 'locationCode', title: 'Location Code' },
-            { key: 'location', title: 'Location' },
-            { key: 'salespersonCode', title: 'Salesperson Code' },
-            { key: 'erpStatus', title: 'ERP Status' },
+                // BC Financial / Due
+                { key: 'erpCustomerCode', title: 'ERP Code' },
+                { key: 'bcAccountNo', title: 'BC Account No' },
+                { key: 'dueLabel', title: 'Due' },
+                { key: 'notDueAmount', title: 'Not Due Amt', type: 'currency' },
+                { key: 'pastDueAmount', title: 'Past Due Amt', type: 'currency' },
+                { key: 'criticalDueAmount', title: 'Critical Due Amt', type: 'currency' },
+                { key: 'creditLimitLcy', title: 'Credit Limit (LCY)', type: 'currency' },
+                { key: 'balanceLcy', title: 'Balance (LCY)', type: 'currency' },
+                { key: 'balance', title: 'Balance', type: 'currency' },
+                { key: 'paymentTermsCode', title: 'BC Payment Terms' },
+                { key: 'paymentTerm', title: 'Payment Term' },
+                { key: 'locationCode', title: 'Location Code' },
+                { key: 'location', title: 'Location' },
+                { key: 'salespersonCode', title: 'Salesperson Code' },
+                { key: 'erpStatus', title: 'ERP Status' },
 
-            // Tax & Business Profile
-            { key: 'panNo', title: 'PAN No' },
-            { key: 'gstRegistrationNo', title: 'GST Reg No' },
-            { key: 'companyRegNoCIN', title: 'CIN' },
-            { key: 'structure', title: 'Freight Terms' },
-            { key: 'currencyCode', title: 'Currency' },
-            { key: 'customerChannel', title: 'Channel' },
-            { key: 'customerActivity', title: 'Activity' },
-            { key: 'customerGeography', title: 'Geography' },
-            { key: 'customerProductProfile', title: 'Product Profile' },
-            { key: 'customerZone', title: 'Zone' },
-            { key: 'divisionCode', title: 'Division Code' },
-            { key: 'website', title: 'Website' },
-            { key: 'noBranchesOutlets', title: 'Branches/Outlets' },
-            { key: 'yearlyBusinessExpected', title: 'Yearly Business Exp.' },
-            { key: 'yearsInOperation', title: 'Years in Operation' },
-            { key: 'frequencyOfOrder', title: 'Order Frequency' },
-            { key: 'initialOrderValue', title: 'Initial Order Value', type: 'currency' },
-            { key: 'description', title: 'Description' }
-        ];
+                // Tax & Business Profile
+                { key: 'panNo', title: 'PAN No' },
+                { key: 'gstRegistrationNo', title: 'GST Reg No' },
+                { key: 'companyRegNoCIN', title: 'CIN' },
+                { key: 'structure', title: 'Freight Terms' },
+                { key: 'currencyCode', title: 'Currency' },
+                { key: 'customerChannel', title: 'Channel' },
+                { key: 'customerActivity', title: 'Activity' },
+                { key: 'customerGeography', title: 'Geography' },
+                { key: 'customerProductProfile', title: 'Product Profile' },
+                { key: 'customerZone', title: 'Zone' },
+                { key: 'divisionCode', title: 'Division Code' },
+                { key: 'website', title: 'Website' },
+                { key: 'noBranchesOutlets', title: 'Branches/Outlets' },
+                { key: 'yearlyBusinessExpected', title: 'Yearly Business Exp.' },
+                { key: 'yearsInOperation', title: 'Years in Operation' },
+                { key: 'frequencyOfOrder', title: 'Order Frequency' },
+                { key: 'initialOrderValue', title: 'Initial Order Value', type: 'currency' },
+                { key: 'description', title: 'Description' }
+            ];
 
-        function loadVisibleCols() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(COL_STORAGE_KEY) || 'null');
-                if (Array.isArray(saved) && saved.length) return new Set(saved);
-            } catch (_) {}
-            return new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
-        }
+            function loadVisibleCols() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(COL_STORAGE_KEY) || 'null');
+                    if (Array.isArray(saved) && saved.length) return new Set(saved);
+                } catch (_) { }
+                return new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
+            }
 
-        const state = {
-            rows: [], tab: 'All', table: null, selected: new Set(), panelAccountId: null,
-            visibleCols: loadVisibleCols(),
-            filter: {
-                status: [], accountStatus: [], owner: [], source: [], type: [],
-                country: [], state: [], city: [], channel: [], due: [],
-                customerName: '', start: '', end: ''
-            },
-            currentMode: 'auto', busy: false
-        };
+            const AMOUNT_FILTERS = [
+                { key: 'notDueAmount', opId: 'cmNotDueOp', valId: 'cmNotDueVal', fields: ['notDueAmount', 'NotDueAmount'] },
+                { key: 'pastDueAmount', opId: 'cmPastDueOp', valId: 'cmPastDueVal', fields: ['pastDueAmount', 'PastDueAmount'] },
+                { key: 'criticalDueAmount', opId: 'cmCriticalDueOp', valId: 'cmCriticalDueVal', fields: ['criticalDueAmount', 'CriticalDueAmount'] },
+                { key: 'creditLimitLcy', opId: 'cmCreditLimitOp', valId: 'cmCreditLimitVal', fields: ['creditLimitLcy', 'CreditLimitLcy'] },
+                { key: 'balanceLcy', opId: 'cmBalanceLcyOp', valId: 'cmBalanceLcyVal', fields: ['balanceLcy', 'BalanceLcy'] }
+            ];
+
+            function defaultAmounts() {
+                const obj = {};
+                for (const def of AMOUNT_FILTERS) obj[def.key] = { op: '>=', val: '' };
+                return obj;
+            }
+
+            function defaultFilter() {
+                return {
+                    accountStatus: [], type: [], due: [],
+                    customerName: '', statusText: '', ownerText: '',
+                    countryText: '', stateText: '', cityText: '',
+                    start: '', end: '', onDate: '',
+                    amounts: defaultAmounts()
+                };
+            }
+
+            const state = {
+                rows: [],
+                tab: 'All',
+                table: null,
+                selected: new Set(),
+                panelAccountId: null,
+                visibleCols: loadVisibleCols(),
+                filter: defaultFilter(),
+                activeSavedId: null,
+                currentMode: 'auto',
+                busy: false
+            };
             const $table = $('#cmTable');
             let searchTimer;
             let toastTimer;
@@ -2471,110 +2835,110 @@
             function amount(v) { const n = Number(String(v ?? 0).replace(/[,₹]/g, '')); return Number.isFinite(n) ? n : 0; }
             function count(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; }
             function truthy(v) { return v === true || v === 1 || ['1', 'true', 'yes'].includes(s(v).toLowerCase()); }
-                    function canonStatus(v) {
-            const raw = s(v).trim();
-            return raw !== '' ? raw : '—';
-        }
-         function canonAccountStatus(v) {
-    const raw = s(v).trim();
-    const val = raw.toLowerCase();
-    if (val === 'open') return 'Open';
-    if (val === 'approved') return 'Approved';
-    if (val === 'pending approval' || val === 'pending approved' || val === 'pending') return 'Pending Approval';
-    if (val === 'pending agreement') return 'Pending Agreement';
-    if (val === 'potential') return 'Potential';
-    return raw || 'Potential';
-}
+            function canonStatus(v) {
+                const raw = s(v).trim();
+                return raw !== '' ? raw : '—';
+            }
+            function canonAccountStatus(v) {
+                const raw = s(v).trim();
+                const val = raw.toLowerCase();
+                if (val === 'open') return 'Open';
+                if (val === 'approved') return 'Approved';
+                if (val === 'pending approval' || val === 'pending approved' || val === 'pending') return 'Pending Approval';
+                if (val === 'pending agreement') return 'Pending Agreement';
+                if (val === 'potential') return 'Potential';
+                return raw || 'Potential';
+            }
             function toDate(v) { if (!v) return null; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !v.endsWith('Z') && !/[+-]\d\d:\d\d$/.test(v)) { v += 'Z'; } const d = new Date(v); return Number.isFinite(d.getTime()) ? d : null; }
             function dateLabel(v) { const d = toDate(v); return d ? new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d) : '—'; }
             function toDateYmd(v) { const d = toDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
             function urlWithId(url, id, parameter = 'accountId') { const joiner = url.includes('?') ? '&' : '?'; return url + joiner + encodeURIComponent(parameter) + '=' + encodeURIComponent(s(id)); }
             function editUrl(row) { return E.edit.replace(/\/$/, '') + '/' + encodeURIComponent(row.accountId); }
-           function normalizeRow(raw) {
-    const accountId = first(raw, ['accountId', 'AccountId', 'id', 'Id']);
-    const source = txt(raw, ['source', 'Source', 'leadSource', 'LeadSource', 'accountSource', 'AccountSource', 'customerSource', 'CustomerSource']);
-           const status = canonStatus(first(raw, ['status', 'Status'], ''));
-    const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Potential');
-    const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
+            function normalizeRow(raw) {
+                const accountId = first(raw, ['accountId', 'AccountId', 'id', 'Id']);
+                const source = txt(raw, ['source', 'Source', 'leadSource', 'LeadSource', 'accountSource', 'AccountSource', 'customerSource', 'CustomerSource']);
+                const status = canonStatus(first(raw, ['status', 'Status'], ''));
+                const accountStatusRaw = txt(raw, ['accountStatus', 'AccountStatus'], 'Potential');
+                const activationRaw = txt(raw, ['activationStatus', 'ActivationStatus']);
 
-    const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
-        || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
-        || ['open', 'pending approval', 'pending approved'].includes(accountStatusRaw.toLowerCase())
-        || ['submitted', 'sent', 'open', 'pending approval'].includes(activationRaw.toLowerCase());
+                const sent = truthy(first(raw, ['activationRequested', 'ActivationRequested', 'sentForActivation', 'SentForActivation', 'isSentForActivation', 'IsSentForActivation'], false))
+                    || Boolean(first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']))
+                    || ['open', 'pending approval', 'pending approved'].includes(accountStatusRaw.toLowerCase())
+                    || ['submitted', 'sent', 'open', 'pending approval'].includes(activationRaw.toLowerCase());
 
-    // When sent to BC, Account Status becomes Open
-    let accountStatus = canonAccountStatus(accountStatusRaw);
-    if (sent && accountStatus === 'Potential') {
-        accountStatus = 'Open';
-    }
+                // When sent to BC, Account Status becomes Open
+                let accountStatus = canonAccountStatus(accountStatusRaw);
+                if (sent && accountStatus === 'Potential') {
+                    accountStatus = 'Open';
+                }
 
-    const extendedKeys = ['address', 'addressLine1', 'address1', 'address2', 'city', 'state', 'pinCode', 'postalCode', 'gstNumber', 'gstNo', 'panNumber', 'creditLimit', 'paymentTerms', 'businessType', 'companyType', 'country', 'website', 'taxRegistrationNumber'];
-    const extended = extendedKeys.some(key => raw[key] !== undefined && raw[key] !== null && s(raw[key]).trim() !== '' && s(raw[key]).trim() !== '0');
-    const hasDetails = truthy(first(raw, ['hasExtendedDetails', 'HasExtendedDetails'], false)) || extended;
-    const readiness = hasDetails || activationRaw.toLowerCase() === 'draft' ? 'Draft' : 'Pending';
+                const extendedKeys = ['address', 'addressLine1', 'address1', 'address2', 'city', 'state', 'pinCode', 'postalCode', 'gstNumber', 'gstNo', 'panNumber', 'creditLimit', 'paymentTerms', 'businessType', 'companyType', 'country', 'website', 'taxRegistrationNumber'];
+                const extended = extendedKeys.some(key => raw[key] !== undefined && raw[key] !== null && s(raw[key]).trim() !== '' && s(raw[key]).trim() !== '0');
+                const hasDetails = truthy(first(raw, ['hasExtendedDetails', 'HasExtendedDetails'], false)) || extended;
+                const readiness = hasDetails || activationRaw.toLowerCase() === 'draft' ? 'Draft' : 'Pending';
 
-           return {
-            ...raw,
-            accountId,
-            accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'),
-            status,
-            accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'),
-            accountStatus,
-            accountStatusRaw,
-            source: source || '—',
-            twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
-            contactName: txt(raw, ['contactName', 'ContactName'], '—'),
-            phone: txt(raw, ['phone', 'Phone'], '—'),
-            mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
-            email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
-            customerType: txt(raw, ['customerType', 'CustomerType']),
-            createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
-            updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
-            activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
-            sent, readiness,
-            remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
-            issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
-            salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
-            enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
-            orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0)),
-            dueLabel: raw.due === true ? 'Yes' : (raw.due === false ? 'No' : '—')
-        };
-}
-
-            function isNewOrPotential(r) {
-    return r.status === 'New' || r.status === 'Potential' || r.accountStatus === 'Potential';
-}
-    function isPendingApproval(r) {
-    return r.accountStatus !== 'Approved' && r.accountStatus !== 'Potential';
-}
-
-function viewRows() {
-    // Send for Activation: only records whose Account Status is Potential
-    if (state.tab === 'Activation') return state.rows.filter(r => r.accountStatus === 'Potential' && !r.sent);
-    // Pending Approval: all Account Statuses other than Approved and Potential
-    if (state.tab === 'Approval') return state.rows.filter(isPendingApproval);
-    return state.rows;
-}
-                 function pills(name, type) {
-            let key = 'closed';
-
-            if (type === 'status') {
-                const lower = s(name).toLowerCase();
-                if (lower.includes('in-active') || lower.includes('inactive')) key = 'inactive';
-                else if (lower.includes('active')) key = 'active';
-                else if (lower.includes('closed')) key = 'closed';
-                else if (lower.includes('dormant')) key = 'dormant';
-                else if (lower.includes('potential')) key = 'potential';
-                else if (lower.includes('new')) key = 'new';
-                else key = 'closed'; // neutral badge for values like "0" or "—"
-            } else if (type === 'account') {
-                key = ({ 'Potential': 'potential', 'Open': 'open', 'Pending Approval': 'pending', 'Pending Agreement': 'pending-agreement', 'Approved': 'approved' }[name] || 'potential');
-            } else {
-                key = name === 'Draft' ? 'draft' : 'pending';
+                return {
+                    ...raw,
+                    accountId,
+                    accountName: txt(raw, ['accountName', 'AccountName', 'customerName', 'CustomerName'], 'Untitled Account'),
+                    status,
+                    accountOwner: txt(raw, ['accountOwner', 'AccountOwner', 'owner', 'Owner'], '—'),
+                    accountStatus,
+                    accountStatusRaw,
+                    source: source || '—',
+                    twelveMonthBusiness: amount(first(raw, ['twelveMonthBusiness', 'TwelveMonthBusiness'], 0)),
+                    contactName: txt(raw, ['contactName', 'ContactName'], '—'),
+                    phone: txt(raw, ['phone', 'Phone'], '—'),
+                    mobile: txt(raw, ['mobile', 'Mobile', 'phone', 'Phone', 'phoneNumber', 'PhoneNumber', 'mobileNumber', 'MobileNumber'], '—'),
+                    email: txt(raw, ['email', 'Email', 'emailAddress', 'EmailAddress'], '—'),
+                    customerType: txt(raw, ['customerType', 'CustomerType']),
+                    createdAt: first(raw, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']),
+                    updatedAt: first(raw, ['updatedAtUtc', 'UpdatedAtUtc', 'lastUpdatedUtc', 'LastUpdatedUtc', 'modifiedAt', 'ModifiedAt', 'modifiedOn', 'ModifiedOn']),
+                    activationSentAt: first(raw, ['activationSentAtUtc', 'ActivationSentAtUtc', 'approvalSubmittedAtUtc', 'ApprovalSubmittedAtUtc']),
+                    sent, readiness,
+                    remarkCount: count(first(raw, ['remarkCount', 'RemarkCount'], 0)),
+                    issueCount: count(first(raw, ['pendingIssueCount', 'PendingIssueCount', 'issueCount', 'IssueCount'], 0)),
+                    salesCallCount: count(first(raw, ['salesCallCount', 'SalesCallCount'], 0)),
+                    enquiryCount: count(first(raw, ['enquiryCount', 'EnquiryCount'], 0)),
+                    orderCount: count(first(raw, ['orderCount', 'OrderCount'], 0)),
+                    dueLabel: raw.due === true ? 'Yes' : (raw.due === false ? 'No' : '—')
+                };
             }
 
-            return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
-        }
+            function isNewOrPotential(r) {
+                return r.status === 'New' || r.status === 'Potential' || r.accountStatus === 'Potential';
+            }
+            function isPendingApproval(r) {
+                return r.accountStatus !== 'Approved' && r.accountStatus !== 'Potential';
+            }
+
+            function viewRows() {
+                // Send for Activation: only records whose Account Status is Potential
+                if (state.tab === 'Activation') return state.rows.filter(r => r.accountStatus === 'Potential' && !r.sent);
+                // Pending Approval: all Account Statuses other than Approved and Potential
+                if (state.tab === 'Approval') return state.rows.filter(isPendingApproval);
+                return state.rows;
+            }
+            function pills(name, type) {
+                let key = 'closed';
+
+                if (type === 'status') {
+                    const lower = s(name).toLowerCase();
+                    if (lower.includes('in-active') || lower.includes('inactive')) key = 'inactive';
+                    else if (lower.includes('active')) key = 'active';
+                    else if (lower.includes('closed')) key = 'closed';
+                    else if (lower.includes('dormant')) key = 'dormant';
+                    else if (lower.includes('potential')) key = 'potential';
+                    else if (lower.includes('new')) key = 'new';
+                    else key = 'closed'; // neutral badge for values like "0" or "—"
+                } else if (type === 'account') {
+                    key = ({ 'Potential': 'potential', 'Open': 'open', 'Pending Approval': 'pending', 'Pending Agreement': 'pending-agreement', 'Approved': 'approved' }[name] || 'potential');
+                } else {
+                    key = name === 'Draft' ? 'draft' : 'pending';
+                }
+
+                return `<span class="cm-pill cm-pill-${key}">${esc(name)}</span>`;
+            }
 
             function statusDisplay(r) {
                 // Removed the <i class="bi bi-bookmark-fill..."> entirely
@@ -2582,43 +2946,41 @@ function viewRows() {
             } function nameDisplay(r) { return `<a class="cm-name" href="${attr(editUrl(r))}" title="Edit ${attr(r.accountName)}">${esc(r.accountName)}</a>`; }
             function emptyVal(v) { return s(v).trim() === '' || s(v) === '—' ? '<span class="cm-ellipsis">—</span>' : esc(v); }
             function currency(v) { return `₹${numberFmt.format(amount(v))}`; }
-            function action(kind, label, icon, n, id) {
-                return `<button class="cm-action" type="button" title="${attr(label)}" aria-label="${attr(label)} (${n})" data-cm-action="${kind}" data-id="${attr(id)}"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span></button>`;
+            function action(kind, label, icon, n, id, icoClass = 'cm-ico-profile') {
+                return `<button class="cm-action" type="button" title="${attr(label)}" aria-label="${attr(label)} (${n})" data-cm-action="${kind}" data-id="${attr(id)}"><span class="cm-act-ico ${icoClass}"><i class="bi bi-${icon}"></i></span><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span></button>`;
             }
-            function actionLink(label, icon, n, id, url, kind = 'link') {
-                return `<a class="cm-action" href="${attr(urlWithId(url, id))}" title="${attr(label)}" aria-label="${attr(label)} (${n})"><i class="bi bi-${icon}"></i><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span></a>`;
+            function actionLink(label, icon, n, id, url, icoClass = 'cm-ico-profile') {
+                return `<a class="cm-action" href="${attr(urlWithId(url, id))}" title="${attr(label)}" aria-label="${attr(label)} (${n})"><span class="cm-act-ico ${icoClass}"><i class="bi bi-${icon}"></i></span><span class="cm-action-label">${esc(label)}</span><span class="cm-action-count">${count(n)}</span></a>`;
             }
-           function sendLink(r) { 
-                // 🚀 Changed to route to Edit page with ?mode=activation
-                return `<a class="cm-action cm-action-send cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="Send ${attr(r.accountName)} for activation"><i class="bi bi-send-fill"></i><span class="cm-action-label">Send for Activation</span></a>`; 
+
+            function sendLink(r) {
+                return `<a class="cm-action cm-action-send cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="Send ${attr(r.accountName)} for activation"><span class="cm-act-ico cm-ico-activate"><i class="bi bi-send-fill"></i></span><span class="cm-action-label">Send for Activation</span></a>`;
             }
-            
-            function viewRequestLink(r) { 
-                // 🚀 Changed to route to Edit page with ?mode=activation
-                return `<a class="cm-action cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="View submitted request"><i class="bi bi-eye"></i><span class="cm-action-label">View Request</span></a>`; 
+            function viewRequestLink(r) {
+                return `<a class="cm-action cm-action-activate" href="${attr(editUrl(r))}?mode=activation" title="View submitted request"><span class="cm-act-ico cm-ico-activate"><i class="bi bi-eye-fill"></i></span><span class="cm-action-label">View Request</span></a>`;
             }
             // Keeps the table compact and matches the ellipsis-only Actions column in the design.
             function actions(r) {
                 return `<button type="button" class="cm-more" data-menu-id="${attr(r.accountId)}"
-                                  aria-label="Actions for ${attr(r.accountName)}" aria-haspopup="menu"
-                                  aria-controls="cmActionPopover" aria-expanded="false" title="Account actions">
-                                  <i class="bi bi-three-dots" aria-hidden="true"></i></button>`;
+                                          aria-label="Actions for ${attr(r.accountName)}" aria-haspopup="menu"
+                                          aria-controls="cmActionPopover" aria-expanded="false" title="Account actions">
+                                          <i class="bi bi-three-dots" aria-hidden="true"></i></button>`;
             }
             function menuContents(r) {
-                // Activation and approval views deliberately have only their view-specific action.
                 if (state.tab === 'Activation') return `<div class="cm-menu-heading">${esc(r.accountName)}</div>${sendLink(r)}`;
                 if (state.tab === 'Approval') return `<div class="cm-menu-heading">${esc(r.accountName)}</div>${viewRequestLink(r)}`;
-                
+
+                const showActivation = isNewOrPotential(r) && count(r.orderCount) === 0;
+
                 return `<div class="cm-menu-heading">${esc(r.accountName)}</div>
-                                ${action('remarks', 'Remarks', 'chat-left-text', r.remarkCount, r.accountId)}
-                                ${action('issues', 'Pending Issues', 'exclamation-circle', r.issueCount, r.accountId)}
-                                ${actionLink('Sales Call', 'telephone', r.salesCallCount, r.accountId, E.salesCall)}
-                                ${actionLink('Enquiry', 'clipboard2-check', r.enquiryCount, r.accountId, E.enquiry)}
-                                ${isNewOrPotential(r) ? (r.sent ? viewRequestLink(r) : sendLink(r)) : actionLink('Order', 'bag', r.orderCount, r.accountId, E.order)}
-                                ${r.status === 'Potential' ? (r.sent ? viewRequestLink(r) : sendLink(r)) : actionLink('Order', 'bag', r.orderCount, r.accountId, E.order)}
-                                <a class="cm-action" href="${attr(editUrl(r))}?mode=business" title="Complete Business Profile"><i class="bi bi-briefcase"></i><span class="cm-action-label">Business Profile</span></a>
-                                <div class="cm-menu-divider"></div>
-                                <a class="cm-action" href="${attr(editUrl(r))}"><i class="bi bi-pencil-square"></i><span class="cm-action-label">Edit Customer</span></a>`;
+                            ${action('remarks', 'Remarks', 'chat-left-text-fill', r.remarkCount, r.accountId, 'cm-ico-remarks')}
+                            ${action('issues', 'Raise Issue', 'exclamation-triangle-fill', r.issueCount, r.accountId, 'cm-ico-issue')}
+                            ${smartActionLink('Sales Call', 'telephone-fill', r.salesCallCount, r, E.salesCall, E.salesCallIndex, 'cm-ico-call')}
+                            ${smartActionLink('Enquiry', 'clipboard2-check-fill', r.enquiryCount, r, E.enquiry, E.enquiryIndex, 'cm-ico-enquiry')}
+                            ${showActivation ? (r.sent ? viewRequestLink(r) : sendLink(r)) : smartActionLink('Order', 'bag-check-fill', r.orderCount, r, E.order, E.orderIndex, 'cm-ico-order')}
+                            <a class="cm-action" href="${attr(editUrl(r))}?mode=business" title="Complete Business Profile"><span class="cm-act-ico cm-ico-profile"><i class="bi bi-briefcase-fill"></i></span><span class="cm-action-label">Business Profile</span></a>
+                            <div class="cm-menu-divider"></div>
+                            <a class="cm-action" href="${attr(editUrl(r))}"><span class="cm-act-ico cm-ico-edit"><i class="bi bi-pencil-square"></i></span><span class="cm-action-label">Edit Customer</span></a>`;
             }
             const actionPopover = document.getElementById('cmActionPopover');
             let menuAnchor = null;
@@ -2649,6 +3011,43 @@ function viewRows() {
                 const focusable = actionPopover.querySelector('a,button');
                 if (focusable) focusable.focus({ preventScroll: true });
             }
+
+            // Sync toolbar search box with DataTables search and #cmLocalSearch
+            const toolbarSearch = document.getElementById('cmToolbarSearch');
+            const localSearch = document.getElementById('cmLocalSearch');
+
+            toolbarSearch?.addEventListener('input', e => {
+                clearTimeout(searchTimer);
+                const q = e.target.value;
+                if (localSearch) localSearch.value = q;
+                searchTimer = setTimeout(() => state.table?.search(q).draw(), 180);
+            });
+
+            // Ensure row checkboxes reflect state.selected on draw and select-all toggle
+            function syncRowCheckboxes() {
+                document.querySelectorAll('.cm-row-checkbox').forEach(cb => {
+                    cb.checked = state.selected.has(s(cb.dataset.id));
+                });
+                const ids = tableRowsOnPage().map(r => s(r.accountId));
+                const selectPage = document.getElementById('cmSelectPage');
+                if (selectPage) {
+                    selectPage.checked = ids.length > 0 && ids.every(id => state.selected.has(id));
+                    selectPage.indeterminate = ids.some(id => state.selected.has(id)) && !selectPage.checked;
+                }
+            }
+
+            $table.on('change', '#cmSelectPage', function () {
+                const checked = this.checked;
+                for (const row of tableRowsOnPage()) {
+                    const id = s(row.accountId);
+                    if (checked) state.selected.add(id);
+                    else state.selected.delete(id);
+                }
+                syncRowCheckboxes();
+                renderFooter();
+            });
+
+
             function fieldColumn(title, key, options = {}) {
                 return {
                     title, data: key, defaultContent: '', className: options.className || '', width: options.width,
@@ -2667,64 +3066,78 @@ function viewRows() {
             const sourceCol = () => fieldColumn('Source', 'source');
             const contactCol = () => fieldColumn('Contact Name', 'contactName');
             const actionsCol = () => ({ title: 'Actions', data: null, orderable: false, searchable: false, className: 'cm-col-actions', width: '78px', render: (d, type, r) => type === 'display' ? actions(r) : '' });
-                  function columnsForTab() {
-            const accountStatusCol = () => fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') });
+            function columnsForTab() {
+                const accountStatusCol = () => fieldColumn('Account Status', 'accountStatus', { display: r => pills(r.accountStatus, 'account') });
 
-            if (state.tab === 'Activation') {
-                return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
+                if (state.tab === 'Activation') {
+                    return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), fieldColumn('Phone', 'mobile'), fieldColumn('Email', 'email'), sourceCol(), ownerCol(), fieldColumn('Activation Status', 'readiness', { display: r => pills(r.readiness, 'activation') }), actionsCol()];
+                }
+                if (state.tab === 'Approval') {
+                    return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), actionsCol()];
+                }
+
+                const dynamicCols = allModelColumns
+                    .filter(c => state.visibleCols.has(c.key))
+                    .map(buildDynamicColumn);
+
+                return [checkboxCol(), statusCol(), nameCol(), idCol(), ...dynamicCols, actionsCol()];
             }
-            if (state.tab === 'Approval') {
-                return [checkboxCol(), statusCol(), nameCol(), idCol(), accountStatusCol(), contactCol(), ownerCol(), sourceCol(), fieldColumn('Sent for Approval', 'activationSentAt', { display: r => dateLabel(r.activationSentAt), sortValue: r => s(r.activationSentAt) }), actionsCol()];
+
+            function buildDynamicColumn(def) {
+                if (def.type === 'accountStatus') {
+                    return fieldColumn(def.title, def.key, { width: '130px', display: r => pills(r.accountStatus, 'account') });
+                }
+                if (def.type === 'currency') {
+                    return fieldColumn(def.title, def.key, {
+                        className: 'text-end',
+                        width: '140px',
+                        display: r => (r[def.key] != null && r[def.key] !== '') ? currency(r[def.key]) : '<span class="cm-ellipsis">—</span>'
+                    });
+                }
+                return fieldColumn(def.title, def.key, { width: '140px' });
             }
 
-            const dynamicCols = allModelColumns
-                .filter(c => state.visibleCols.has(c.key))
-                .map(buildDynamicColumn);
+            function matchFilters(row) {
+                const f = state.filter;
+                const norm = v => s(v).trim().replace(/\s+/g, ' ').toLowerCase();
+                const has = (val, query) => {
+                    const q = norm(query);
+                    return !q || norm(val).includes(q);
+                };
 
-            return [checkboxCol(), statusCol(), nameCol(), idCol(), ...dynamicCols, actionsCol()];
-        }
+                if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
+                if (f.due.length && !f.due.includes(row.dueLabel)) return false;
+                if (!has(row.accountName, f.customerName)) return false;
+                if (!has(row.status, f.statusText)) return false;
+                if (!has(row.accountOwner, f.ownerText)) return false;
+                if (!has(row.country, f.countryText)) return false;
+                if (!has(row.state, f.stateText)) return false;
+                if (!has(row.city, f.cityText)) return false;
 
-                function buildDynamicColumn(def) {
-            if (def.type === 'accountStatus') {
-                return fieldColumn(def.title, def.key, { width: '130px', display: r => pills(r.accountStatus, 'account') });
+                if (f.start || f.end || f.onDate) {
+                    const day = toDateYmd(row.createdAt);
+                    if (!day) return false;
+                    if (f.onDate && day !== f.onDate) return false;
+                    if ((f.start && day < f.start) || (f.end && day > f.end)) return false;
+                }
+
+                const amts = f.amounts || {};
+                for (const def of AMOUNT_FILTERS) {
+                    const rule = amts[def.key];
+                    if (!rule || rule.val === '' || rule.val == null) continue;
+                    const target = Number(rule.val);
+                    if (!Number.isFinite(target)) continue;
+
+                    const rowVal = amount(first(row, def.fields, 0));
+                    if (rule.op === '>=' && !(rowVal >= target)) return false;
+                    if (rule.op === '<=' && !(rowVal <= target)) return false;
+                    if (rule.op === '>' && !(rowVal > target)) return false;
+                    if (rule.op === '<' && !(rowVal < target)) return false;
+                    if (rule.op === '=' && !(rowVal === target)) return false;
+                }
+
+                return true;
             }
-            if (def.type === 'currency') {
-                return fieldColumn(def.title, def.key, {
-                    className: 'text-end',
-                    width: '140px',
-                    display: r => (r[def.key] != null && r[def.key] !== '') ? currency(r[def.key]) : '<span class="cm-ellipsis">—</span>'
-                });
-            }
-            return fieldColumn(def.title, def.key, { width: '140px' });
-        }
-
-
-                 function matchFilters(row) {
-            const f = state.filter;
-            if (f.status.length && !f.status.includes(row.status)) return false;
-            if (f.accountStatus.length && !f.accountStatus.includes(row.accountStatus)) return false;
-            if (f.owner.length && !f.owner.includes(row.accountOwner)) return false;
-            if (f.source.length && !f.source.some(x => x.toLowerCase() === row.source.toLowerCase())) return false;
-
-            if (f.country.length && !f.country.includes(s(row.country))) return false;
-            if (f.state.length && !f.state.includes(s(row.state))) return false;
-            if (f.city.length && !f.city.includes(s(row.city))) return false;
-            if (f.channel.length && !f.channel.includes(s(row.customerChannel))) return false;
-            if (f.due.length && !f.due.includes(row.dueLabel)) return false;
-
-    // Customer Name search when "Customer" is checked
-    if (f.customerName && !row.accountName.toLowerCase().includes(f.customerName.toLowerCase())) return false;
-
-    // Only filter by customerType if the row actually has a customerType value
-    const nonCustomerTypes = f.type.filter(t => t !== 'Customer');
-    if (nonCustomerTypes.length && !nonCustomerTypes.includes(row.customerType)) return false;
-
-    if (f.start || f.end) {
-        const day = toDateYmd(row.createdAt);
-        if (!day || (f.start && day < f.start) || (f.end && day > f.end)) return false;
-    }
-    return true;
-}
             // Register only one scoped filter; it leaves any other DataTables on the page untouched.
             $.fn.dataTable.ext.search.push(function (settings, search, idx, rowData) {
                 return settings.nTable.id !== 'cmTable' || matchFilters(rowData || state.table?.row(idx).data() || {});
@@ -2732,51 +3145,51 @@ function viewRows() {
             function tableRowsOnPage() { return state.table ? state.table.rows({ page: 'current', search: 'applied', order: 'applied' }).data().toArray() : []; }
             function card(r) {
                 return `<article class="cm-card" data-account-id="${attr(r.accountId)}">
-                            <div class="cm-card-header-row">
-                                <span class="cm-card-id-text">ID #${esc(r.accountId)}</span>
-                                <div class="cm-card-actions-right">
-                                    <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.accountId)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.accountId)) ? 'checked' : ''}/>
-                                    ${actions(r)}
-                                </div>
-                            </div>
-                            <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3>
-                            <div class="cm-card-status-row">
-                                ${pills(r.status, 'status')}
-                            </div>
-                            <div class="cm-mobile-grid">
-                                <div class="cm-mobile-cell border-right border-bottom">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-layers"></i> Account Status</div>
-                                        <div class="cm-mobile-cell-value">${pills(r.accountStatus, 'account')}</div>
+                                    <div class="cm-card-header-row">
+                                        <span class="cm-card-id-text">ID #${esc(r.accountId)}</span>
+                                        <div class="cm-card-actions-right">
+                                            <input class="cm-row-checkbox" type="checkbox" data-id="${attr(r.accountId)}" aria-label="Select ${attr(r.accountName)}" ${state.selected.has(s(r.accountId)) ? 'checked' : ''}/>
+                                            ${actions(r)}
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-bottom ps-2">
-                                    <div class="cm-mobile-cell-stacked">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Owner</div>
-                                        <div class="cm-mobile-cell-value">${esc(r.accountOwner)}</div>
+                                    <h3 class="cm-card-title"><a href="${attr(editUrl(r))}">${esc(r.accountName)}</a></h3>
+                                    <div class="cm-card-status-row">
+                                        ${pills(r.status, 'status')}
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-right border-bottom pt-2">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-diagram-3"></i> Source</div>
-                                        <div class="cm-mobile-cell-value">${emptyVal(r.source)}</div>
+                                    <div class="cm-mobile-grid">
+                                        <div class="cm-mobile-cell border-right border-bottom">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-layers"></i> Account Status</div>
+                                                <div class="cm-mobile-cell-value">${pills(r.accountStatus, 'account')}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-bottom ps-2">
+                                            <div class="cm-mobile-cell-stacked">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-person"></i> Owner</div>
+                                                <div class="cm-mobile-cell-value">${esc(r.accountOwner)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-right border-bottom pt-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-diagram-3"></i> Source</div>
+                                                <div class="cm-mobile-cell-value">${emptyVal(r.source)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-bottom pt-2 ps-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-calendar4-week"></i> 12 Month Business</div>
+                                                <div class="cm-mobile-cell-value">${currency(r.twelveMonthBusiness)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell border-right pt-2">
+                                            <div class="cm-mobile-cell-flex">
+                                                <div class="cm-mobile-cell-title"><i class="bi bi-person-badge"></i> Contact Name</div>
+                                                <div class="cm-mobile-cell-value">${emptyVal(r.contactName)}</div>
+                                            </div>
+                                        </div>
+                                        <div class="cm-mobile-cell pt-2 ps-2"></div>
                                     </div>
-                                </div>
-                                <div class="cm-mobile-cell border-bottom pt-2 ps-2">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-calendar4-week"></i> 12 Month Business</div>
-                                        <div class="cm-mobile-cell-value">${currency(r.twelveMonthBusiness)}</div>
-                                    </div>
-                                </div>
-                                <div class="cm-mobile-cell border-right pt-2">
-                                    <div class="cm-mobile-cell-flex">
-                                        <div class="cm-mobile-cell-title"><i class="bi bi-person-badge"></i> Contact Name</div>
-                                        <div class="cm-mobile-cell-value">${emptyVal(r.contactName)}</div>
-                                    </div>
-                                </div>
-                                <div class="cm-mobile-cell pt-2 ps-2"></div>
-                            </div>
-                        </article>`;
+                                </article>`;
             }
             function renderCards() { const items = tableRowsOnPage(); document.getElementById('cmCardList').innerHTML = items.map(card).join(''); }
             function renderFooter() {
@@ -2796,62 +3209,112 @@ function viewRows() {
                 renderCards();
                 updateSelectionUI();
             }
+
+            function allFilteredRows() {
+                return state.table ? state.table.rows({ search: 'applied', order: 'applied' }).data().toArray() : [];
+            }
             function updateSelectionUI() {
                 const quantity = state.selected.size;
-                const button = document.getElementById('cmDeleteSelected');
+                const allFiltered = allFilteredRows();
+                const totalFiltered = allFiltered.length;
+                const allSelected = totalFiltered > 0 && allFiltered.every(r => state.selected.has(s(r.accountId)));
+
+                const deleteBtn = document.getElementById('cmDeleteSelected');
                 document.getElementById('cmSelectedCount').textContent = quantity;
-                button.classList.toggle('cm-hidden', quantity === 0);
+                deleteBtn.classList.toggle('cm-hidden', quantity === 0);
+
+                const bar = document.getElementById('cmSelectionBar');
+                const text = document.getElementById('cmSelectionText');
+                const selectAllBtn = document.getElementById('cmSelectAllRecordsBtn');
+                const footerSelectAllBtn = document.getElementById('cmFooterSelectAllBtn');
+
+                if (bar && text && selectAllBtn) {
+                    bar.classList.toggle('cm-hidden', quantity === 0);
+                    text.textContent = allSelected
+                        ? `All ${quantity} matching record${quantity === 1 ? '' : 's'} selected.`
+                        : `${quantity} of ${totalFiltered} matching record${totalFiltered === 1 ? '' : 's'} selected.`;
+                    selectAllBtn.classList.toggle('cm-hidden', allSelected || totalFiltered <= quantity);
+                    selectAllBtn.textContent = `Select all ${totalFiltered} records`;
+                }
+
+                if (footerSelectAllBtn) {
+                    footerSelectAllBtn.classList.toggle('cm-hidden', totalFiltered === 0);
+                    footerSelectAllBtn.textContent = allSelected ? 'Unselect All' : `Select All (${totalFiltered})`;
+                }
             }
-           function renderTable() {
+
+            function selectAllMatchingRecords() {
+                for (const row of allFilteredRows()) {
+                    state.selected.add(s(row.accountId));
+                }
+                syncRowCheckboxes();
+                renderFooter();
+            }
+
+            function clearAllSelections() {
+                state.selected.clear();
+                syncRowCheckboxes();
+                renderFooter();
+            }
+
+            document.getElementById('cmSelectAllRecordsBtn')?.addEventListener('click', selectAllMatchingRecords);
+            document.getElementById('cmClearSelectionBtn')?.addEventListener('click', clearAllSelections);
+            document.getElementById('cmFooterSelectAllBtn')?.addEventListener('click', () => {
+                const allFiltered = allFilteredRows();
+                const allSelected = allFiltered.length > 0 && allFiltered.every(r => state.selected.has(s(r.accountId)));
+                if (allSelected) clearAllSelections();
+                else selectAllMatchingRecords();
+            });
+            function renderTable() {
                 closeActionPopover();
                 if (state.table) { state.table.destroy(); state.table = null; }
                 $table.empty();
                 const cols = columnsForTab();
                 const selectedSearch = document.getElementById('cmLocalSearch').value;
-                
-                state.table = $table.DataTable({ 
-                    data: viewRows(), 
-                    columns: cols, 
-                    autoWidth: false, 
-                    ordering: true, 
-                    
+               
+                state.table = $table.DataTable({
+                    data: viewRows(),
+                    columns: cols,
+                    autoWidth: false,
+                    ordering: true,
+                   
                     // 🚀 FIX: Changed from 'asc' to 'desc' so newest IDs appear at the top
-                    order: [[3, 'desc']], 
-                    
-                    pageLength: Number(document.getElementById('cmPageSize').value) || 100, 
-                    paging: true, 
-                    searching: true, 
-                    info: false, 
-                    lengthChange: false, 
-                    dom: 't', 
-                    deferRender: true, 
-                    language: { 
-                        emptyTable: 'No accounts to display', 
-                        zeroRecords: 'No accounts match your search' 
-                    }, 
-                    drawCallback: renderFooter, 
-                    initComplete: function () { renderFooter(); } 
-                }); 
-                
+                    order: [[3, 'desc']],
+                   
+                    pageLength: Number(document.getElementById('cmPageSize').value) || 100,
+                    paging: true,
+                    searching: true,
+                    info: false,
+                    lengthChange: false,
+                    dom: 't',
+                    deferRender: true,
+                    language: {
+                        emptyTable: 'No accounts to display',
+                        zeroRecords: 'No accounts match your search'
+                    },
+                    drawCallback: renderFooter,
+                    initComplete: function () { renderFooter(); }
+                });
+               
                 if (selectedSearch) state.table.search(selectedSearch).draw();
                 renderFooter();
                 updateCounts();
             }
-         function updateCounts() {
-    const r = state.rows;
-    const values = {
-        All: r.length,
-        Activation: r.filter(x => x.accountStatus === 'Potential' && !x.sent).length,
-        Approval: r.filter(isPendingApproval).length
-    };
-    for (const k in values) document.getElementById('cmCount' + k).textContent = values[k];
-}
+            function updateCounts() {
+                const r = state.rows;
+                const values = {
+                    All: r.length,
+                    Activation: r.filter(x => x.accountStatus === 'Potential' && !x.sent).length,
+                    Approval: r.filter(isPendingApproval).length
+                };
+                for (const k in values) document.getElementById('cmCount' + k).textContent = values[k];
+            }
             function changeTab(tab) {
                 if (!['All', 'Activation', 'Approval'].includes(tab)) return;
                 closeActionPopover();
                 state.tab = tab; state.selected.clear();
                 document.querySelectorAll('.cm-tab').forEach(btn => { const active = btn.dataset.tab === tab; btn.classList.toggle('active', active); btn.setAttribute('aria-selected', s(active)); });
-                
+               
                 // Matches "All Accounts"
                 const title = tab === 'All' ? 'All Accounts' : tab === 'Activation' ? 'Send for Activation' : 'Pending Approval';
                 document.getElementById('cmCurrentTitle').textContent = title;
@@ -2881,153 +3344,229 @@ function viewRows() {
                     notify('Account list could not be refreshed.', true);
                 } finally { state.busy = false; refresh.disabled = false; }
             }
-                   function populateDynamicFilters() {
-                   const groups = [
-            ['cmStatusOptions', 'cmStatus', 'status'],
-            ['cmOwnerOptions', 'cmOwner', 'accountOwner'],
-            ['cmSourceOptions', 'cmSource', 'source'],
-            ['cmCountryOptions', 'cmCountry', 'country'],
-            ['cmStateOptions', 'cmState', 'state'],
-            ['cmCityOptions', 'cmCity', 'city'],
-            ['cmChannelOptions', 'cmChannel', 'customerChannel']
-        ];
-            for (const [container, name, field] of groups) {
-                const options = [...new Set(state.rows.map(r => r[field]).filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
-                const html = options.length
-                    ? options.map(v => `<label class="cm-choice"><input type="checkbox" name="${name}" value="${attr(v)}" />${esc(v)}</label>`).join('')
-                    : '<span class="cm-ellipsis" style="font-size:11px">No values available</span>';
-                document.getElementById(container).innerHTML = html;
+            function populateDynamicFilters() {
+                fillDatalist('cmCustomerNameList', state.rows.map(r => r.accountName));
+                fillDatalist('cmStatusList', state.rows.map(r => r.status));
+                fillDatalist('cmOwnerList', state.rows.map(r => r.accountOwner));
+                fillDatalist('cmCountryList', state.rows.map(r => r.country));
+                fillDatalist('cmStateList', state.rows.map(r => r.state));
+                fillDatalist('cmCityList', state.rows.map(r => r.city));
+                reflectFilters();
             }
-            reflectFilters();
-        }
 
-                        function renderColumnPicker() {
-            const list = document.getElementById('cmColumnsList');
-            if (!list) return;
-            list.innerHTML = allModelColumns.map(c => `
-                <label class="cm-choice">
-                    <input type="checkbox" class="cm-col-toggle" value="${attr(c.key)}" ${state.visibleCols.has(c.key) ? 'checked' : ''} />
-                    ${esc(c.title)}
-                </label>`).join('');
-        }
 
-                function saveVisibleCols() {
-            try { localStorage.setItem(COL_STORAGE_KEY, JSON.stringify([...state.visibleCols])); } catch (_) { }
-        }
+           
+            function renderColumnPicker() {
+                const list = document.getElementById('cmColumnsList');
+                if (!list) return;
+                list.innerHTML = allModelColumns.map(c => `
+                        <label class="cm-choice">
+                            <input type="checkbox" class="cm-col-toggle" value="${attr(c.key)}" ${state.visibleCols.has(c.key) ? 'checked' : ''} />
+                            ${esc(c.title)}
+                        </label>`).join('');
+            }
 
-               document.getElementById('cmColumnsList')?.addEventListener('change', e => {
-            const cb = e.target.closest('.cm-col-toggle');
-            if (!cb) return;
-            if (cb.checked) state.visibleCols.add(cb.value);
-            else state.visibleCols.delete(cb.value);
-            saveVisibleCols();
-            renderTable();
-        });
+            function saveVisibleCols() {
+                try { localStorage.setItem(COL_STORAGE_KEY, JSON.stringify([...state.visibleCols])); } catch (_) { }
+            }
 
-                document.getElementById('cmColsSelectAll')?.addEventListener('click', () => {
-            state.visibleCols = new Set(allModelColumns.map(c => c.key));
-            saveVisibleCols();
+            document.getElementById('cmColumnsList')?.addEventListener('change', e => {
+                const cb = e.target.closest('.cm-col-toggle');
+                if (!cb) return;
+                if (cb.checked) state.visibleCols.add(cb.value);
+                else state.visibleCols.delete(cb.value);
+                saveVisibleCols();
+                renderTable();
+            });
+
+            document.getElementById('cmColsSelectAll')?.addEventListener('click', () => {
+                state.visibleCols = new Set(allModelColumns.map(c => c.key));
+                saveVisibleCols();
+                renderColumnPicker();
+                renderTable();
+            });
+
+            document.getElementById('cmColsReset')?.addEventListener('click', () => {
+                state.visibleCols = new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
+                saveVisibleCols();
+                renderColumnPicker();
+                renderTable();
+            });
+
             renderColumnPicker();
-            renderTable();
-        });
-
-                document.getElementById('cmColsReset')?.addEventListener('click', () => {
-            state.visibleCols = new Set(allModelColumns.filter(c => c.defaultOn).map(c => c.key));
-            saveVisibleCols();
-            renderColumnPicker();
-            renderTable();
-        });
-
-               renderColumnPicker();
 
 
-           function updateAvailableFilterFields() {
-    const typeAvailable = state.rows.some(r => !!r.customerType);
-    const datesAvailable = state.rows.some(r => !!r.createdAt);
-    const typeSection = document.getElementById('cmCustomerTypeSection');
-    const dateSection = document.getElementById('cmCreatedDateSection');
+            function updateAvailableFilterFields() {
+                const datesAvailable = state.rows.some(r => !!r.createdAt);
+                const typeSection = document.getElementById('cmCustomerTypeSection');
+                const dateSection = document.getElementById('cmCreatedDateSection');
 
-    // Keep "Customer" checkbox always enabled so customer name search works
-    typeSection.classList.remove('is-disabled');
-    typeSection.querySelectorAll('input[name="cmCustomerType"]').forEach(x => {
-        if (x.value === 'Customer') {
-            x.disabled = false;
-        } else {
-            x.disabled = !typeAvailable;
-            if (!typeAvailable) x.checked = false;
-        }
-    });
+                typeSection.classList.remove('is-disabled');
+                const custCheck = document.getElementById('cmCustomerCheck');
+                if (custCheck) custCheck.disabled = false;
 
-    dateSection.classList.toggle('is-disabled', !datesAvailable);
-    for (const id of ['cmStartDate', 'cmEndDate']) {
-        const input = document.getElementById(id);
-        input.disabled = !datesAvailable;
-        input.classList.toggle('cm-disabled-date', !datesAvailable);
-        if (!datesAvailable) input.value = '';
-    }
+                dateSection.classList.toggle('is-disabled', !datesAvailable);
+                for (const id of ['cmStartDate', 'cmEndDate', 'cmOnDate']) {
+                    const input = document.getElementById(id);
+                    if (!input) continue;
+                    input.disabled = !datesAvailable;
+                    input.classList.toggle('cm-disabled-date', !datesAvailable);
+                    if (!datesAvailable) input.value = '';
+                }
 
-    if (!datesAvailable) { state.filter.start = ''; state.filter.end = ''; }
-    updateFilterCount();
-}
-                  function readFilterUi() {
-            const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
-            const isCustomerChecked = document.getElementById('cmCustomerCheck')?.checked;
-            return {
-                status: get('cmStatus'),
-                accountStatus: get('cmAccountStatus'),
-                owner: get('cmOwner'),
-                source: get('cmSource'),
-                type: get('cmCustomerType'),
-                country: get('cmCountry'),
-                state: get('cmState'),
-                city: get('cmCity'),
-                channel: get('cmChannel'),
-                due: get('cmDue'),
-                customerName: isCustomerChecked ? (document.getElementById('cmCustomerNameFilter')?.value.trim() || '') : '',
-                start: document.getElementById('cmStartDate').value,
-                end: document.getElementById('cmEndDate').value
-            };
-        }
+                if (!datesAvailable) {
+                    state.filter.start = '';
+                    state.filter.end = '';
+                    state.filter.onDate = '';
+                }
+                updateFilterCount();
+            }
+            function readFilterUi() {
+                const get = (name) => [...document.querySelectorAll(`#cmFilterPanel input[name="${name}"]:checked`)].map(i => i.value);
+                const isCustomerChecked = document.getElementById('cmCustomerCheck')?.checked;
 
-function reflectFilters() {
-           const names = {
-            status: 'cmStatus', accountStatus: 'cmAccountStatus', owner: 'cmOwner',
-            source: 'cmSource', type: 'cmCustomerType',
-            country: 'cmCountry', state: 'cmState', city: 'cmCity',
-            channel: 'cmChannel', due: 'cmDue'
-        };
-            for (const [k, name] of Object.entries(names)) {
-            const arr = Array.isArray(state.filter[k]) ? state.filter[k] : [];
-            document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = arr.includes(input.value));
-        }
-    const custInput = document.getElementById('cmCustomerNameFilter');
-    const custCheck = document.getElementById('cmCustomerCheck');
-    if (custInput && custCheck) {
-        custInput.value = state.filter.customerName || '';
-        custInput.classList.toggle('cm-hidden', !custCheck.checked);
-    }
-    document.getElementById('cmStartDate').value = state.filter.start;
-    document.getElementById('cmEndDate').value = state.filter.end;
-    updateFilterCount();
-}
+                const amounts = {};
+                for (const def of AMOUNT_FILTERS) {
+                    amounts[def.key] = {
+                        op: document.getElementById(def.opId)?.value || '>=',
+                        val: document.getElementById(def.valId)?.value.trim() || ''
+                    };
+                }
 
-function updateFilterCount() {
-    const f = state.filter;
-    const total = f.status.length + f.accountStatus.length + f.owner.length + f.source.length + f.type.length
-        + f.country.length + f.state.length + f.city.length + f.channel.length + f.due.length
-        + (f.customerName ? 1 : 0) + (f.start ? 1 : 0) + (f.end ? 1 : 0);
-    document.getElementById('cmFilterCount').textContent = total;
-}
+                return {
+                    accountStatus: get('cmAccountStatus'),
+                    type: get('cmCustomerType'),
+                    due: get('cmDue'),
+                    customerName: isCustomerChecked ? (document.getElementById('cmCustomerNameFilter')?.value.trim() || '') : '',
+                    statusText: document.getElementById('cmStatusFilter')?.value.trim() || '',
+                    ownerText: document.getElementById('cmOwnerFilter')?.value.trim() || '',
+                    countryText: document.getElementById('cmCountryFilter')?.value.trim() || '',
+                    stateText: document.getElementById('cmStateFilter')?.value.trim() || '',
+                    cityText: document.getElementById('cmCityFilter')?.value.trim() || '',
+                    start: document.getElementById('cmStartDate')?.value || '',
+                    end: document.getElementById('cmEndDate')?.value || '',
+                    onDate: document.getElementById('cmOnDate')?.value || '',
+                    amounts
+                };
+            }
 
-function clearFilter() {
-           state.filter = {
-            status: [], accountStatus: [], owner: [], source: [], type: [],
-            country: [], state: [], city: [], channel: [], due: [],
-            customerName: '', start: '', end: ''
-        };
-    reflectFilters();
-    state.table?.draw();
-}
+            function reflectFilters() {
+                const names = {
+                    accountStatus: 'cmAccountStatus',
+                    type: 'cmCustomerType',
+                    due: 'cmDue'
+                };
+                for (const [k, name] of Object.entries(names)) {
+                    const arr = Array.isArray(state.filter[k]) ? state.filter[k] : [];
+                    document.querySelectorAll(`#cmFilterPanel input[name="${name}"]`).forEach(input => input.checked = arr.includes(input.value));
+                }
+
+                const custInput = document.getElementById('cmCustomerNameFilter');
+                const custCheck = document.getElementById('cmCustomerCheck');
+                if (custInput && custCheck) {
+                    if (state.filter.customerName) custCheck.checked = true;
+                    custInput.value = state.filter.customerName || '';
+                    custInput.classList.toggle('cm-hidden', !custCheck.checked);
+                }
+
+                const setVal = (id, val, sectionKey) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val || '';
+                    if (val && sectionKey) {
+                        const sec = document.querySelector(`.cm-filter-section[data-filter-section="${sectionKey}"]`);
+                        if (sec) sec.open = true;
+                    }
+                };
+
+                setVal('cmStatusFilter', state.filter.statusText, 'status');
+                setVal('cmOwnerFilter', state.filter.ownerText, 'owner');
+                setVal('cmCountryFilter', state.filter.countryText, 'country');
+                setVal('cmStateFilter', state.filter.stateText, 'state');
+                setVal('cmCityFilter', state.filter.cityText, 'city');
+                setVal('cmStartDate', state.filter.start, 'date');
+                setVal('cmEndDate', state.filter.end, 'date');
+                setVal('cmOnDate', state.filter.onDate, 'date');
+
+                const amts = state.filter.amounts || defaultAmounts();
+                for (const def of AMOUNT_FILTERS) {
+                    const rule = amts[def.key] || { op: '>=', val: '' };
+                    const opEl = document.getElementById(def.opId);
+                    const valEl = document.getElementById(def.valId);
+                    if (opEl) opEl.value = rule.op || '>=';
+                    if (valEl) valEl.value = rule.val ?? '';
+                    const sec = document.querySelector(`.cm-filter-section[data-filter-section="${def.key}"]`);
+                    if (sec && rule.val !== '' && rule.val != null) sec.open = true;
+                }
+
+                updateFilterCount();
+            }
+
+            function updateFilterCount() {
+                const f = state.filter;
+                const amtCount = AMOUNT_FILTERS.reduce((acc, def) => {
+                    const val = f.amounts?.[def.key]?.val;
+                    return acc + (val !== '' && val != null ? 1 : 0);
+                }, 0);
+
+                const total =
+                    (f.accountStatus?.length || 0) +
+                    (f.due?.length || 0) +
+                    (f.customerName ? 1 : 0) +
+                    (f.statusText ? 1 : 0) +
+                    (f.ownerText ? 1 : 0) +
+                    (f.countryText ? 1 : 0) +
+                    (f.stateText ? 1 : 0) +
+                    (f.cityText ? 1 : 0) +
+                    (f.start ? 1 : 0) +
+                    (f.end ? 1 : 0) +
+                    (f.onDate ? 1 : 0) +
+                    amtCount;
+
+                document.getElementById('cmFilterCount').textContent = total;
+            }
+
+            function fillDatalist(datalistId, values) {
+                const dl = document.getElementById(datalistId);
+                if (!dl) return;
+                const unique = [...new Set(values.filter(v => v && v !== '—'))].sort((a, b) => a.localeCompare(b));
+                dl.innerHTML = unique.map(v => `<option value="${attr(v)}"></option>`).join('');
+            }
+
+            function clearFilter() {
+                state.filter = defaultFilter();
+                state.activeSavedId = null;
+                try { localStorage.removeItem('salesone.savedAccountFilters.v1'); } catch (_) { }
+                reflectFilters();
+                renderSavedFilters();
+                state.table?.draw();
+            }
+
+            function notify(message, error = false, success = false) {
+                const el = document.getElementById('cmToast');
+                const icon = error ? 'bi-exclamation-circle-fill' : (success ? 'bi-check-circle-fill' : 'bi-info-circle-fill');
+                el.innerHTML = `<i class="bi ${icon}"></i><span>${esc(message)}</span>`;
+                el.classList.toggle('is-error', error);
+                el.classList.toggle('is-success', !error && success);
+                el.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3500);
+            }
+
+            function smartActionLink(label, icon, n, row, createUrl, indexUrl, icoClass = 'cm-ico-profile') {
+                const total = count(n);
+                const baseUrl = total > 0 ? indexUrl : createUrl;
+                const sep = baseUrl.includes('?') ? '&' : '?';
+                const href = `${baseUrl}${sep}accountId=${encodeURIComponent(s(row.accountId))}&customerName=${encodeURIComponent(s(row.accountName))}`;
+                const tip = total > 0 ? `View ${total} ${label}(s) for ${row.accountName}` : `Create ${label} for ${row.accountName}`;
+
+                return `<a class="cm-action" href="${attr(href)}" title="${attr(tip)}" aria-label="${attr(label)} (${total})">
+                                <span class="cm-act-ico ${icoClass}"><i class="bi bi-${icon}"></i></span>
+                                <span class="cm-action-label">${esc(label)}</span>
+                                <span class="cm-action-count">${total}</span>
+                            </a>`;
+            }
+       
+       
             function openFilters(open, focusSearch = false) {
                 shell.classList.add('filters-ready');
                 shell.classList.toggle('filters-open', open);
@@ -3047,73 +3586,88 @@ function clearFilter() {
             }
             function panelAccount(id) { return state.rows.find(r => s(r.accountId) === s(id)); }
             function logsOfResponse(payload, type) { const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.items) ? payload.items : Array.isArray(payload?.[type]) ? payload[type] : null; if (!list) throw new Error('Unexpected response format. An array of ' + type + ' is required.'); return list; }
-      function logHtml(item, type) {
-    const id = first(item, ['id', 'Id']);
-    const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
-    const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
-    const content = txt(item, type === 'remarks'
-        ? ['remark', 'Remark', 'remarkText', 'RemarkText', 'text', 'Text', 'description', 'Description']
-        : ['issue', 'Issue', 'issueText', 'IssueText', 'description', 'Description', 'text', 'Text']);
-    const status = txt(item, ['status', 'Status']);
-    const solution = txt(item, ['solution', 'Solution', 'remarks', 'Remarks']);
-    const isHo = truthy(first(item, ['isRaisedByHo', 'IsRaisedByHo'], false));
-    const mod = txt(item, ['moduleName', 'ModuleName']);
+            function logHtml(item, type) {
+                const id = first(item, ['id', 'Id']);
+                const date = first(item, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']);
+                const author = txt(item, ['createdBy', 'CreatedBy', 'author', 'Author', 'userName', 'UserName'], '');
+                const content = txt(item, type === 'remarks'
+                    ? ['remark', 'Remark', 'remarkText', 'RemarkText', 'text', 'Text', 'description', 'Description']
+                    : ['issue', 'Issue', 'issueText', 'IssueText', 'description', 'Description', 'text', 'Text']);
+                const status = txt(item, ['status', 'Status']);
+                const solution = txt(item, ['resolutionRemark', 'ResolutionRemark', 'solution', 'Solution']);
+                const isHo = truthy(first(item, ['isRaisedByHo', 'IsRaisedByHo'], false));
+                const mod = txt(item, ['moduleName', 'ModuleName']);
 
-    const isResolved = type === 'issues' && (
-        ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
-    );
+                const isResolved = type === 'issues' && (
+                    ['resolved', 'closed', 'completed'].includes(status.toLowerCase()) || solution !== ''
+                );
 
-    // Red if raised by HO, Orange if raised by user
-    let issueClass = '';
-    if (type === 'issues') {
-        issueClass = isHo ? ' cm-issue-ho' : ' cm-issue-open';
-    }
+                // Red if raised by HO, Orange if raised by user
+                let issueClass = '';
+                if (type === 'issues') {
+                    issueClass = isResolved ? ' cm-issue-resolved' : (isHo ? ' cm-issue-ho' : ' cm-issue-open');
+                }
 
-    const hoTag = (type === 'issues' && isHo)
-        ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
-        : '';
+                const hoTag = (type === 'issues' && isHo)
+                    ? `<span class="cm-pill cm-pill-hold" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">HO</span>`
+                    : '';
 
-    const statusBadge = type === 'issues'
-        ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
-        : '';
+                const statusBadge = type === 'issues'
+                    ? `<span class="cm-pill ${isResolved ? 'cm-pill-approved' : (isHo ? 'cm-pill-hold' : 'cm-pill-active')}" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-left:6px;">${esc(isResolved ? 'Resolved' : (status || 'Open'))}</span>`
+                    : '';
 
-    const modBadge = (type === 'remarks' && mod)
-        ? `<span class="cm-pill cm-pill-pending" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">${esc(mod)}</span>`
-        : '';
+                const modBadge = (type === 'remarks' && mod)
+                    ? `<span class="cm-pill cm-pill-pending" style="padding:1px 7px!important;min-width:auto!important;font-size:9.5px!important;margin-right:6px;">${esc(mod)}</span>`
+                    : '';
 
-    // Attached green solution block if solved; otherwise side input + Save button
-    let solutionBlock = '';
-    if (type === 'issues') {
-        if (solution) {
-            solutionBlock = `<div class="cm-issue-solution">
-                                <i class="bi bi-check-circle-fill me-1"></i><strong>Solution:</strong> ${esc(solution)}
-                             </div>`;
-        } else {
-            solutionBlock = `<div class="cm-solution-row">
-                                <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write solution..." />
-                                <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
-                             </div>`;
-        }
-    }
+                // Attached green solution block if solved; otherwise side input + Save button
+                let solutionBlock = '';
+                if (type === 'issues') {
+                    if (solution) {
+                        solutionBlock = `<div class="cm-issue-solution">
+                                            <i class="bi bi-check-circle-fill me-1"></i><strong>Solution:</strong> ${esc(solution)}
+                                         </div>`;
+                    } else if (isResolved) {
+                        solutionBlock = `<div class="cm-issue-solution">
+                                            <i class="bi bi-check-circle-fill me-1"></i><strong>Resolved</strong>
+                                         </div>`;
+                    } else {
+                        solutionBlock = `<div class="cm-solution-row">
+                                            <input type="text" class="cm-solution-input" data-solution-for="${attr(id)}" placeholder="Write solution..." />
+                                            <button type="button" class="cm-solution-save" data-save-solution="${attr(id)}">Save</button>
+                                         </div>`;
+                    }
+                }
 
-    return `<div class="cm-log-item${issueClass}">
-                <div class="cm-log-meta">
-                    <span>${hoTag}${modBadge}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
-                    <span>${esc(author)}${statusBadge}</span>
-                </div>
-                <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
-                ${solutionBlock}
-            </div>`;
-}
+                return `<div class="cm-log-item${issueClass}">
+                        <div class="cm-log-meta">
+                            <span>${hoTag}${modBadge}<i class="bi bi-clock"></i> ${esc(dateLabel(date))}</span>
+                            <span>${esc(author)}${statusBadge}</span>
+                        </div>
+                        <div class="cm-log-text">${esc(content || '(No description provided)')}</div>
+                        ${solutionBlock}
+                    </div>`;
+            }
             async function loadPanel(type, id) {
                 const container = document.getElementById(type === 'remarks' ? 'cmRemarksList' : 'cmIssuesList');
                 container.innerHTML = '<div class="cm-loading"><i class="bi bi-arrow-repeat"></i><div>Loading activity...</div></div>';
                 try {
-                    const url = type === 'remarks' ? E.remarksGet : E.issuesGet; const res = await request(urlWithId(url, id), { type: 'GET', dataType: 'json' }); let items = logsOfResponse(res, type);
-                    if (type === 'issues') items = items.filter(item => !['resolved', 'closed', 'completed'].includes(txt(item, ['status', 'Status']).toLowerCase()));
-                    items = items.slice().sort((a, b) => (toDate(first(b, ['createdAtUtc', 'createdAt', 'createdOn']))?.getTime() || 0) - (toDate(first(a, ['createdAtUtc', 'createdAt', 'createdOn']))?.getTime() || 0));
-                    container.innerHTML = items.length ? items.map(x => logHtml(x, type)).join('') : `<div class="cm-empty"><i class="bi bi-inbox" style="font-size:26px"></i><p class="mt-2 mb-0">${type === 'remarks' ? 'No remarks added yet.' : 'No pending issues.'}</p></div>`;
-                } catch (e) { container.innerHTML = `<div class="cm-panel-error"><strong>Could not load ${esc(type)}.</strong><p class="mb-0 mt-2">The corresponding Account controller endpoint must be implemented. ${esc(s(e?.responseJSON?.message || e?.statusText || e?.message))}</p></div>`; }
+                    const url = type === 'remarks' ? E.remarksGet : E.issuesGet;
+                    const res = await request(urlWithId(url, id), { type: 'GET', dataType: 'json' });
+                    let items = logsOfResponse(res, type);
+
+                    // Keep both Open and Resolved issues visible (newest first)
+                    items = items.slice().sort((a, b) =>
+                        (toDate(first(b, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']))?.getTime() || 0) -
+                        (toDate(first(a, ['createdAtUtc', 'CreatedAtUtc', 'createdAt', 'CreatedAt', 'createdOn', 'CreatedOn']))?.getTime() || 0)
+                    );
+
+                    container.innerHTML = items.length
+                        ? items.map(x => logHtml(x, type)).join('')
+                        : `<div class="cm-empty"><i class="bi bi-inbox" style="font-size:26px"></i><p class="mt-2 mb-0">${type === 'remarks' ? 'No remarks added yet.' : 'No issues raised yet.'}</p></div>`;
+                } catch (e) {
+                    container.innerHTML = `<div class="cm-panel-error"><strong>Could not load ${esc(type)}.</strong><p class="mb-0 mt-2">The corresponding Account controller endpoint must be implemented. ${esc(s(e?.responseJSON?.message || e?.statusText || e?.message))}</p></div>`;
+                }
             }
             function openPanel(type, id) { const row = panelAccount(id); if (!row) return; state.panelAccountId = id; const title = type === 'remarks' ? 'cmRemarks' : 'cmIssues'; document.getElementById(title + 'Account').textContent = `#${row.accountId} · ${row.accountName}`; document.getElementById(type === 'remarks' ? 'cmRemarkText' : 'cmIssueText').value = ''; const el = document.getElementById(type === 'remarks' ? 'cmRemarksSlider' : 'cmIssuesSlider'); bootstrap.Offcanvas.getOrCreateInstance(el).show(); loadPanel(type, id); }
             async function savePanel(type) {
@@ -3133,10 +3687,142 @@ function clearFilter() {
             document.getElementById('cmFilterBtn').addEventListener('click', () => openFilters(!shell.classList.contains('filters-open'), true));
             document.getElementById('cmCloseFilters').addEventListener('click', () => openFilters(false));
             document.getElementById('cmFilterScrim').addEventListener('click', () => openFilters(false));
-            document.getElementById('cmFilterApply').addEventListener('click', () => { state.filter = readFilterUi(); updateFilterCount(); state.table?.draw(); if (window.matchMedia('(max-width:850px)').matches) openFilters(false); else notify('Filters applied.'); });
+            document.getElementById('cmFilterApply').addEventListener('click', () => {
+                state.filter = readFilterUi();
+                state.activeSavedId = null;
+                updateFilterCount();
+                renderSavedFilters();
+                state.table?.draw();
+                if (window.matchMedia('(max-width:850px)').matches) openFilters(false);
+                else notify('Filters applied.', false, true);
+            });
             document.getElementById('cmFilterReset').addEventListener('click', clearFilter);
-            document.getElementById('cmClearFilters').addEventListener('click', () => { clearFilter(); document.getElementById('cmLocalSearch').value = ''; state.table?.search('').draw(); });
-            document.getElementById('cmSaveFilter').addEventListener('click', () => { state.filter = readFilterUi(); updateFilterCount(); state.table?.draw(); try { localStorage.setItem('salesone.savedAccountFilters.v1', JSON.stringify(state.filter)); notify('Filter selections saved in this browser.'); } catch (_) { notify('Browser storage is unavailable.', true); } });
+            document.getElementById('cmClearFilters').addEventListener('click', () => {
+                clearFilter();
+                const local = document.getElementById('cmLocalSearch');
+                const toolbar = document.getElementById('cmToolbarSearch');
+                if (local) local.value = '';
+                if (toolbar) toolbar.value = '';
+                state.table?.search('').draw();
+            });
+
+            const SAVED_LIST_KEY = 'salesone.savedAccountFiltersList.v1';
+
+            function loadSavedFilters() {
+                try {
+                    const list = JSON.parse(localStorage.getItem(SAVED_LIST_KEY) || '[]');
+                    return Array.isArray(list) ? list : [];
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            function persistSavedFilters(list) {
+                localStorage.setItem(SAVED_LIST_KEY, JSON.stringify(list));
+            }
+
+            function renderSavedFilters() {
+                const container = document.getElementById('cmSavedFiltersList');
+                if (!container) return;
+                const list = loadSavedFilters();
+                if (!list.length) {
+                    container.innerHTML = '<span class="cm-saved-empty">No saved filters yet.</span>';
+                    return;
+                }
+                container.innerHTML = list.map(item => `
+                        <div class="cm-saved-item ${state.activeSavedId === item.id ? 'active' : ''}" data-saved-id="${attr(item.id)}" title="Click to apply filter">
+                            <i class="bi bi-bookmark-fill" style="font-size:11px;flex:none;"></i>
+                            <span class="cm-saved-name">${esc(item.name)}</span>
+                            <button type="button" class="cm-saved-del" data-delete-saved="${attr(item.id)}" title="Delete saved filter" aria-label="Delete ${attr(item.name)}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    `).join('');
+            }
+
+            document.getElementById('cmSavedFiltersList')?.addEventListener('click', e => {
+                const delBtn = e.target.closest('[data-delete-saved]');
+                if (delBtn) {
+                    e.stopPropagation();
+                    const id = delBtn.dataset.deleteSaved;
+                    const next = loadSavedFilters().filter(x => x.id !== id);
+                    persistSavedFilters(next);
+                    if (state.activeSavedId === id) state.activeSavedId = null;
+                    renderSavedFilters();
+                    notify('Saved filter removed.');
+                    return;
+                }
+
+                const row = e.target.closest('[data-saved-id]');
+                if (!row) return;
+                const found = loadSavedFilters().find(x => x.id === row.dataset.savedId);
+                if (!found) return;
+
+                const savedAmounts = defaultAmounts();
+                if (found.filter?.amounts) {
+                    for (const def of AMOUNT_FILTERS) {
+                        if (found.filter.amounts[def.key]) {
+                            savedAmounts[def.key] = {
+                                op: found.filter.amounts[def.key].op || '>=',
+                                val: found.filter.amounts[def.key].val ?? ''
+                            };
+                        }
+                    }
+                }
+
+                state.activeSavedId = found.id;
+                state.filter = { ...defaultFilter(), ...(found.filter || {}), amounts: savedAmounts };
+                reflectFilters();
+                renderSavedFilters();
+                state.table?.draw();
+                notify(`Applied filter "${found.name}".`, false, true);
+            });
+
+            // Opens Save Filter popup whether conditions are filled OR empty
+            document.getElementById('cmSaveFilter').addEventListener('click', () => {
+                const nameInput = document.getElementById('cmSaveFilterName');
+                nameInput.value = '';
+                const modalEl = document.getElementById('cmSaveFilterModal');
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                setTimeout(() => nameInput.focus(), 200);
+            });
+
+            document.getElementById('cmSaveFilterForm')?.addEventListener('submit', e => {
+                e.preventDefault();
+                const nameInput = document.getElementById('cmSaveFilterName');
+                const name = nameInput.value.trim();
+                if (!name) { nameInput.focus(); return; }
+
+                const current = readFilterUi();
+                state.filter = current;
+                updateFilterCount();
+                state.table?.draw();
+
+                try {
+                    const list = loadSavedFilters();
+                    const existing = list.find(x => x.name.toLowerCase() === name.toLowerCase());
+                    let savedId;
+                    if (existing) {
+                        existing.filter = current;
+                        savedId = existing.id;
+                    } else {
+                        savedId = 'sf_' + Date.now();
+                        list.unshift({ id: savedId, name, filter: current });
+                    }
+                    persistSavedFilters(list);
+                    localStorage.setItem('salesone.savedAccountFilters.v1', JSON.stringify(current));
+
+                    state.activeSavedId = savedId;
+                    renderSavedFilters();
+                    const sec = document.getElementById('cmSavedFiltersSection');
+                    if (sec) sec.open = true;
+
+                    bootstrap.Modal.getInstance(document.getElementById('cmSaveFilterModal'))?.hide();
+                    notify(`Filter "${name}" saved.`, false, true);
+                } catch (_) {
+                    notify('Browser storage is unavailable.', true);
+                }
+            });
             document.getElementById('cmFilterFind').addEventListener('input', e => {
                 const value = e.target.value.trim().toLowerCase();
                 document.querySelectorAll('.cm-filter-section').forEach(section => {
@@ -3214,71 +3900,50 @@ function clearFilter() {
             document.getElementById('cmIssueForm').addEventListener('submit', e => { e.preventDefault(); savePanel('issues'); });
 
             document.getElementById('cmIssuesList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-save-solution]');
-    if (!btn) return;
+                const btn = e.target.closest('[data-save-solution]');
+                if (!btn) return;
 
-    const issueId = btn.dataset.saveSolution;
-    const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
-    const solution = input?.value.trim() || '';
+                const issueId = btn.dataset.saveSolution;
+                const input = document.querySelector(`.cm-solution-input[data-solution-for="${CSS.escape(issueId)}"]`);
+                const solution = input?.value.trim() || '';
 
-    if (!solution) {
-        input?.focus();
-        return;
-    }
+                if (!solution) {
+                    input?.focus();
+                    return;
+                }
 
-    btn.disabled = true;
-    try {
-        const data = { issueId, solution };
-        if (antiforgery) data.__RequestVerificationToken = antiforgery;
+                btn.disabled = true;
+                try {
+                    const data = { issueId, solution };
+                    if (antiforgery) data.__RequestVerificationToken = antiforgery;
 
-        const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
-        if (res?.success === false) throw new Error(res.message || 'Could not save solution.');
+                    const res = await request(E.issueSolution, { type: 'POST', data, dataType: 'json' });
+                    if (res?.success === false) throw new Error(res.message || 'Could not save solution.');
 
-        notify('Solution saved.');
-        await loadPanel('issues', state.panelAccountId);
-        await loadRows(true);
-    } catch (err) {
-        notify(s(err?.responseJSON?.message || err?.message || 'Failed to save solution.'), true);
-        btn.disabled = false;
-    }
-});
+                    notify('Solution saved.');
+                    await loadPanel('issues', state.panelAccountId);
+                    await loadRows(true);
+                } catch (err) {
+                    notify(s(err?.responseJSON?.message || err?.message || 'Failed to save solution.'), true);
+                    btn.disabled = false;
+                }
+            });
 
-document.getElementById('cmCustomerCheck')?.addEventListener('change', function () {
-    const input = document.getElementById('cmCustomerNameFilter');
-    input.classList.toggle('cm-hidden', !this.checked);
-    if (this.checked) {
-        input.focus();
-    } else {
-        input.value = '';
-    }
-});
+            document.getElementById('cmCustomerCheck')?.addEventListener('change', function () {
+                const input = document.getElementById('cmCustomerNameFilter');
+                input.classList.toggle('cm-hidden', !this.checked);
+                if (this.checked) {
+                    input.focus();
+                } else {
+                    input.value = '';
+                }
+            });
             document.getElementById('btnSyncBc').addEventListener('click', async function () { this.disabled = true; const original = this.innerHTML; this.innerHTML = '<i class="bi bi-arrow-repeat"></i> Syncing...'; try { const data = antiforgery ? { __RequestVerificationToken: antiforgery } : {}; const res = await request(E.sync, { type: 'POST', data, dataType: 'json' }); if (res?.success === false) throw new Error(res?.error || res?.message || 'Sync did not complete.'); notify('Business Central sync completed.'); await loadRows(true); } catch (e) { notify('BC sync failed: ' + s(e?.responseJSON?.error || e?.responseJSON?.message || e?.message || 'Server error'), true); } finally { this.disabled = false; this.innerHTML = original; } });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!actionPopover.hidden) { closeActionPopover(true); return; } if (window.matchMedia('(max-width:850px)').matches && shell.classList.contains('filters-open')) openFilters(false); } });
-            // Restore saved filters without automatically opening the filter panel.
-                    try {
-            const stored = JSON.parse(localStorage.getItem('salesone.savedAccountFilters.v1') || 'null');
-            if (stored && typeof stored === 'object') {
-                for (const key of ['status', 'accountStatus', 'owner', 'source', 'type', 'country', 'state', 'city', 'channel', 'due']) {
-                    if (!Array.isArray(stored[key])) stored[key] = [];
-                }
-                state.filter = {
-                    status: stored.status,
-                    accountStatus: stored.accountStatus,
-                    owner: stored.owner,
-                    source: stored.source,
-                    type: stored.type,
-                    country: stored.country,
-                    state: stored.state,
-                    city: stored.city,
-                    channel: stored.channel,
-                    due: stored.due,
-                    customerName: stored.customerName || '',
-                    start: stored.start || '',
-                    end: stored.end || ''
-                };
-            }
-        } catch (_) { /* use defaults */ }
+            try { localStorage.removeItem('salesone.savedAccountFilters.v1'); } catch (_) { }
+
             reflectFilters();
+            renderSavedFilters();
             const mobileQuery = window.matchMedia('(max-width:850px)');
             openFilters(!mobileQuery.matches); // DESKTOP: open; MOBILE: closed by default.
             mobileQuery.addEventListener('change', event => { closeActionPopover(); openFilters(!event.matches); if (state.currentMode === 'auto') setMode('auto'); });

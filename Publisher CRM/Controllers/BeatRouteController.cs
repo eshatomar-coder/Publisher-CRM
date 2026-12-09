@@ -87,32 +87,6 @@ namespace Publisher_CRM.Controllers
             }
         }
 
-        // ==========================================
-        // 2. BEAT PLAN (Plan)
-        // ==========================================
-        public async Task<IActionResult> Plan()
-        {
-            ViewBag.Routes = await _context.BeatRoutes.Include(r => r.RouteCustomers).ThenInclude(rc => rc.Customer).ToListAsync();
-            ViewBag.AllUsers = await _context.Users.OrderBy(u => u.FirstName).ToListAsync();
-
-            // Get distinct cities from Postcodes
-            ViewBag.Cities = await _context.Postcodes
-                .Where(p => !string.IsNullOrEmpty(p.City))
-                .Select(p => p.City)
-                .Distinct()
-                .OrderBy(c => c)
-                .ToListAsync();
-
-            var plans = await _context.BeatPlans
-                .Include(p => p.BeatRoute)
-                .Include(p => p.SalesPerson)
-                .Include(p => p.PlanMeetings)
-                .ThenInclude(m => m.Customer)
-                .OrderByDescending(p => p.PlanDate)
-                .ToListAsync();
-
-            return View(plans);
-        }
 
         [HttpGet]
         public async Task<IActionResult> GetRouteCustomers(int routeId)
@@ -125,36 +99,245 @@ namespace Publisher_CRM.Controllers
             return Json(customers);
         }
 
+
+        // ==========================================
+        // 2. BEAT PLAN (Plan)
+        // ==========================================
+        public async Task<IActionResult> Plan()
+        {
+            var routes = await _context.BeatRoutes
+                .Include(r => r.SalesPerson)
+                .Include(r => r.RouteCustomers)
+                    .ThenInclude(rc => rc.Customer)
+                .OrderBy(r => r.RouteName)
+                .ToListAsync();
+
+            var users = await _context.Users
+                .OrderBy(u => u.FirstName)
+                .ToListAsync();
+
+            var cities = await _context.Postcodes
+                .Where(p => !string.IsNullOrEmpty(p.City))
+                .Select(p => p.City)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToListAsync();
+
+            var plans = await _context.BeatPlans
+                .Include(p => p.BeatRoute)
+                .Include(p => p.SalesPerson)
+                .Include(p => p.PlanMeetings)
+                    .ThenInclude(m => m.Customer)
+                .OrderBy(p => p.PlanDate)
+                .ToListAsync();
+
+            var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+
+            ViewBag.Routes = routes;
+            ViewBag.AllUsers = users;
+            ViewBag.Cities = cities;
+            ViewBag.CurrentUserId = currentUserId;
+
+            // Build chronological rows: all previous plans + last 60 days + Today + next 60 days
+            var today = DateTime.Today;
+            var pastWindowStart = today.AddDays(-60);
+            var futureEnd = today.AddDays(60);
+
+            var plansByDate = plans
+                .GroupBy(p => p.PlanDate.Date)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var timelineDates = new SortedSet<DateTime>();
+
+            // 1. Include all historical dates that have an existing plan (even older than 60 days)
+            foreach (var d in plansByDate.Keys)
+            {
+                timelineDates.Add(d);
+            }
+
+            // 2. Include every calendar day from (Today - 60) through (Today + 60)
+            for (var d = pastWindowStart; d <= futureEnd; d = d.AddDays(1))
+            {
+                timelineDates.Add(d);
+            }
+
+            var planRows = new List<object>();
+            int virtualIndex = 1;
+
+            foreach (var date in timelineDates)
+            {
+                if (plansByDate.TryGetValue(date, out var dayPlans) && dayPlans.Count > 0)
+                {
+                    foreach (var p in dayPlans)
+                    {
+                        var mappedCustomers = p.PlanMeetings
+                            .Where(m => m.Customer != null)
+                            .Select(m => new
+                            {
+                                accountId = m.AccountId,
+                                accountName = m.Customer.AccountName ?? "Unknown",
+                                meetingTime = m.MeetingTime.ToString(@"hh\:mm"),
+                                // Placeholders — replace with actual DB values later
+                                remarkCount = 0,
+                                profileCompletedPercent = 65
+                            })
+                            .ToList();
+
+                        bool isPlanned = p.BeatRouteId > 0 && mappedCustomers.Count > 0;
+
+                        planRows.Add(new
+                        {
+                            rowKey = $"plan_{p.BeatPlanId}",
+                            beatPlanId = p.BeatPlanId, // Verify PK name on BeatPlan model
+                            date = date.ToString("yyyy-MM-dd"),
+                            month = date.ToString("MMMM yyyy"),
+                            status = isPlanned ? "Planned" : "Un-Planned",
+                            beatRouteId = p.BeatRouteId,
+                            zoneName = p.BeatRoute?.RouteName ?? "",
+                            salesPersonId = p.SalesPersonId ?? "",
+                            salesPerson = p.SalesPerson != null ? $"{p.SalesPerson.FirstName} {p.SalesPerson.LastName}".Trim() : "",
+                            city = p.City ?? "",
+                            associates = p.Associates ?? "",
+                            noOfCustomers = mappedCustomers.Count,
+                            customers = mappedCustomers
+                        });
+                    }
+                }
+                else
+                {
+                    planRows.Add(new
+                    {
+                        rowKey = $"empty_{date:yyyyMMdd}_{virtualIndex++}",
+                        beatPlanId = 0,
+                        date = date.ToString("yyyy-MM-dd"),
+                        month = date.ToString("MMMM yyyy"),
+                        status = "Un-Planned",
+                        beatRouteId = 0,
+                        zoneName = "",
+                        salesPersonId = "",
+                        salesPerson = "",
+                        city = "",
+                        associates = "",
+                        noOfCustomers = 0,
+                        customers = Array.Empty<object>()
+                    });
+                }
+            }
+
+            var routeCatalog = routes.Select(r => new
+            {
+                beatRouteId = r.BeatRouteId,
+                routeName = r.RouteName ?? "-",
+                salesPersonId = r.SalesPersonId ?? "",
+                salesPersonName = r.SalesPerson != null ? $"{r.SalesPerson.FirstName} {r.SalesPerson.LastName}".Trim() : "",
+                customers = r.RouteCustomers
+                    .Where(rc => rc.Customer != null)
+                    .OrderBy(rc => rc.Customer.AccountName)
+                    .Select(rc => new
+                    {
+                        accountId = rc.AccountId,
+                        accountName = rc.Customer.AccountName ?? "Unknown"
+                        // Add city / postCode here if needed
+                    })
+                    .ToList()
+            }).ToList();
+
+            ViewBag.PlanRowsJson = System.Text.Json.JsonSerializer.Serialize(planRows);
+            ViewBag.RouteCatalogJson = System.Text.Json.JsonSerializer.Serialize(routeCatalog);
+            ViewBag.TodayIso = today.ToString("yyyy-MM-dd");
+
+            return View(plans);
+        }
+
         [HttpPost]
         public async Task<IActionResult> SavePlan([FromBody] BeatPlanRequestDto request)
         {
             try
             {
-                var plan = new BeatPlan
-                {
-                    PlanDate = request.PlanDate,
-                    BeatRouteId = request.BeatRouteId,
-                    City = request.City,
-                    SalesPersonId = request.SalesPersonId,
-                    Associates = request.Associates // Saved as comma separated string
-                };
+                if (request == null || request.BeatRouteId <= 0)
+                    return Json(new { success = false, message = "Please choose a valid Zone." });
 
-                if (request.Meetings != null)
+                var customerIds = (request.CustomerIds != null && request.CustomerIds.Length > 0)
+                    ? request.CustomerIds.Distinct().ToArray()
+                    : (request.Meetings?.Select(m => m.AccountId).Distinct().ToArray() ?? Array.Empty<int>());
+
+                if (customerIds.Length == 0)
+                    return Json(new { success = false, message = "Please select at least one customer." });
+
+                BeatPlan plan = null;
+
+                if (request.BeatPlanId > 0)
                 {
-                    foreach (var meeting in request.Meetings)
-                    {
-                        plan.PlanMeetings.Add(new PlanMeeting
-                        {
-                            AccountId = meeting.AccountId,
-                            MeetingTime = TimeSpan.Parse(meeting.Time)
-                        });
-                    }
+                    plan = await _context.BeatPlans
+                        .Include(p => p.PlanMeetings)
+                        .FirstOrDefaultAsync(p => p.BeatPlanId == request.BeatPlanId);
                 }
 
-                _context.BeatPlans.Add(plan);
+                if (plan == null)
+                {
+                    plan = new BeatPlan();
+                    _context.BeatPlans.Add(plan);
+                }
+                else
+                {
+                    _context.PlanMeetings.RemoveRange(plan.PlanMeetings);
+                    plan.PlanMeetings.Clear();
+                }
+
+                plan.PlanDate = request.PlanDate.Date;
+                plan.BeatRouteId = request.BeatRouteId;
+                plan.City = request.City;
+                plan.SalesPersonId = request.SalesPersonId;
+                plan.Associates = request.Associates;
+
+                var meetingTimeMap = (request.Meetings ?? Array.Empty<MeetingDto>())
+                    .GroupBy(m => m.AccountId)
+                    .ToDictionary(g => g.Key, g => g.First().Time);
+
+                foreach (var accountId in customerIds)
+                {
+                    var timeStr = meetingTimeMap.TryGetValue(accountId, out var t) ? t : "10:00";
+                    var parsedTime = TimeSpan.TryParse(timeStr, out var ts) ? ts : TimeSpan.FromHours(10);
+
+                    plan.PlanMeetings.Add(new PlanMeeting
+                    {
+                        AccountId = accountId,
+                        MeetingTime = parsedTime
+                    });
+                }
+
                 await _context.SaveChangesAsync();
 
-                return Json(new { success = true, message = "Beat Plan scheduled successfully!" });
+                return Json(new
+                {
+                    success = true,
+                    beatPlanId = plan.BeatPlanId,
+                    message = request.BeatPlanId > 0 ? "Beat Plan updated successfully!" : "Beat Plan scheduled successfully!"
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeletePlan(int beatPlanId)
+        {
+            try
+            {
+                var plan = await _context.BeatPlans
+                    .Include(p => p.PlanMeetings)
+                    .FirstOrDefaultAsync(p => p.BeatPlanId == beatPlanId);
+
+                if (plan == null)
+                    return Json(new { success = false, message = "Plan not found." });
+
+                _context.PlanMeetings.RemoveRange(plan.PlanMeetings);
+                _context.BeatPlans.Remove(plan);
+                await _context.SaveChangesAsync();
+
+                return Json(new { success = true, message = "Plan cleared to Un-Planned." });
             }
             catch (Exception ex)
             {
@@ -164,12 +347,14 @@ namespace Publisher_CRM.Controllers
 
         public class BeatPlanRequestDto
         {
+            public int BeatPlanId { get; set; }
             public DateTime PlanDate { get; set; }
             public int BeatRouteId { get; set; }
             public string? City { get; set; }
             public string SalesPersonId { get; set; }
             public string? Associates { get; set; }
-            public MeetingDto[] Meetings { get; set; }
+            public int[]? CustomerIds { get; set; }
+            public MeetingDto[]? Meetings { get; set; }
         }
 
         public class MeetingDto

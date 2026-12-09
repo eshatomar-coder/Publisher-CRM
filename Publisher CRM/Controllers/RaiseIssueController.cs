@@ -62,7 +62,7 @@ namespace Publisher_CRM.Controllers
             {
                 CustomerId = customerId,
                 EnquiryId = enquiryId,
-            
+
                 SalesCallId = salesCallId,
                 PaymentManagementId = paymentManagementId,
                 OrderId = orderId,
@@ -249,19 +249,20 @@ namespace Publisher_CRM.Controllers
             }
 
             var issues = await query
-                .OrderByDescending(x => x.CreatedAt)
-                .Select(x => new
-                {
-                    id = x.Id,
-                    moduleName = x.ModuleName,
-                    issue = x.Description,
-                    resolutionRemark = x.ResolutionRemark,
-                    status = x.Status,
-                    isRaisedByHo = x.IsRaisedByHo,
-                    createdBy = x.CreatedBy,
-                    createdAt = x.CreatedAt
-                })
-                .ToListAsync();
+      .OrderByDescending(x => x.CreatedAt)
+      .Select(x => new
+      {
+          id = x.Id,
+          moduleName = x.ModuleName,
+          issue = x.Description,
+          resolutionRemark = x.ResolutionRemark,
+          solution = x.ResolutionRemark,
+          status = x.Status,
+          isRaisedByHo = x.IsRaisedByHo,
+          createdBy = x.CreatedBy,
+          createdAt = x.CreatedAt
+      })
+      .ToListAsync();
 
             return Json(issues);
         }
@@ -305,6 +306,8 @@ namespace Publisher_CRM.Controllers
             {
                 success = true,
                 status = issue.Status,
+                solution = issue.ResolutionRemark,
+                resolutionRemark = issue.ResolutionRemark,
                 updatedAt = issue.UpdatedAt.Value.ToString("dd MMM yyyy, hh:mm tt")
             });
         }
